@@ -9,6 +9,9 @@ import { Section } from "@kipit-labs/kipitidy/section";
 import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 
 import { TopBar } from "@/features/layout/TopBar";
+import { Budget } from "@/features/money/Budget";
+import { ExpenseSheet } from "@/features/money/ExpenseSheet";
+import { useMoney } from "@/features/money/useMoney";
 import { EventSheet } from "@/features/plan/EventSheet";
 import { Ask } from "@/features/polls/Ask";
 import { Nudge } from "@/features/polls/Nudge";
@@ -24,7 +27,7 @@ import { nameOf } from "./names";
 import { Face } from "./parts";
 import { useChange, usePlan } from "./useTrip";
 
-type Adding = "event" | "idea" | "todo" | "poll" | "dates";
+type Adding = "event" | "idea" | "todo" | "poll" | "dates" | "expense";
 
 const SHOWN = 6;
 
@@ -35,6 +38,7 @@ export function Overview() {
   const { range, when } = useDates();
   const { date } = useNow(plan.timeZone);
   const [adding, setAdding] = useState<Adding>();
+  const money = useMoney().data;
   const close = () => setAdding(undefined);
   const left = plan.todos.filter((x) => !x.done);
   return (
@@ -63,6 +67,7 @@ export function Overview() {
                       {t(`trips.adding.${what}`)}
                     </DropdownMenuItem>
                   ))}
+                  {money?.canAdd && <DropdownMenuItem onSelect={() => setAdding("expense")}>{t("trips.adding.expense")}</DropdownMenuItem>}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -119,19 +124,23 @@ export function Overview() {
               </Button>
             )}
           </Section>
-          <Section title={t("polls.title")}>
-            {plan.polls.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("polls.empty")}</p>
-            ) : (
-              <ul aria-label={t("polls.title")} className="divide-y">
-                {plan.polls.map((p) => (
-                  <Question key={p.id} poll={p} />
-                ))}
-              </ul>
-            )}
-          </Section>
+          <div className="space-y-4">
+            <Budget onAdd={() => setAdding("expense")} />
+            <Section title={t("polls.title")}>
+              {plan.polls.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("polls.empty")}</p>
+              ) : (
+                <ul aria-label={t("polls.title")} className="divide-y">
+                  {plan.polls.map((p) => (
+                    <Question key={p.id} poll={p} />
+                  ))}
+                </ul>
+              )}
+            </Section>
+          </div>
         </div>
       </PageBody>
+      {adding === "expense" && money && <ExpenseSheet money={money} onClose={close} />}
       {adding === "event" && <EventSheet editing={{ day: 1 }} onClose={close} />}
       {adding === "idea" && <EventSheet editing={{ day: 0 }} onClose={close} />}
       {adding === "todo" && <TodoSheet onClose={close} />}

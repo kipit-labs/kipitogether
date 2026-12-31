@@ -18,14 +18,14 @@
 One Go binary with SQLite and the React app embedded, self-hosted, installed as a PWA on phones and desktops. Invite-only
 unless you open registration, English and French.
 
-**Status: version 1 is built.** The other kipit apps come next: money, tickets, hikes and photos inside
-the trip. See the [roadmap](ROADMAP.md).
+**Status: version 1 is built**, and kipitspend's budget is in the trip. Next: tickets, hikes and photos. See the [roadmap](ROADMAP.md).
 
 - **Trips**, with dates or without them yet. Members are owners, editors or viewers.
 - **Polls**: dates (yes, maybe, no) or a yes / no question. Closing a date poll sets the trip's dates.
 - **The plan**, day by day, and ideas to vote on and drag onto a day. Move the trip and day 2 stays day 2.
 - **To-dos** with a person and a day.
 - **Today**: what is on now and what is next, readable without signal.
+- **The budget**, with [kipitspend](https://github.com/kipit-labs/kipitspend): what is left, what you owe, and an expense added without leaving the trip.
 - **Notifications** for what can't wait only: a changed time, a new poll, a nudge, what is tomorrow.
 - **A calendar link** for Google Calendar, Apple Calendar and the others.
 
@@ -135,6 +135,13 @@ kipitid. Off, or alone, it has its own.
 
 Once kipitid's sync wrote its database, kipitogether starts connected to kipitid only, until it leaves it.
 
+### The budget
+
+A trip kept at kipitid shows its money in kipitspend, once an admin of kipitid lets it: Sign-in › Manage apps › kipitogether ›
+"Use other apps", kipitspend: *See*, or *See and change* to add expenses too. Nothing is set here. Each person sees what they
+could open in kipitspend, and what is there stays there. Needs a kipitid and a kipitspend that know
+[passes](https://github.com/kipit-labs/kipitid#passes).
+
 ### Leaving kipitid
 
 One command takes kipitogether off kipitid and keeps everyone's account with their trips. It asks kipitid nothing, so it works once
@@ -224,6 +231,8 @@ are `{"error", "code", "params"}`.
 | POST | `/api/trips/{trip}/polls/{id}/close` | editor | Closes it; a `{choice}` of dates becomes the trip's. |
 | POST | `/api/trips/{trip}/polls/{id}/nudge` | editor | Reminds those who haven't answered, once a day. |
 | DELETE | `/api/trips/{trip}/polls/{id}` | editor | Deletes it. |
+| GET | `/api/trips/{trip}/money` | member | Its [money in kipitspend](#the-budget): `{url, currency, budget, spent, canAdd, members, categories}`, or `null` when there is none to show. `app_away` when kipitspend doesn't answer, `kipitid_session_over` when the person must sign in with kipitid again. |
+| POST | `/api/trips/{trip}/expenses` | editor | Adds an expense there: `{date, amount, categoryId, note, paidBy, key}`, `amount` in minor units; once for a `key` (a ULID). |
 | GET | `/api/push` | session | The key to subscribe with, and one's browsers. |
 | PUT DELETE | `/api/push/subscription` | session | Turns this browser's notifications on; off. |
 | GET POST DELETE | `/api/me/calendar` | session | One's calendar link; a new one; none. |

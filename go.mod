@@ -4,7 +4,7 @@ go 1.26.11
 
 require (
 	github.com/kipit-labs/kipitid/accounts v0.7.0
-	github.com/kipit-labs/kipitid/client v0.7.1-0.20261231200117-5f7b3c63077b
+	github.com/kipit-labs/kipitid/client v0.7.1-0.20261231212736-f0255455ecb4
 	github.com/kipit-labs/kipitid/social v0.6.0
 	github.com/kipit-labs/kipitidy/demo v0.28.0
 	github.com/ncruces/go-sqlite3 v0.39.1

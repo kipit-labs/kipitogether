@@ -148,6 +148,11 @@ request, replaced or ended by them. It gives the trips they are in at the time i
 Each card loads on its own, with a 2 second limit. An app that is down, slow or not installed shows a short line or
 nothing; the plan never waits for it.
 
+The budget is the first (`internal/infrastructure/apps`, `usecase/money`). Whoever runs kipitid picks the apps' client ids, so
+each app kipitogether may call says which it is (`GET /api/world/v1/app`). Nothing shows without kipitspend, for a trip of
+kipitogether's own, or for someone who may not use it; one line does when it doesn't answer, or when kipitid no longer vouches
+for the person, who signs in again. An expense gets 10 seconds rather than 2, and a key, so trying again never adds it twice.
+
 ## Photos and the hike
 
 - kipitdocs stores them, in the trip's space, on a page apart from papers: not read for text, not in "to sort".

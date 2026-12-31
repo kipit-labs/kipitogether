@@ -10,6 +10,7 @@ import (
 
 	"github.com/kipit-labs/kipitogether/internal/domain"
 	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
+	"github.com/kipit-labs/kipitogether/internal/usecase/money"
 	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
 	"github.com/kipit-labs/kipitogether/internal/usecase/push"
 	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
@@ -159,6 +160,21 @@ func (a *API) mountPlan(mux *http.ServeMux, ps *plan.Service) {
 	mux.HandleFunc("DELETE "+trip+"/polls/{id}", without(a, func(r *http.Request) error {
 		me, trip, id := at(r)
 		return ps.DeletePoll(r.Context(), me, trip, id)
+	}))
+}
+
+// mountMoney serves a trip's money, kipitspend's: null when there is none to show.
+func (a *API) mountMoney(mux *http.ServeMux, ms *money.Service) {
+	asker := func(r *http.Request) domain.Asker {
+		u, sess, _ := a.acc.User(r)
+		return domain.Asker{User: u.ID, SID: sess.SID}
+	}
+	mux.HandleFunc("GET /api/trips/{trip}/money", func(w http.ResponseWriter, r *http.Request) {
+		m, err := ms.Of(r.Context(), asker(r), r.PathValue("trip"))
+		a.reply(w, http.StatusOK, m, err)
+	})
+	mux.HandleFunc("POST /api/trips/{trip}/expenses", with(a, func(r *http.Request, in domain.Expense) error {
+		return ms.Add(r.Context(), asker(r), r.PathValue("trip"), in)
 	}))
 }
 

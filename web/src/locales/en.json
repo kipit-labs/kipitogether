@@ -70,7 +70,8 @@
       "event": "Event",
       "idea": "Idea",
       "todo": "To-do",
-      "poll": "Question"
+      "poll": "Question",
+      "expense": "Expense"
     },
     "dates": "Dates",
     "datesHint": "When they move, each day keeps its events.",
@@ -180,6 +181,26 @@
     "result": "{{yes}} yes, {{no}} no",
     "delete": "Delete the question",
     "deleteHint": "It goes for everyone, with its answers."
+  },
+  "money": {
+    "title": "Budget",
+    "left": "left",
+    "over": "over budget",
+    "spentOf": "{{spent}} of {{budget}} spent",
+    "spent": "spent",
+    "empty": "Nothing spent yet.",
+    "owed": "You get back {{amount}} so far.",
+    "owe": "You owe {{amount}} so far.",
+    "add": "Add expense",
+    "addHint": "For everyone on the trip. It is kept in kipitspend.",
+    "amount": "Amount ({{currency}})",
+    "badAmount": "Write an amount above zero, like 12.30.",
+    "what": "What for",
+    "paidBy": "Paid by",
+    "category": "Category",
+    "date": "Date",
+    "signIn": "Sign in again",
+    "signInHint": "To see the budget, sign in with kipitid again."
   },
   "members": {
     "hint": "Editors change the plan, the dates and the to-dos. Viewers see it, vote and answer. Owners also manage members.",
@@ -295,6 +316,9 @@
     "invalid_space_dates": "Pick both a first and a last day, in this order.",
     "space_full": "This trip has as many members as it can.",
     "invalid_member_role": "Pick owner, can edit or can view.",
-    "last_space_owner": "A trip needs an owner: make someone else one first."
+    "last_space_owner": "A trip needs an owner: make someone else one first.",
+    "kipitid_session_over": "Sign in with kipitid again first.",
+    "app_away": "kipitspend isn't answering. Try again in a few minutes.",
+    "expense_refused": "kipitspend refused this expense. Check the amount and the date."
   }
 }

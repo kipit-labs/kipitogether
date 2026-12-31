@@ -1,4 +1,5 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Plus } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -8,6 +9,8 @@ import { Section } from "@kipit-labs/kipitidy/section";
 import { cn } from "cn";
 
 import { TopBar } from "@/features/layout/TopBar";
+import { ExpenseSheet } from "@/features/money/ExpenseSheet";
+import { useMoney } from "@/features/money/useMoney";
 import { usePlan } from "@/features/trips/useTrip";
 import type { TripEvent } from "@/lib/api";
 import { addDays, clock, nowAndNext, phase } from "@/lib/dates";
@@ -21,13 +24,24 @@ export function Today() {
   const plan = usePlan();
   const { date, time } = useNow(plan.timeZone);
   const { day, when } = useDates();
+  const money = useMoney().data;
+  const [adding, setAdding] = useState(false);
   const at = phase(plan, date);
   const n = at?.is === "during" ? at.day : 1;
   const events = plan.events.filter((e) => e.day === n);
   const { now, next } = at?.is === "during" ? nowAndNext(events, time) : {};
   return (
     <>
-      <TopBar crumbs={[{ label: plan.name, link: <Link to={plan.base} /> }, { label: t("nav.today") }]} />
+      <TopBar crumbs={[{ label: plan.name, link: <Link to={plan.base} /> }, { label: t("nav.today") }]}
+        actions={
+          money?.canAdd && (
+            <Button variant="outline" onClick={() => setAdding(true)}>
+              <Plus data-icon="inline-start" aria-hidden />
+              {t("money.add")}
+            </Button>
+          )
+        }
+      />
       <PageBody>
         {!at || at.is === "after" ? (
           <EmptyState
@@ -62,6 +76,7 @@ export function Today() {
           </>
         )}
       </PageBody>
+      {adding && money && <ExpenseSheet money={money} onClose={() => setAdding(false)} />}
     </>
   );
 }

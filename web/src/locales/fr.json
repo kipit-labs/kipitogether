@@ -71,7 +71,8 @@
       "event": "Événement",
       "idea": "Idée",
       "todo": "Tâche",
-      "poll": "Question"
+      "poll": "Question",
+      "expense": "Dépense"
     },
     "dates": "Dates",
     "datesHint": "Si elles changent, chaque journée garde ses événements.",
@@ -181,6 +182,26 @@
     "result": "{{yes}} oui, {{no}} non",
     "delete": "Supprimer la question",
     "deleteHint": "Elle disparaît pour tout le monde, avec ses réponses."
+  },
+  "money": {
+    "title": "Budget",
+    "left": "restants",
+    "over": "au-dessus du budget",
+    "spentOf": "{{spent}} dépensés sur {{budget}}",
+    "spent": "dépensés",
+    "empty": "Rien de dépensé pour l'instant.",
+    "owed": "On vous doit {{amount}} pour l'instant.",
+    "owe": "Vous devez {{amount}} pour l'instant.",
+    "add": "Ajouter une dépense",
+    "addHint": "Pour tout le monde. Elle est gardée dans kipitspend.",
+    "amount": "Montant ({{currency}})",
+    "badAmount": "Écrivez un montant au-dessus de zéro, comme 12,30.",
+    "what": "Pour quoi",
+    "paidBy": "Payé par",
+    "category": "Catégorie",
+    "date": "Date",
+    "signIn": "Se reconnecter",
+    "signInHint": "Pour voir le budget, reconnectez-vous avec kipitid."
   },
   "members": {
     "hint": "Les éditeurs modifient le programme, les dates et les tâches. Les lecteurs le voient, votent et répondent. Les propriétaires gèrent aussi les membres.",
@@ -297,6 +318,9 @@
     "invalid_space_dates": "Choisissez un premier et un dernier jour, dans cet ordre.",
     "space_full": "Ce voyage a atteint son nombre maximal de membres.",
     "invalid_member_role": "Choisissez propriétaire, peut modifier ou peut voir.",
-    "last_space_owner": "Un voyage a besoin d'un propriétaire : nommez-en d'abord un autre."
+    "last_space_owner": "Un voyage a besoin d'un propriétaire : nommez-en d'abord un autre.",
+    "kipitid_session_over": "Reconnectez-vous d'abord avec kipitid.",
+    "app_away": "kipitspend ne répond pas. Réessayez dans quelques minutes.",
+    "expense_refused": "kipitspend a refusé cette dépense. Vérifiez le montant et la date."
   }
 }

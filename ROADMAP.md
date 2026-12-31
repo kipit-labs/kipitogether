@@ -27,7 +27,7 @@ Each app gives the same four facts about what it shares: its **time**, **place**
 
 ## Before the first version
 
-- [ ] kipitdocs: record who added each file. Files added before this will never have a name.
+- [x] kipitdocs: record who added each file. Files added before this will never have a name.
 - [x] kipitid: shared spaces, sent to the apps the way people and friends are. Removing someone cuts their access everywhere, even in an app that was off at the time.
 
 ## 1. Plan a real trip
@@ -46,9 +46,9 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 
 ## 2. Money and tickets
 
-- [ ] kipitid: let an app ask another one for something as the person using it, with a security review
+- [x] kipitid: let an app ask another one for something as the person using it, with a security review
 - [ ] kipitspend and kipitdocs: take their shared spaces from kipitid
-- [ ] Budget and "Add expense" inside the trip (kipitspend)
+- [x] Budget and "Add expense" inside the trip (kipitspend)
 - [ ] Drop in a ticket: it is read, checked by a person, and becomes an event (kipitdocs)
 - [ ] Attach a planned hike to a day (kipitrek)
 
