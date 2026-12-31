@@ -1,5 +1,5 @@
 import { CalendarSearch, Plus, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { AvatarGroup } from "@kipit-labs/kipitidy/avatar";
@@ -12,6 +12,9 @@ import { TopBar } from "@/features/layout/TopBar";
 import { Budget } from "@/features/money/Budget";
 import { ExpenseSheet } from "@/features/money/ExpenseSheet";
 import { useMoney } from "@/features/money/useMoney";
+import { Papers } from "@/features/papers/Papers";
+import { TicketSheet } from "@/features/papers/TicketSheet";
+import { ACCEPT, usePapers } from "@/features/papers/usePapers";
 import { EventSheet } from "@/features/plan/EventSheet";
 import { Ask } from "@/features/polls/Ask";
 import { Nudge } from "@/features/polls/Nudge";
@@ -39,6 +42,10 @@ export function Overview() {
   const { date } = useNow(plan.timeZone);
   const [adding, setAdding] = useState<Adding>();
   const money = useMoney().data;
+  const canAddPaper = !!usePapers().data?.canAdd && plan.canEdit;
+  const [ticket, setTicket] = useState<File>();
+  const picker = useRef<HTMLInputElement>(null);
+  const pick = () => picker.current?.click();
   const close = () => setAdding(undefined);
   const left = plan.todos.filter((x) => !x.done);
   return (
@@ -68,6 +75,7 @@ export function Overview() {
                     </DropdownMenuItem>
                   ))}
                   {money?.canAdd && <DropdownMenuItem onSelect={() => setAdding("expense")}>{t("trips.adding.expense")}</DropdownMenuItem>}
+                  {canAddPaper && <DropdownMenuItem onSelect={pick}>{t("trips.adding.ticket")}</DropdownMenuItem>}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -126,6 +134,7 @@ export function Overview() {
           </Section>
           <div className="space-y-4">
             <Budget onAdd={() => setAdding("expense")} />
+            <Papers canAdd={canAddPaper} onPick={pick} onFile={setTicket} />
             <Section title={t("polls.title")}>
               {plan.polls.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t("polls.empty")}</p>
@@ -140,6 +149,17 @@ export function Overview() {
           </div>
         </div>
       </PageBody>
+      <input
+        ref={picker}
+        type="file"
+        hidden
+        accept={ACCEPT}
+        onChange={(e) => {
+          setTicket(e.target.files?.[0]);
+          e.target.value = ""; // the same file can be picked again
+        }}
+      />
+      {ticket && <TicketSheet file={ticket} onClose={() => setTicket(undefined)} />}
       {adding === "expense" && money && <ExpenseSheet money={money} onClose={close} />}
       {adding === "event" && <EventSheet editing={{ day: 1 }} onClose={close} />}
       {adding === "idea" && <EventSheet editing={{ day: 0 }} onClose={close} />}

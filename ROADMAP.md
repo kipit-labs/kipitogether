@@ -47,9 +47,9 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 ## 2. Money and tickets
 
 - [x] kipitid: let an app ask another one for something as the person using it, with a security review
-- [ ] kipitspend and kipitdocs: take their shared spaces from kipitid
+- [x] kipitspend and kipitdocs: take their shared spaces from kipitid
 - [x] Budget and "Add expense" inside the trip (kipitspend)
-- [ ] Drop in a ticket: it is read, checked by a person, and becomes an event (kipitdocs)
+- [x] Drop in a ticket: it is read, checked by a person, and becomes an event (kipitdocs)
 - [ ] Attach a planned hike to a day (kipitrek)
 
 ## 3. Photos and the hike

@@ -1,0 +1,14 @@
+Blue Heron Ferries
+
+E-ticket
+FROM                                                             TO
+Port Azure                                                       Isla Verde
+
+SAILING                                                          ARRIVES
+10 July 2027, 22:45                                              11 July 2027, 07:15
+
+1 car, 2 passengers, inside cabin
+
+Amount paid: EUR 164.50
+
+Check-in opens at 20:45 and closes at 22:00. Date of issue: 09 March 2027.

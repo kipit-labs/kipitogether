@@ -5,6 +5,8 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { Toggle } from "@kipit-labs/kipitidy/toggle";
 import { cn } from "cn";
 
+import { PaperLink } from "@/features/papers/Papers";
+import { usePapers } from "@/features/papers/usePapers";
 import { useChange, usePlan } from "@/features/trips/useTrip";
 import { api, type TripEvent } from "@/lib/api";
 import { useMe } from "@/lib/auth";
@@ -27,6 +29,7 @@ export const Place = ({ place }: { place: string }) => (
 export function EventCard({ event, onEdit, action, className, ...props }: ComponentProps<"li"> & { event: TripEvent; onEdit: () => void; action?: ReactNode }) {
   const { t } = useTranslation();
   const { canEdit } = usePlan();
+  const papers = usePapers().data;
   return (
     <li {...props} className={cn("rounded-lg border bg-card p-3", className)}>
       <div className="flex items-start gap-2">
@@ -35,6 +38,11 @@ export function EventCard({ event, onEdit, action, className, ...props }: Compon
           <p className="font-medium break-words">{event.title}</p>
           {event.note && <p className="text-sm whitespace-pre-line text-muted-foreground break-words">{event.note}</p>}
           {event.place && <Place place={event.place} />}
+          {event.paper && papers && (
+            <div>
+              <PaperLink url={papers.url} id={event.paper} label={t("papers.ticket")} />
+            </div>
+          )}
           {event.day === 0 && <Want event={event} />}
         </div>
         {action}

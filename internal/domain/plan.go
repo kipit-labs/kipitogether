@@ -21,6 +21,8 @@ type Event struct {
 	// starts ends the next day.
 	Starts string `json:"starts"`
 	Ends   string `json:"ends"`
+	// Paper is the ticket it was made from, by its id in kipitdocs, "" for none.
+	Paper string `json:"paper"`
 	// Votes are the members who want it.
 	Votes []string `json:"votes"`
 	// Version grows with each save; one is saved over the version it was read at.

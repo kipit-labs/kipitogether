@@ -169,8 +169,14 @@ for the person, who signs in again. An expense gets 10 seconds rather than 2, an
 ## Tickets
 
 kipitdocs already reads the text of a PDF or photo. kipitogether looks for a date, times, places and a price in it, and
-**always** asks a person to check before making an event. Built only after trying it on real tickets: until then, how
-often it is right is unknown.
+**always** asks a person to check before making an event (`usecase/papers`: rules in Go, no model, nothing sent elsewhere).
+A date of the trip counts before any other in the text, and a guess between several is said to be one.
+
+It was written against 8 made-up tickets, then tried once on 8 others: 6 were wholly right, and 52 of 56 fields. How
+often it is right on real ones is unknown.
+
+The event keeps the id of its paper, which only kipitdocs can open: someone who may not see it there gets no link. The
+price goes in the budget first, with a key, then the event in the plan: trying again adds neither twice.
 
 ## Order of the work
 

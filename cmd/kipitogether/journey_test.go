@@ -185,6 +185,8 @@ func (c *client) do(method, path string, body, out any) response {
 	case nil:
 	case string:
 		rd = strings.NewReader(b)
+	case []byte: // a file
+		rd = bytes.NewReader(b)
 	default:
 		raw, err := json.Marshal(b)
 		if err != nil {

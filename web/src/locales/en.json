@@ -1,5 +1,6 @@
 {
   "common": {
+    "signInAgain": "Sign in again",
     "retry": "Retry",
     "add": "Add",
     "save": "Save",
@@ -71,7 +72,8 @@
       "idea": "Idea",
       "todo": "To-do",
       "poll": "Question",
-      "expense": "Expense"
+      "expense": "Expense",
+      "ticket": "Ticket"
     },
     "dates": "Dates",
     "datesHint": "When they move, each day keeps its events.",
@@ -199,8 +201,33 @@
     "paidBy": "Paid by",
     "category": "Category",
     "date": "Date",
-    "signIn": "Sign in again",
     "signInHint": "To see the budget, sign in with kipitid again."
+  },
+  "papers": {
+    "title": "Tickets and papers",
+    "empty": "No ticket yet. Add one, and its day and times go in the plan.",
+    "add": "Add a ticket",
+    "drop": "Drop a ticket here",
+    "all": "See all",
+    "ticket": "Ticket",
+    "reading": "Reading it. This can take a few seconds.",
+    "check": "Check the ticket",
+    "checkHint": "This is what we read. Correct what is wrong. The file is kept in kipitdocs.",
+    "unread": "We couldn't read this one: write what it says. The file is kept in kipitdocs.",
+    "unsure": "Hard to read, please check",
+    "otherDay": "The ticket says {{date}}, which isn't a day of this trip. Choose one.",
+    "noDay": "We found no date. Choose the day.",
+    "spend": "Add the price to the budget",
+    "paid": "The price is in the budget.",
+    "save": "Add to the plan",
+    "signInHint": "To see the tickets, sign in with kipitid again.",
+    "kind": {
+      "train": "Train {{from}} → {{to}}",
+      "flight": "Flight {{from}} → {{to}}",
+      "bus": "Bus {{from}} → {{to}}",
+      "ferry": "Ferry {{from}} → {{to}}",
+      "stay": "Night at {{place}}"
+    }
   },
   "members": {
     "hint": "Editors change the plan, the dates and the to-dos. Viewers see it, vote and answer. Owners also manage members.",
@@ -318,7 +345,8 @@
     "invalid_member_role": "Pick owner, can edit or can view.",
     "last_space_owner": "A trip needs an owner: make someone else one first.",
     "kipitid_session_over": "Sign in with kipitid again first.",
-    "app_away": "kipitspend isn't answering. Try again in a few minutes.",
-    "expense_refused": "kipitspend refused this expense. Check the amount and the date."
+    "app_away": "{{app}} isn't answering. Try again in a few minutes.",
+    "expense_refused": "kipitspend refused this expense. Check the amount and the date.",
+    "paper_refused": "kipitdocs refused this file. A ticket is a PDF, JPEG or PNG file of 50 MB at most."
   }
 }

@@ -21,7 +21,7 @@ export class ApiError extends Error {
 /** A request to the API, path under /api; a failure throws ApiError. */
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (typeof init.body === "string") headers.set("Content-Type", "application/json");
   const res = await fetch(`/api${path}`, { ...init, headers, credentials: "same-origin" });
   if (!res.ok) {
     let body: { error?: string; code?: string; params?: Record<string, string | number> } = {};
@@ -69,15 +69,17 @@ export type TripEvent = {
   place: string;
   starts: string;
   ends: string;
+  /** The ticket it was made from, by its id in kipitdocs, "" for none. */
+  paper: string;
   /** The ids of those who want it. */
   votes: string[];
   /** What a save is made over: an older one is refused (changed_since). */
   version: number;
 };
 
-/** An event as saved: before is the event of its day it goes before, "" for last, absent to leave it where it is; tell
+/** An event as saved: without a paper it keeps the one it has; before is the event of its day it goes before, "" for last, absent to leave it where it is; tell
  * tells the others its new day, time or place. */
-export type EventEdit = Omit<TripEvent, "id" | "votes"> & { before?: string; tell?: boolean };
+export type EventEdit = Omit<TripEvent, "id" | "votes" | "paper"> & { paper?: string; before?: string; tell?: boolean };
 
 /** person is who does it, "" for nobody yet; due is YYYY-MM-DD, "" for none. */
 export type Todo = { id: string; text: string; person: string; due: string; done: boolean; version: number };
@@ -118,6 +120,37 @@ export type Money = {
 /** key is a ULID: sent again with it, the expense is added once. */
 export type Expense = { date: string; amount: number; categoryId: string; note: string; paidBy: string; key: string };
 
+/** A trip's papers in kipitdocs; more is whether there are others there. */
+export type Papers = {
+  /** Their page there; a paper's is url/documents/id. */
+  url: string;
+  canAdd: boolean;
+  documents: Paper[];
+  more: boolean;
+};
+
+/** ticket is what it seems to say, once it is read. */
+export type Paper = { id: string; title: string; status: "waiting" | "read" | "failed"; ticket?: Ticket };
+
+/** What a ticket seems to say, each "" when not found; unsure are the fields that were a guess. */
+export type Ticket = {
+  /** "" for none of these. */
+  kind: "" | "train" | "flight" | "bus" | "ferry" | "stay";
+  /** Both or neither. */
+  from: string;
+  to: string;
+  place: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  /** HH:MM. */
+  starts: string;
+  ends: string;
+  /** In minor units of currency, 0 for none. */
+  price: number;
+  currency: string;
+  unsure: ("date" | "starts" | "price")[];
+};
+
 export type NewTrip = Pick<Trip, "name" | "starts" | "ends" | "timeZone">;
 
 export type PushDevice = { endpoint: string; name: string };
@@ -156,6 +189,12 @@ export const api = {
   /** null when there is none to show: no kipitspend, or none the person may use. */
   money: (trip: string, signal?: AbortSignal) => request<Money | null>(`/trips/${trip}/money`, { signal }),
   addExpense: (trip: string, expense: Expense) => send("POST", `/trips/${trip}/expenses`, expense),
+  /** null when there are none to show: no kipitdocs, or none the person may use. */
+  papers: (trip: string, signal?: AbortSignal) => request<Papers | null>(`/trips/${trip}/papers`, { signal }),
+  /** The same file sent again is the same paper. */
+  addPaper: (trip: string, file: File, signal?: AbortSignal) =>
+    request<Paper>(`/trips/${trip}/papers?${new URLSearchParams({ name: file.name })}`, { method: "POST", body: file, signal }),
+  paper: (trip: string, id: string, signal?: AbortSignal) => request<Paper>(`/trips/${trip}/papers/${id}`, { signal }),
   push: () => request<{ publicKey: string; devices: PushDevice[] }>("/push"),
   subscribePush: (name: string, subscription: PushSubscriptionJSON) => send("PUT", "/push/subscription", { name, ...subscription }),
   unsubscribePush: (endpoint: string) => send("DELETE", "/push/subscription", { endpoint }),

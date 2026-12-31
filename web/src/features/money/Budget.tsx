@@ -3,9 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Section } from "@kipit-labs/kipitidy/section";
 
-import { usePlan } from "@/features/trips/useTrip";
-import { ApiError, type Money } from "@/lib/api";
-import { errorMessage } from "@/lib/errors";
+import { Unread } from "@/components/Unread";
+import type { Money } from "@/lib/api";
 
 import { formatAmount } from "./amounts";
 import { useMoney } from "./useMoney";
@@ -14,28 +13,9 @@ import { useMoney } from "./useMoney";
  * waits for it. */
 export function Budget({ onAdd }: { onAdd: () => void }) {
   const { t } = useTranslation();
-  const { base } = usePlan();
   const { data, error, isFetching, refetch } = useMoney();
   if (data) return <Card money={data} onAdd={onAdd} />;
-  if (!(error instanceof ApiError)) return null; // no signal: the page says so
-  if (error.code === "kipitid_session_over")
-    return (
-      <Section role="region" aria-label={t("money.title")} title={t("money.title")}>
-        <p className="text-sm text-muted-foreground">{t("money.signInHint")}</p>
-        <Button asChild variant="outline">
-          <a href={`/api/auth/oidc/start?${new URLSearchParams({ prompt: "login", next: base })}`}>{t("money.signIn")}</a>
-        </Button>
-      </Section>
-    );
-  if (error.code !== "app_away") return null;
-  return (
-    <Section role="region" aria-label={t("money.title")} title={t("money.title")}>
-      <p className="text-sm text-muted-foreground">{errorMessage(error)}</p>
-      <Button variant="outline" loading={isFetching} onClick={() => void refetch()}>
-        {t("common.retry")}
-      </Button>
-    </Section>
-  );
+  return <Unread title={t("money.title")} signInHint={t("money.signInHint")} error={error} retrying={isFetching} onRetry={() => void refetch()} />;
 }
 
 function Card({ money, onAdd }: { money: Money; onAdd: () => void }) {

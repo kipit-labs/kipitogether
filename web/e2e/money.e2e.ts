@@ -37,7 +37,7 @@ test("the trip's budget, and an expense added to it", async ({ page, account: _ 
   let refused = true;
   await page.route("**/api/trips/*/expenses", async (route) => {
     sent.push(route.request().postDataJSON());
-    if (refused) return route.fulfill({ status: 503, json: { error: "away", code: "app_away" } });
+    if (refused) return route.fulfill({ status: 503, json: { error: "away", code: "app_away", params: { app: "kipitspend" } } });
     now = { ...money, spent: 81250 };
     return route.fulfill({ status: 204 });
   });
@@ -87,7 +87,7 @@ test("without kipitspend, the trip says nothing of money", async ({ page, accoun
 
 test("the budget says when it can't be read, and the trip stays", async ({ page, account: _ }) => {
   let code = "app_away";
-  await spend(page, () => (code ? { error: code, code } : { ...money, budget: 0, spent: 0, canAdd: false, members: [] }), () => (code ? 503 : 200));
+  await spend(page, () => (code ? { error: code, code, params: { app: "kipitspend" } } : { ...money, budget: 0, spent: 0, canAdd: false, members: [] }), () => (code ? 503 : 200));
   const trip = await newTrip(page);
   await page.goto(`/trips/${trip}`);
   await expect(budget(page)).toContainText("kipitspend isn't answering.");

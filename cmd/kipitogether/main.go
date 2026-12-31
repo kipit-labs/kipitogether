@@ -34,6 +34,7 @@ import (
 	"github.com/kipit-labs/kipitogether/internal/infrastructure/webpush"
 	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
 	"github.com/kipit-labs/kipitogether/internal/usecase/money"
+	"github.com/kipit-labs/kipitogether/internal/usecase/papers"
 	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
 	"github.com/kipit-labs/kipitogether/internal/usecase/push"
 	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
@@ -258,14 +259,16 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, sender domai
 	// nil: not connected to kipitid
 	var there trips.Spaces
 	var spend domain.MoneyApp
+	var docs domain.PapersApp
 	if puller != nil {
 		there = puller.Spaces()
-		spend = apps.New(newKipitid(cfg), st.People(cfg.OIDCIssuer).Subject, log)
+		others := apps.New(newKipitid(cfg), st.People(cfg.OIDCIssuer).Subject, log)
+		spend, docs = others, others
 	}
 	ts := trips.NewService(st, spaces.NewService(st, clock.Now, ids.New), there, st.DeleteSpace)
 	services := httpdelivery.Services{Accounts: acc, Users: users.NewService(st, puller != nil), PasskeysOff: opts.Passkeys == nil,
 		Trips: ts, Plan: plan.NewService(st, st, ts, pushes, clock), Push: pushes, Calendar: calendar.NewService(st, st, clock),
-		Money: money.NewService(st, spend)}
+		Money: money.NewService(st, spend), Papers: papers.NewService(st, docs, clock)}
 	reminders := push.NewReminders(st, pushes, clock)
 	go reminders.Run(ctx, log)
 	app := wired{remind: reminders.Send, wait: func() { acc.Wait(); pushes.Wait() }}

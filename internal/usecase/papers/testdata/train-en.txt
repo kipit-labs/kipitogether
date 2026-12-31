@@ -1,0 +1,16 @@
+Train ticket
+
+Booking reference: KT8842
+
+From Lyon Part-Dieu
+To Grenoble
+Date Friday 11 June 2027
+Departs 17:10
+Arrives 18:52
+Seats Coach 5, seats 12 and 13
+
+2 adults x €28.00
+
+Booked on 14 February 2027 at 10:02
+
+Total paid €56.00

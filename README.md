@@ -18,7 +18,7 @@
 One Go binary with SQLite and the React app embedded, self-hosted, installed as a PWA on phones and desktops. Invite-only
 unless you open registration, English and French.
 
-**Status: version 1 is built**, and kipitspend's budget is in the trip. Next: tickets, hikes and photos. See the [roadmap](ROADMAP.md).
+**Status: version 1 is built**, and kipitspend's budget and kipitdocs's tickets are in the trip. Next: hikes and photos. See the [roadmap](ROADMAP.md).
 
 - **Trips**, with dates or without them yet. Members are owners, editors or viewers.
 - **Polls**: dates (yes, maybe, no) or a yes / no question. Closing a date poll sets the trip's dates.
@@ -142,6 +142,13 @@ A trip kept at kipitid shows its money in kipitspend, once an admin of kipitid l
 could open in kipitspend, and what is there stays there. Needs a kipitid and a kipitspend that know
 [passes](https://github.com/kipit-labs/kipitid#passes).
 
+### Tickets
+
+A trip kept at kipitid shows its papers in kipitdocs the same way: "Use other apps", kipitdocs: *See and change* to add
+tickets too. A ticket (PDF, JPEG or PNG, 50 MB at most) goes through kipitogether to kipitdocs, which keeps it and reads its
+text; kipitogether finds the day, times, places and price in it, and a person checks them before they are in the plan.
+A proxy in front of kipitogether must let bodies of 50 MB through.
+
 ### Leaving kipitid
 
 One command takes kipitogether off kipitid and keeps everyone's account with their trips. It asks kipitid nothing, so it works once
@@ -220,7 +227,7 @@ are `{"error", "code", "params"}`.
 | PATCH | `/api/trips/{trip}` | editor | Changes its dates or time zone; for an owner, its name too, or archives it. |
 | DELETE | `/api/trips/{trip}` | owner | Deletes it for everyone. |
 | PUT DELETE | `/api/trips/{trip}/members/{user}` | owner | Adds a friend or changes a `{role}`; removes a member. Anyone may leave. |
-| POST | `/api/trips/{trip}/events` | editor | Adds an event, or an idea on day 0. |
+| POST | `/api/trips/{trip}/events` | editor | Adds an event, or an idea on day 0; `paper` is the ticket it comes from. |
 | PUT DELETE | `/api/trips/{trip}/events/{id}` | editor | Changes or moves it, telling the others with `tell`; deletes it. |
 | PUT DELETE | `/api/trips/{trip}/events/{id}/vote` | member | Votes for an idea; takes the vote back. |
 | POST | `/api/trips/{trip}/todos` | editor | Adds a to-do. |
@@ -233,6 +240,9 @@ are `{"error", "code", "params"}`.
 | DELETE | `/api/trips/{trip}/polls/{id}` | editor | Deletes it. |
 | GET | `/api/trips/{trip}/money` | member | Its [money in kipitspend](#the-budget): `{url, currency, budget, spent, canAdd, members, categories}`, or `null` when there is none to show. `app_away` when kipitspend doesn't answer, `kipitid_session_over` when the person must sign in with kipitid again. |
 | POST | `/api/trips/{trip}/expenses` | editor | Adds an expense there: `{date, amount, categoryId, note, paidBy, key}`, `amount` in minor units; once for a `key` (a ULID). |
+| GET | `/api/trips/{trip}/papers` | member | Its [papers in kipitdocs](#tickets): `{url, canAdd, documents, more}`, or `null` when there are none to show. Errors as for its money. |
+| POST | `/api/trips/{trip}/papers?name=` | editor | Adds the file in the body there: `{id, title, status}`. A file already there is that same paper. |
+| GET | `/api/trips/{trip}/papers/{id}` | member | One of them, `status` `waiting`, `read` or `failed`; once read, with the `ticket` it seems to be: `{kind, from, to, place, date, starts, ends, price, currency, unsure}`. |
 | GET | `/api/push` | session | The key to subscribe with, and one's browsers. |
 | PUT DELETE | `/api/push/subscription` | session | Turns this browser's notifications on; off. |
 | GET POST DELETE | `/api/me/calendar` | session | One's calendar link; a new one; none. |

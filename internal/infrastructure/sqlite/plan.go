@@ -26,12 +26,13 @@ type eventRow struct {
 	Place    string
 	Starts   string
 	Ends     string
+	Paper    string
 	Version  int
 }
 
 func (r eventRow) domain() domain.Event {
 	return domain.Event{ID: r.ID, Day: r.Day, Title: r.Title, Note: r.Note, Place: r.Place, Starts: r.Starts, Ends: r.Ends,
-		Votes: []string{}, Version: r.Version}
+		Paper: r.Paper, Votes: []string{}, Version: r.Version}
 }
 
 type todoRow struct {
@@ -171,7 +172,7 @@ func changed(ctx context.Context, tx bun.Tx, table, trip, id string) error {
 func (s *Store) SaveEvent(ctx context.Context, trip string, e domain.Event, before *string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		r := eventRow{ID: e.ID, TripID: trip, Day: e.Day, Title: e.Title, Note: e.Note, Place: e.Place, Starts: e.Starts, Ends: e.Ends,
-			Version: e.Version + 1}
+			Paper: e.Paper, Version: e.Version + 1}
 		if before == nil { // left where it is in its day; last when it is new there
 			var next []string
 			if err := tx.NewRaw(`SELECT o.id FROM events AS o JOIN events AS e ON e.id = ? AND o.trip_id = e.trip_id AND o.day = e.day
@@ -187,7 +188,7 @@ func (s *Store) SaveEvent(ctx context.Context, trip string, e domain.Event, befo
 			if _, err := tx.NewInsert().Model(&r).Exec(ctx); err != nil {
 				return mapErr(err)
 			}
-		} else if err := affected(tx.NewUpdate().Model(&r).Column("day", "title", "note", "place", "starts", "ends", "version").
+		} else if err := affected(tx.NewUpdate().Model(&r).Column("day", "title", "note", "place", "starts", "ends", "paper", "version").
 			Where("id = ? AND trip_id = ? AND version = ?", e.ID, trip, e.Version).Exec(ctx)); domain.IsKind(err, domain.ErrNotFound) {
 			return changed(ctx, tx, "events", trip, e.ID)
 		} else if err != nil {
