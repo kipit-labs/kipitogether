@@ -3,6 +3,7 @@ package http
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/kipit-labs/kipitogether/internal/domain"
 	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
 	"github.com/kipit-labs/kipitogether/internal/usecase/money"
+	"github.com/kipit-labs/kipitogether/internal/usecase/papers"
 	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
 	"github.com/kipit-labs/kipitogether/internal/usecase/push"
 	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
@@ -163,19 +165,41 @@ func (a *API) mountPlan(mux *http.ServeMux, ps *plan.Service) {
 	}))
 }
 
+// asker is who the other apps are asked as.
+func (a *API) asker(r *http.Request) domain.Asker {
+	u, sess, _ := a.acc.User(r)
+	return domain.Asker{User: u.ID, SID: sess.SID}
+}
+
 // mountMoney serves a trip's money, kipitspend's: null when there is none to show.
 func (a *API) mountMoney(mux *http.ServeMux, ms *money.Service) {
-	asker := func(r *http.Request) domain.Asker {
-		u, sess, _ := a.acc.User(r)
-		return domain.Asker{User: u.ID, SID: sess.SID}
-	}
 	mux.HandleFunc("GET /api/trips/{trip}/money", func(w http.ResponseWriter, r *http.Request) {
-		m, err := ms.Of(r.Context(), asker(r), r.PathValue("trip"))
+		m, err := ms.Of(r.Context(), a.asker(r), r.PathValue("trip"))
 		a.reply(w, http.StatusOK, m, err)
 	})
 	mux.HandleFunc("POST /api/trips/{trip}/expenses", with(a, func(r *http.Request, in domain.Expense) error {
-		return ms.Add(r.Context(), asker(r), r.PathValue("trip"), in)
+		return ms.Add(r.Context(), a.asker(r), r.PathValue("trip"), in)
 	}))
+}
+
+// mountPapers serves a trip's papers, kipitdocs's: null when there are none to show.
+func (a *API) mountPapers(mux *http.ServeMux, ps *papers.Service) {
+	mux.HandleFunc("GET /api/trips/{trip}/papers", func(w http.ResponseWriter, r *http.Request) {
+		p, err := ps.Of(r.Context(), a.asker(r), r.PathValue("trip"))
+		a.reply(w, http.StatusOK, p, err)
+	})
+	// The body is the file itself, ?name= what it is called: it goes through to kipitdocs, never kept here.
+	mux.HandleFunc("POST /api/trips/{trip}/papers", func(w http.ResponseWriter, r *http.Request) {
+		// Read to its end when refused before that: the browser would see a cut connection instead of the answer.
+		defer func() { _, _ = io.Copy(io.Discard, io.LimitReader(r.Body, domain.MaxFileBytes)) }()
+		file := http.MaxBytesReader(w, r.Body, domain.MaxFileBytes)
+		p, err := ps.Add(r.Context(), a.asker(r), r.PathValue("trip"), r.URL.Query().Get("name"), file)
+		a.reply(w, http.StatusCreated, p, err)
+	})
+	mux.HandleFunc("GET /api/trips/{trip}/papers/{id}", func(w http.ResponseWriter, r *http.Request) {
+		p, err := ps.Get(r.Context(), a.asker(r), r.PathValue("trip"), r.PathValue("id"))
+		a.reply(w, http.StatusOK, p, err)
+	})
 }
 
 // mountPush serves the person's browsers that get notifications.

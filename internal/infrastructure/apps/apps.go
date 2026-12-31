@@ -4,6 +4,7 @@ package apps
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -32,6 +33,8 @@ const (
 	// appsFor is how long the apps an admin let this one call are kept.
 	appsFor = time.Minute
 	maxBody = 1 << 20
+	// uploadFor is how long a file may take to go through, on a phone's connection.
+	uploadFor = 10 * time.Minute
 )
 
 // errNone is nothing to show: no such app here, or none the person may use.
@@ -50,7 +53,10 @@ type Apps struct {
 	names  map[string]string // which app is at a URL, once it said
 }
 
-var _ domain.MoneyApp = (*Apps)(nil)
+var (
+	_ domain.MoneyApp  = (*Apps)(nil)
+	_ domain.PapersApp = (*Apps)(nil)
+)
 
 func New(c *client.Client, subject func(ctx context.Context, user string) (string, error), log *slog.Logger) *Apps {
 	// Never redirected: a pass is for the address kipitid gave.
@@ -63,7 +69,7 @@ func (a *Apps) Money(ctx context.Context, as domain.Asker, space string) (*domai
 		Space string `json:"space"`
 		domain.Money
 	}
-	app, err := a.ask(ctx, "kipitspend", as, false, http.MethodGet, "/spaces/"+url.PathEscape(space)+"/money", nil, &m)
+	app, err := a.ask(ctx, "kipitspend", as, call{method: http.MethodGet, path: "/spaces/" + url.PathEscape(space) + "/money", out: &m})
 	if errors.Is(err, errNone) {
 		return nil, nil
 	}
@@ -76,42 +82,67 @@ func (a *Apps) Money(ctx context.Context, as domain.Asker, space string) (*domai
 }
 
 func (a *Apps) AddExpense(ctx context.Context, as domain.Asker, space string, e domain.Expense) error {
-	_, err := a.ask(ctx, "kipitspend", as, true, http.MethodPost, "/spaces/"+url.PathEscape(space)+"/expenses", e, nil)
+	raw, err := json.Marshal(e)
+	if err != nil {
+		return err
+	}
+	_, err = a.ask(ctx, "kipitspend", as, call{write: true, method: http.MethodPost, path: "/spaces/" + url.PathEscape(space) + "/expenses",
+		kind: "application/json", in: bytes.NewReader(raw), within: writeFor, refused: domain.ErrExpense})
 	if errors.Is(err, errNone) {
 		return domain.ErrNotFound
 	}
 	return err
 }
 
-// ask sends the app of that name a request as someone, and reads its answer into out unless nil.
-func (a *Apps) ask(ctx context.Context, name string, as domain.Asker, write bool, method, path string, in, out any) (client.CallableApp, error) {
-	limit := readFor
-	if write {
-		limit = writeFor
+// call is a request to another app, on its world routes.
+type call struct {
+	write        bool
+	method, path string
+	kind         string    // of in
+	in           io.Reader // nil for none
+	out          any       // where a 2xx answer goes, nil for nowhere
+	within       time.Duration
+	refused      error // what a 400 or a 409 is
+}
+
+// ask sends the app of that name a call as someone.
+func (a *Apps) ask(ctx context.Context, name string, as domain.Asker, c call) (client.CallableApp, error) {
+	app, err := a.askIt(ctx, name, as, c)
+	if errors.Is(err, domain.ErrAppAway) {
+		a.log.Warn("an app isn't answering", "app", name, "err", err)
+		err = domain.Away(name)
 	}
-	ctx, cancel := context.WithTimeout(ctx, limit)
+	return app, err
+}
+
+func (a *Apps) askIt(ctx context.Context, name string, as domain.Asker, c call) (client.CallableApp, error) {
+	ctx, cancel := context.WithTimeout(ctx, cmp.Or(c.within, readFor))
 	defer cancel()
 	app, err := a.find(ctx, name)
 	if err != nil {
 		return app, err
 	}
-	token, err := a.pass(ctx, app, as, write)
+	token, err := a.pass(ctx, app, as, c.write)
 	if err != nil {
 		return app, err
 	}
-	status, err := a.send(ctx, method, app.URL+"/api/world/v1"+path, token, in, out)
+	status, err := a.send(ctx, app.URL+"/api/world/v1"+c.path, token, c)
+	var big *http.MaxBytesError
 	switch {
-	case err != nil || status >= 500:
-		a.log.Warn("an app isn't answering", "app", name, "status", status, "err", err)
-		return app, domain.ErrAppAway
+	case errors.As(err, &big) && c.refused != nil:
+		return app, c.refused
+	case err != nil:
+		return app, away("no answer", err)
+	case status >= 500:
+		return app, fmt.Errorf("%w: status %d", domain.ErrAppAway, status)
 	case status < 300:
 		return app, nil
 	case status == http.StatusNotFound: // or not there yet: it pulls the space from kipitid as this app does
 		return app, errNone
 	case status == http.StatusForbidden:
 		return app, spaces.ErrRole
-	case status == http.StatusBadRequest || status == http.StatusConflict:
-		return app, domain.ErrExpense
+	case (status == http.StatusBadRequest || status == http.StatusConflict) && c.refused != nil:
+		return app, c.refused
 	default:
 		a.log.Warn("an app refused a pass", "app", name, "status", status)
 		return app, errNone
@@ -189,7 +220,7 @@ func (a *Apps) callable(ctx context.Context) ([]client.CallableApp, error) {
 			var is struct{ App string }
 			ctx, cancel := context.WithTimeout(ctx, tellFor)
 			defer cancel()
-			status, err := a.send(ctx, http.MethodGet, app.URL+"/api/world/v1/app", "", nil, &is)
+			status, err := a.send(ctx, app.URL+"/api/world/v1/app", "", call{method: http.MethodGet, out: &is})
 			if err != nil || status != http.StatusOK {
 				a.log.Info("an app didn't say which it is", "app", app.Name, "status", status, "err", err)
 				return
@@ -206,22 +237,14 @@ func (a *Apps) callable(ctx context.Context) ([]client.CallableApp, error) {
 	return apps, nil
 }
 
-// send is a request and its status; out is read from a 2xx answer only.
-func (a *Apps) send(ctx context.Context, method, to, token string, in, out any) (int, error) {
-	var body io.Reader
-	if in != nil {
-		raw, err := json.Marshal(in)
-		if err != nil {
-			return 0, err
-		}
-		body = bytes.NewReader(raw)
-	}
-	r, err := http.NewRequestWithContext(ctx, method, to, body)
+// send makes a call to a URL, and says its status.
+func (a *Apps) send(ctx context.Context, to, token string, c call) (int, error) {
+	r, err := http.NewRequestWithContext(ctx, c.method, to, c.in)
 	if err != nil {
 		return 0, err
 	}
-	if in != nil {
-		r.Header.Set("Content-Type", "application/json")
+	if c.in != nil {
+		r.Header.Set("Content-Type", c.kind)
 	}
 	if token != "" {
 		r.Header.Set("Authorization", "Bearer "+token)
@@ -231,8 +254,8 @@ func (a *Apps) send(ctx context.Context, method, to, token string, in, out any) 
 		return 0, err
 	}
 	defer res.Body.Close()
-	if out != nil && res.StatusCode < 300 {
-		return res.StatusCode, json.NewDecoder(io.LimitReader(res.Body, maxBody)).Decode(out)
+	if c.out != nil && res.StatusCode < 300 {
+		return res.StatusCode, json.NewDecoder(io.LimitReader(res.Body, maxBody)).Decode(c.out)
 	}
 	return res.StatusCode, nil
 }

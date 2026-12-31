@@ -25,11 +25,22 @@ type fakeSpend struct {
 	status int
 	slow   bool
 	path   string
-	pass   struct {
-		Aud, Sub string
-		Write    bool
-	}
-	body map[string]any
+	pass   pass
+	body   map[string]any
+}
+
+// pass is what the pass a request came with says.
+type pass struct {
+	Aud, Sub string
+	Write    bool
+}
+
+func passOf(r *http.Request) (p pass) {
+	_, claims, _ := strings.Cut(r.Header.Get("Authorization"), ".")
+	claims, _, _ = strings.Cut(claims, ".")
+	raw, _ := base64.RawURLEncoding.DecodeString(claims)
+	_ = json.Unmarshal(raw, &p)
+	return p
 }
 
 const spendMoney = `{"space":"01SPEND","currency":"EUR","budget":80000,"spent":38800,"canAdd":true,
@@ -47,10 +58,7 @@ func newSpend(t *testing.T) *fakeSpend {
 			return
 		}
 		f.path, f.body = r.Method+" "+r.URL.Path, nil
-		_, claims, _ := strings.Cut(r.Header.Get("Authorization"), ".")
-		claims, _, _ = strings.Cut(claims, ".")
-		raw, _ := base64.RawURLEncoding.DecodeString(claims)
-		_ = json.Unmarshal(raw, &f.pass)
+		f.pass = passOf(r)
 		_ = json.NewDecoder(r.Body).Decode(&f.body)
 		if f.status != 0 {
 			w.WriteHeader(f.status)
@@ -115,7 +123,7 @@ func TestJourneyMoney(t *testing.T) {
 	}{
 		{http.StatusNotFound, http.StatusOK, "", http.StatusNotFound, "not_found", "no such space there"},
 		{http.StatusUnauthorized, http.StatusOK, "", http.StatusNotFound, "not_found", "the pass refused"},
-		{http.StatusBadRequest, http.StatusBadRequest, "expense_refused", http.StatusBadRequest, "expense_refused", "a bad expense"},
+		{http.StatusBadRequest, http.StatusOK, "", http.StatusBadRequest, "expense_refused", "a bad expense"},
 		{http.StatusForbidden, http.StatusForbidden, "forbidden_role", http.StatusForbidden, "forbidden_role", "their role there"},
 		{http.StatusBadGateway, http.StatusServiceUnavailable, "app_away", http.StatusServiceUnavailable, "app_away", "down"},
 	} {

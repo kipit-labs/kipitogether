@@ -93,6 +93,7 @@ type EventEdit struct {
 	Place   string  `json:"place"`
 	Starts  string  `json:"starts"`
 	Ends    string  `json:"ends"`
+	Paper   string  `json:"paper"` // "" leaves the one it has
 	Version int     `json:"version"`
 	Before  *string `json:"before"`
 	Tell    bool    `json:"tell"`
@@ -105,7 +106,7 @@ func (s *Service) SaveEvent(ctx context.Context, me, trip, id string, in EventEd
 		return "", err
 	}
 	e := domain.Event{ID: id, Day: in.Day, Note: strings.TrimSpace(in.Note), Place: strings.TrimSpace(in.Place), Starts: in.Starts,
-		Ends: in.Ends, Version: in.Version}
+		Ends: in.Ends, Paper: in.Paper, Version: in.Version}
 	if e.Title, err = title(in.Title); err != nil {
 		return "", err
 	}
@@ -116,6 +117,8 @@ func (s *Service) SaveEvent(ctx context.Context, me, trip, id string, in EventEd
 		return "", ErrDay
 	case e.Starts != "" && !validTime(e.Starts), e.Ends != "" && (!validTime(e.Ends) || e.Starts == "" || e.Ends == e.Starts):
 		return "", ErrTimes
+	case e.Paper != "" && !ids.Valid(e.Paper):
+		return "", domain.ErrInvalid
 	}
 	if id == "" {
 		if len(p.Events) >= maxItems {
@@ -127,10 +130,13 @@ func (s *Service) SaveEvent(ctx context.Context, me, trip, id string, in EventEd
 	if e.Version < 1 {
 		return "", domain.ErrChangedSince
 	}
+	i := slices.IndexFunc(p.Events, func(o domain.Event) bool { return o.ID == id })
+	if e.Paper == "" && i >= 0 {
+		e.Paper = p.Events[i].Paper
+	}
 	if err := s.repo.SaveEvent(ctx, trip, e, in.Before); err != nil {
 		return "", err
 	}
-	i := slices.IndexFunc(p.Events, func(o domain.Event) bool { return o.ID == id })
 	if in.Tell && i >= 0 && e.Day > 0 {
 		if was := p.Events[i]; was.Day != e.Day || was.Starts != e.Starts || was.Ends != e.Ends || was.Place != e.Place {
 			s.push.Changed(ctx, p.Trip, e, others(p.Members, me))

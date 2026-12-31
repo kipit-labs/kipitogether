@@ -20,6 +20,7 @@ import (
 	"github.com/kipit-labs/kipitogether/internal/domain"
 	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
 	"github.com/kipit-labs/kipitogether/internal/usecase/money"
+	"github.com/kipit-labs/kipitogether/internal/usecase/papers"
 	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
 	"github.com/kipit-labs/kipitogether/internal/usecase/push"
 	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
@@ -42,6 +43,7 @@ type Services struct {
 	Push     *push.Service
 	Calendar *calendar.Service
 	Money    *money.Service
+	Papers   *papers.Service
 	// Social makes friends, at kipitid: nil when not connected to it.
 	Social socialhttp.Service
 	// PasskeysOff is whether Accounts has no passkeys (the app URL isn't at a domain name): their routes aren't served.
@@ -84,6 +86,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	a.mountTrips(mux, s.Trips)
 	a.mountPlan(mux, s.Plan)
 	a.mountMoney(mux, s.Money)
+	a.mountPapers(mux, s.Papers)
 	a.mountPush(mux, s.Push)
 	a.mountCalendar(mux, s.Calendar)
 	so := socialhttp.Options{Picture: s.Picture,

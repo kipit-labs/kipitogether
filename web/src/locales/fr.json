@@ -1,5 +1,6 @@
 {
   "common": {
+    "signInAgain": "Se reconnecter",
     "retry": "Réessayer",
     "add": "Ajouter",
     "save": "Enregistrer",
@@ -72,7 +73,8 @@
       "idea": "Idée",
       "todo": "Tâche",
       "poll": "Question",
-      "expense": "Dépense"
+      "expense": "Dépense",
+      "ticket": "Billet"
     },
     "dates": "Dates",
     "datesHint": "Si elles changent, chaque journée garde ses événements.",
@@ -200,8 +202,33 @@
     "paidBy": "Payé par",
     "category": "Catégorie",
     "date": "Date",
-    "signIn": "Se reconnecter",
     "signInHint": "Pour voir le budget, reconnectez-vous avec kipitid."
+  },
+  "papers": {
+    "title": "Billets et papiers",
+    "empty": "Aucun billet pour l'instant. Ajoutez-en un : son jour et ses heures iront dans le programme.",
+    "add": "Ajouter un billet",
+    "drop": "Déposez un billet ici",
+    "all": "Tout voir",
+    "ticket": "Billet",
+    "reading": "Lecture en cours. Cela peut prendre quelques secondes.",
+    "check": "Vérifiez le billet",
+    "checkHint": "Voici ce que nous avons lu. Corrigez ce qui est faux. Le fichier est gardé dans kipitdocs.",
+    "unread": "Nous n'avons pas pu lire celui-ci : écrivez ce qu'il dit. Le fichier est gardé dans kipitdocs.",
+    "unsure": "Difficile à lire, vérifiez",
+    "otherDay": "Le billet dit {{date}}, qui n'est pas un jour de ce voyage. Choisissez-en un.",
+    "noDay": "Aucune date trouvée. Choisissez le jour.",
+    "spend": "Ajouter le prix au budget",
+    "paid": "Le prix est dans le budget.",
+    "save": "Ajouter au programme",
+    "signInHint": "Pour voir les billets, reconnectez-vous avec kipitid.",
+    "kind": {
+      "train": "Train {{from}} → {{to}}",
+      "flight": "Vol {{from}} → {{to}}",
+      "bus": "Bus {{from}} → {{to}}",
+      "ferry": "Ferry {{from}} → {{to}}",
+      "stay": "Nuit : {{place}}"
+    }
   },
   "members": {
     "hint": "Les éditeurs modifient le programme, les dates et les tâches. Les lecteurs le voient, votent et répondent. Les propriétaires gèrent aussi les membres.",
@@ -320,7 +347,8 @@
     "invalid_member_role": "Choisissez propriétaire, peut modifier ou peut voir.",
     "last_space_owner": "Un voyage a besoin d'un propriétaire : nommez-en d'abord un autre.",
     "kipitid_session_over": "Reconnectez-vous d'abord avec kipitid.",
-    "app_away": "kipitspend ne répond pas. Réessayez dans quelques minutes.",
-    "expense_refused": "kipitspend a refusé cette dépense. Vérifiez le montant et la date."
+    "app_away": "{{app}} ne répond pas. Réessayez dans quelques minutes.",
+    "expense_refused": "kipitspend a refusé cette dépense. Vérifiez le montant et la date.",
+    "paper_refused": "kipitdocs a refusé ce fichier. Un billet est un fichier PDF, JPEG ou PNG de 50 Mo au plus."
   }
 }

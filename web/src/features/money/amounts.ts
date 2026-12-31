@@ -15,11 +15,15 @@ export function parseAmount(text: string, currency: string): number | undefined 
   return n > 0n && n <= MAX_AMOUNT ? Number(n) : undefined;
 }
 
-/** "€12.30" in the language, without the cents of a round amount: "€12". */
-export function formatAmount(amount: number, currency: string, language: string): string {
+/** "12.30", as parseAmount reads it. */
+export function plainAmount(amount: number, currency: string): string {
   const places = digits(currency);
   const s = String(amount).padStart(places + 1, "0");
-  const plain = places ? `${s.slice(0, -places)}.${s.slice(-places)}` : s;
+  return places ? `${s.slice(0, -places)}.${s.slice(-places)}` : s;
+}
+
+/** "€12.30" in the language, without the cents of a round amount: "€12". */
+export function formatAmount(amount: number, currency: string, language: string): string {
   // Intl formats a decimal string exactly (ES2023); typed as a number by the ES2022 lib.
-  return new Intl.NumberFormat(language, { style: "currency", currency, trailingZeroDisplay: "stripIfInteger" } as Intl.NumberFormatOptions).format(plain as unknown as number);
+  return new Intl.NumberFormat(language, { style: "currency", currency, trailingZeroDisplay: "stripIfInteger" } as Intl.NumberFormatOptions).format(plainAmount(amount, currency) as unknown as number);
 }

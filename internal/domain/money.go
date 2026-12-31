@@ -13,6 +13,11 @@ var (
 	ErrExpense = Coded(ErrInvalid, "expense_refused", "kipitspend refused this expense: check the amount and the date")
 )
 
+// Away is ErrAppAway naming the app, for the page to say.
+func Away(app string) error {
+	return &Error{Kind: ErrAppAway.Kind, Code: ErrAppAway.Code, Msg: ErrAppAway.Msg, Params: map[string]any{"app": app}}
+}
+
 // Asker is who another app is asked as: a person here, and the kipitid session they signed in from ("" for none).
 type Asker struct{ User, SID string }
 
