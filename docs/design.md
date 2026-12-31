@@ -1,0 +1,189 @@
+# kipitogether design
+
+Status: version 1 is being built. What each version contains is in [ROADMAP.md](../ROADMAP.md).
+
+## Decisions
+
+| Question | Decision |
+|---|---|
+| Name | kipitogether ("keep it together"); "Together" where space is short, as under a phone icon |
+| Colour | light grey `#e5e5ea`, slot 9, the last free one |
+| What a trip is | a shared space of kind `trip`: one trip, one space |
+| Who owns spaces | kipitid, sent to the apps by the sync they already have |
+| How apps reach each other | server to server, as the person, with a short pass from kipitid |
+| Who can join in version 1 | friends with a kipit account; guest links come later |
+| Everyday actions | done in kipitogether; the app that owns the data stores it |
+| Stack | as the other apps: one Go binary, SQLite, React with kipitidy, PWA, English and French |
+
+## Shared spaces
+
+### Why kipitid
+
+kipitspend and kipitdocs each have shared spaces, with the same three roles (owner, editor, viewer) and nothing between
+them. A space made twice drifts: someone is added in one and forgotten in the other. kipitid already holds people,
+friendships and blocks and sends them to every first-party app, so spaces take the same road.
+
+A new table `spaces` (id, name, kind, starts, ends, archived_at) and `space_members` (space, person, role). Kinds are
+kipitspend's: `couple`, `flat`, `trip`, `other`. kipitid holds nothing else of a space: no plan, no money, no paper.
+
+### How apps receive them
+
+- Two events: `space.upserted`, carrying the whole space with all its members, and `space.deleted`. Whole, so applying
+  one twice or late gives the right result. The snapshot gets `spaces` and the ids of the deleted ones.
+- A restricted app gets a space only with the members who may sign in to it.
+- An app says it knows spaces with a parameter of its own (`&spaces=1`), not a longer `with`: today's kipitid compares
+  `with` to exactly `blocks`, so `with=blocks,spaces` would turn blocks off on a kipitid not upgraded yet. As for
+  blocks, knowing spaces is part of the epoch, so an app that upgrades takes a snapshot.
+- Writes go to kipitid with the acting person, then the app pulls before it answers, as friendships do.
+
+### Rules
+
+- An owner adds their own friends, never someone blocked either way. Anyone may leave.
+- The last owner names another before leaving. If their account is deleted, the oldest editor becomes owner, then the
+  oldest viewer.
+- **Archiving** folds a space away everywhere and can be undone.
+- **Deleting never deletes content.** On `space.deleted` each app keeps its part as a space of its own, with the members
+  it had. Money and papers are deleted in their own app, on purpose, one app at a time.
+- A space missing from a snapshot is kept: only the ids listed as deleted count. Restoring an old kipitid backup must
+  not empty the apps.
+- Someone removed loses access in each app at its next sync: seconds with the poke, five minutes at worst. In kipitspend
+  they stay as a guest by name, so balances still add up.
+
+### In each app
+
+Each app keeps its own space id and gets a nullable, unique `kipitid_space`. Existing spaces stay as they are; an owner
+can connect one, which creates it at kipitid with the same members. Two spaces that already exist in two apps are not
+merged automatically: which entry belongs where is a person's decision.
+
+An app without kipitid keeps its local spaces. That holds for kipitogether too: alone, it plans trips and shows no cards.
+
+A new space appears in an app's switcher only once it is used there, so a trip nobody spends on doesn't clutter
+kipitspend. kipitspend takes the currency of whoever created the space, changeable until the first entry.
+
+## Apps asking each other
+
+kipitogether shows money left, tickets and hikes. It must show each person only what they could open themselves.
+
+1. A person opens a trip. kipitogether's server asks kipitid for a pass: this person, for kipitspend, to read.
+2. kipitid checks that kipitogether may call kipitspend, that the person may use kipitspend and isn't banned, and that the
+   kipitid session they signed in to kipitogether with is still alive.
+3. It answers with a signed token (5 minutes, for kipitspend only, naming the person and kipitogether) and kipitspend's
+   address, so there is no address to configure twice.
+4. kipitspend checks the signature, then answers through the same use cases and space rules as its own pages.
+
+- **Only a few routes accept a pass**, under `/api/world/v1/`, separate from the app's own API, which can go on changing.
+  They are thin, like the MCP tools.
+- **Read and write are separate scopes**, granted per pair of apps by whoever runs the server.
+- A pass has its own type and audience, so it can't be used as an ID token, nor the other way round.
+- Passes live in memory only.
+
+**Alternatives.** The browser calling each app directly: other sites' cookies are blocked more and more, and every app
+would open to cross-site calls. One shared secret between apps: any app could then be anyone, anywhere, with nothing
+naming who called. MCP tokens: they need a person's consent per agent and are made for reading by an AI.
+
+**The risk.** If kipitogether's server is taken over, it can act as the people signed in to it, in the apps and scopes it
+was granted. That is wider than today, where an app's secret reaches friendships only. The limits: scopes per pair, a
+live session, five minutes, and each write recorded with the calling app. This part gets a security review before any
+release.
+
+## What kipitogether stores
+
+| Table | What |
+|---|---|
+| `trips` | the space, its time zone, the chosen dates |
+| `events` | day, start, end, title, note, place, position in the day |
+| `event_links` | an event's hike, paper or expense: app, kind, id |
+| `ideas`, `idea_votes` | ideas not on a day yet |
+| `polls`, `poll_options`, `poll_votes` | date polls and yes / no questions |
+| `todos` | text, person, due day, done |
+| `push_subscriptions` | for notifications, as kipitfit and kipitchat |
+
+- **Times are the clock on the wall** (`2027-06-12`, `09:00`) with a time zone: the trip's, or the event's own for a
+  flight. "9:00" stays 9:00 whatever phone reads it.
+- **Links hold an id, never a copy.** The title and amount are asked for when shown. If the thing is gone or not visible
+  to the reader, the link says so without its title.
+- An event without a time sits in its day in the order people dragged it.
+- Roles: a viewer reads and votes, an editor changes the plan, an owner runs the trip.
+
+### Two people editing at once
+
+Each event, idea and to-do is saved on its own, with the version it was read at. A save over a newer version is refused
+and shows the new one. An open page refreshes when it regains focus and every 30 seconds. Live editing is not needed
+for a trip of ten people.
+
+### Polls
+
+- A date poll has 2 to 10 ranges, each answered yes, maybe or no. A yes / no question has one answer.
+- Everyone sees who answered what. Answers can change until an owner or editor closes the poll.
+- Closing a date poll sets the trip's dates at kipitid, for every app. Events already on a day keep their place in the
+  trip: day 2 stays day 2.
+
+### Notifications
+
+Sent for: a time or place changed when the person editing chooses to tell the others, a new poll, a nudge, a to-do due
+tomorrow, a trip starting tomorrow. Never for each edit. A person is nudged once a day at most per poll.
+
+### Without signal
+
+The app keeps the current trip's plan on the phone once opened, and shows when it was saved. Version 1 only reads
+without signal; it says so instead of pretending to save. Signing out erases it.
+
+### Cards
+
+Each card loads on its own, with a 2 second limit. An app that is down, slow or not installed shows a short line or
+nothing; the plan never waits for it.
+
+## Photos and the hike
+
+- kipitdocs stores them, in the trip's space, on a page apart from papers: not read for text, not in "to sort".
+- They are sent through kipitogether's server as a stream, never held whole in memory. Large videos will need resumable
+  uploads, as in kipitshare, probably straight to kipitdocs: decided when videos come.
+- kipitdocs reads the time taken and place from each photo. **Place on a hike comes from the time**: the track in
+  kipitrek says where the walker was. GPS is used only when there is no track.
+- A photo's time often has no time zone; the trip's is used. A wrong clock is fixed for all of one person's photos at
+  once.
+- Members see places. Shared copies and downloads by link have them removed.
+- kipitrek must accept that a trip's members see a hike attached to it. Attaching one asks its owner first, and
+  detaching ends it.
+
+## Tickets
+
+kipitdocs already reads the text of a PDF or photo. kipitogether looks for a date, times, places and a price in it, and
+**always** asks a person to check before making an event. Built only after trying it on real tickets: until then, how
+often it is right is unknown.
+
+## Order of the work
+
+Each step can be released alone and is useful alone.
+
+| # | Repo | Work |
+|---|---|---|
+| 1 | kipitdocs | record who added each document |
+| 2 | kipitid | spaces: tables, events, snapshot, writes, `client`, fake kipitid for tests |
+| 3 | kipitogether | version 1 |
+| 4 | kipitid | passes between apps, with a security review |
+| 5 | kipitspend, kipitdocs | take kipitid's spaces, then the `/api/world/v1/` routes |
+| 6 | kipitogether | budget, expense and paper cards |
+| 7 | kipitdocs, kipitrek, kipitogether | photos, the hike, the recap |
+
+**Why kipitogether takes spaces before kipitspend and kipitdocs:** it is new and has no data to lose. A mistake in the
+spaces is found there, not on people's money and papers.
+
+## How it is tested
+
+- The rules of spaces live once in the kipitid repo, with a test suite each app's storage must pass, as friendships and
+  blocks have.
+- kipitid's `clienttest` fake gains spaces and passes, so each app tests without a real kipitid.
+- One end-to-end test runs a real kipitid with kipitogether and kipitspend: make a trip, add someone, remove them, check
+  both apps refuse them.
+- Passes: wrong app, wrong scope, expired, banned person, ended session, ID token used as a pass. All refused.
+- Every spaces migration in kipitspend and kipitdocs is tried on a copy of a real database before release.
+
+## To settle before building
+
+1. **How long a kipitid session lasts compared to an app's.** If it ends first, cards stop working until the person signs
+   in again; the instant redirect may hide this. To try in step 4.
+2. **Can kipitogether's server reach the other apps by their public address** from inside a home network? If not, a setting
+   gives the internal one. Without HTTPS, that is only for a private network the hoster trusts.
+3. **Chat.** One community per trip is too heavy. A group conversation tied to the space fits better, and kipitchat has
+   only one-to-one ones today.
