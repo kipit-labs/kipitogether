@@ -8,6 +8,8 @@
 </p>
 
 <p align="center">
+  <a href="https://kipit-labs.github.io/kipitogether/">Website</a> ·
+  <a href="https://kipit-labs.github.io/kipitogether/demo/">Demo</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/design.md">Design</a> ·
   <a href="ROADMAP.md">Roadmap</a>
@@ -16,7 +18,7 @@
 One Go binary with SQLite and the React app embedded, self-hosted, installed as a PWA on phones and desktops. Invite-only
 unless you open registration, English and French.
 
-**Status: version 1 is built, not released yet.** The other kipit apps come next: money, tickets, hikes and photos inside
+**Status: version 1 is built.** The other kipit apps come next: money, tickets, hikes and photos inside
 the trip. See the [roadmap](ROADMAP.md).
 
 - **Trips**, with dates or without them yet. Members are owners, editors or viewers.
@@ -125,7 +127,7 @@ Whoever signs in there has their password, second factors and admin rights there
 take either of you off the trips you share.
 
 **A trip is a shared space of kipitid's**: its name, dates and members are kept there, so the other kipit apps can use the
-same ones later. This needs a kipitid that knows spaces. The plan, polls and to-dos stay in kipitogether. Deleting a
+same ones later. This needs kipitid 0.15.0 or later. The plan, polls and to-dos stay in kipitogether. Deleting a
 trip here deletes its space at kipitid; one deleted there keeps its plan here.
 
 kipitogether can wear kipitid's theme (0.12.0 or later): "Use this server's theme" on kipitogether, in Admin › Apps at
@@ -234,7 +236,8 @@ detector and fails under `COVERAGE_FLOOR`. `make e2e` runs the UI tests (`web/e2
 iPhone size and desktop Chromium, on the real binary and a fresh database. Rules for contributors (and coding agents) are
 in [AGENTS.md](AGENTS.md).
 
-The website is `web/src/home`: `pnpm pages` in `web` writes it to `web/pages`. Its demo is this same server built for
+The [website](https://kipit-labs.github.io/kipitogether/) is `web/src/home`: `pnpm pages` in `web` writes it to
+`web/pages`, and a merge to `main` publishes it. Its [demo](https://kipit-labs.github.io/kipitogether/demo/) is this same server built for
 WebAssembly (`make demo`), running in the visitor's tab on an in-memory database with made-up trips (`web/src/demo`).
 Nothing leaves the browser, and a reload starts it over. `make e2e-demo` checks it.
 
