@@ -1,0 +1,148 @@
+import type { Account, AuthState as AccountsState } from "@kipit-labs/accounts";
+import type { AppTheme } from "@kipit-labs/kipitidy/app-theme";
+
+export { isAdmin } from "@kipit-labs/accounts";
+
+export class ApiError extends Error {
+  readonly status: number;
+  /** Names the error for the UI, which shows errors.<code> in its language. */
+  readonly code?: string;
+  /** Values the message for code is built from, e.g. a length limit. */
+  readonly params?: Record<string, string | number>;
+
+  constructor(status: number, message: string, code?: string, params?: Record<string, string | number>) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.params = params;
+  }
+}
+
+/** A request to the API, path under /api; a failure throws ApiError. */
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body) headers.set("Content-Type", "application/json");
+  const res = await fetch(`/api${path}`, { ...init, headers, credentials: "same-origin" });
+  if (!res.ok) {
+    let body: { error?: string; code?: string; params?: Record<string, string | number> } = {};
+    try {
+      body = await res.json();
+    } catch {
+      // Non-JSON error body.
+    }
+    throw new ApiError(res.status, body.error ?? res.statusText, body.code, body.params);
+  }
+  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+/** The accounts package's requests, made by request so they throw ApiError: url is the full path, /api included. */
+export const fetcher = <T>(url: string, init: RequestInit) => request<T>(url.replace(/^\/api/, ""), init);
+
+/** The account of the accounts module, with the version of their picture at kipitid and their id there, for the
+ * generated avatar. */
+export type User = Account & { picture?: string; avatarId?: string };
+
+/** The accounts module's state; oidc is the provider's issuer, when there is one, account its account page when it is
+ * kipitid. */
+export type AuthState = AccountsState<User> & { oidc?: string; account?: string; /** The look kipitid's admin has the app take, unset for its own. */ theme?: AppTheme };
+
+/** Where a person's picture is, kipitid's served by the API; undefined without one, for the generated avatar. */
+export const pictureOf = (p: { id: string; picture?: string }) =>
+  p.picture ? `/api/social/people/${encodeURIComponent(p.id)}/picture?v=${encodeURIComponent(p.picture)}` : undefined;
+
+export type Person = { id: string; name: string; picture?: string; avatarId?: string };
+
+/** An owner runs a trip; an editor changes what is in it; a viewer sees it, votes, answers and ticks off their own to-dos. */
+export type Role = "owner" | "editor" | "viewer";
+
+/** Its days count from 1, the first being starts; starts and ends are YYYY-MM-DD, "" before there are dates. */
+export type Trip = { id: string; name: string; starts: string; ends: string; /** IANA name, "" for none. */ timeZone: string; archivedAt?: string; role: Role };
+
+export type Member = { person: Person; role: Role };
+
+/** Something on a day of the trip, or an idea for one: day 0. Times are HH:MM in the trip's time zone, "" for none. */
+export type TripEvent = {
+  id: string;
+  day: number;
+  title: string;
+  note: string;
+  place: string;
+  starts: string;
+  ends: string;
+  /** The ids of those who want it. */
+  votes: string[];
+  /** What a save is made over: an older one is refused (changed_since). */
+  version: number;
+};
+
+/** An event as saved: before is the event of its day it goes before, "" for last, absent to leave it where it is; tell
+ * tells the others its new day, time or place. */
+export type EventEdit = Omit<TripEvent, "id" | "votes"> & { before?: string; tell?: boolean };
+
+/** person is who does it, "" for nobody yet; due is YYYY-MM-DD, "" for none. */
+export type Todo = { id: string; text: string; person: string; due: string; done: boolean; version: number };
+
+export type Answer = "yes" | "maybe" | "no";
+
+/** A range of days of a date poll, or a yes / no question's only option; answers are by the members' ids. */
+export type Option = { id: string; starts: string; ends: string; answers: Record<string, Answer> };
+
+export type Poll = {
+  id: string;
+  question: string;
+  dates: boolean;
+  by: string;
+  options: Option[];
+  closed: boolean;
+  /** The option a date poll was closed with, "" for none. */
+  chosen: string;
+  nudgedAt?: string;
+};
+
+/** A trip whole. */
+export type Plan = Trip & { members: Member[]; events: TripEvent[]; todos: Todo[]; polls: Poll[] };
+
+export type NewTrip = Pick<Trip, "name" | "starts" | "ends" | "timeZone">;
+
+export type PushDevice = { endpoint: string; name: string };
+
+const send = <T = void>(method: string, path: string, body?: unknown) =>
+  request<T>(path, { method, ...(body !== undefined && { body: JSON.stringify(body) }) });
+
+type Made = { id: string };
+
+export const api = {
+  authState: (signal?: AbortSignal) => request<AuthState>("/auth/state", { signal }),
+  /** The next to leave first, then those without dates, then the past ones. */
+  trips: (signal?: AbortSignal) => request<Trip[]>("/trips", { signal }),
+  trip: (id: string, signal?: AbortSignal) => request<Plan>(`/trips/${id}`, { signal }),
+  addTrip: (trip: NewTrip) => send<Made>("POST", "/trips", trip),
+  editTrip: (id: string, change: Partial<NewTrip> & { archived?: boolean }) => send("PATCH", `/trips/${id}`, change),
+  deleteTrip: (id: string) => send("DELETE", `/trips/${id}`),
+  /** Adds a friend, or changes a member's role. */
+  putMember: (trip: string, person: string, role: Role) => send("PUT", `/trips/${trip}/members/${person}`, { role }),
+  removeMember: (trip: string, person: string) => send("DELETE", `/trips/${trip}/members/${person}`),
+  addEvent: (trip: string, event: EventEdit) => send<Made>("POST", `/trips/${trip}/events`, event),
+  editEvent: (trip: string, id: string, event: EventEdit) => send("PUT", `/trips/${trip}/events/${id}`, event),
+  deleteEvent: (trip: string, id: string) => send("DELETE", `/trips/${trip}/events/${id}`),
+  wantEvent: (trip: string, id: string, want: boolean) => send(want ? "PUT" : "DELETE", `/trips/${trip}/events/${id}/vote`),
+  addTodo: (trip: string, todo: Omit<Todo, "id" | "done">) => send<Made>("POST", `/trips/${trip}/todos`, todo),
+  editTodo: (trip: string, id: string, todo: Omit<Todo, "id" | "done">) => send("PUT", `/trips/${trip}/todos/${id}`, todo),
+  setTodoDone: (trip: string, id: string, done: boolean) => send("PUT", `/trips/${trip}/todos/${id}/done`, { done }),
+  deleteTodo: (trip: string, id: string) => send("DELETE", `/trips/${trip}/todos/${id}`),
+  /** A yes / no question without dates. */
+  ask: (trip: string, question: string, dates: { starts: string; ends: string }[]) => send<Made>("POST", `/trips/${trip}/polls`, { question, dates }),
+  answer: (trip: string, poll: string, answers: Record<string, Answer>) => send("PUT", `/trips/${trip}/polls/${poll}/answers`, answers),
+  /** choice is the option that becomes the trip's dates, "" for none. */
+  closePoll: (trip: string, poll: string, choice: string) => send("POST", `/trips/${trip}/polls/${poll}/close`, { choice }),
+  nudge: (trip: string, poll: string) => send("POST", `/trips/${trip}/polls/${poll}/nudge`),
+  deletePoll: (trip: string, poll: string) => send("DELETE", `/trips/${trip}/polls/${poll}`),
+  push: () => request<{ publicKey: string; devices: PushDevice[] }>("/push"),
+  subscribePush: (name: string, subscription: PushSubscriptionJSON) => send("PUT", "/push/subscription", { name, ...subscription }),
+  unsubscribePush: (endpoint: string) => send("DELETE", "/push/subscription", { endpoint }),
+  /** The person's calendar link, "" for none. */
+  calendar: () => request<{ link: string }>("/me/calendar"),
+  /** Makes one; the last stops working. */
+  makeCalendar: () => send<{ link: string }>("POST", "/me/calendar"),
+  removeCalendar: () => send("DELETE", "/me/calendar"),
+};
