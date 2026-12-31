@@ -1,13 +1,13 @@
 # kipitogether design
 
-Status: version 1 is being built. What each version contains is in [ROADMAP.md](../ROADMAP.md).
+Status: version 1 is built: trips, the plan, polls, to-dos, notifications, the calendar link. The rest is planned. What each version contains is in [ROADMAP.md](../ROADMAP.md).
 
 ## Decisions
 
 | Question | Decision |
 |---|---|
 | Name | kipitogether ("keep it together"); "Together" where space is short, as under a phone icon |
-| Colour | light grey `#e5e5ea`, slot 9, the last free one |
+| Colour | light grey `#e5e5ea`, slot 9, the last free one; near black on a light page |
 | What a trip is | a shared space of kind `trip`: one trip, one space |
 | Who owns spaces | kipitid, sent to the apps by the sync they already have |
 | How apps reach each other | server to server, as the person, with a short pass from kipitid |
@@ -90,25 +90,32 @@ release.
 
 | Table | What |
 |---|---|
-| `trips` | the space, its time zone, the chosen dates |
-| `events` | day, start, end, title, note, place, position in the day |
-| `event_links` | an event's hike, paper or expense: app, kind, id |
-| `ideas`, `idea_votes` | ideas not on a day yet |
+| `trips`, `trip_members` | the space (its id at kipitid, if it is there), its dates and time zone, who is in it |
+| `events`, `event_votes` | day, start, end, title, note, place, position in the day; ideas are those on day 0 |
 | `polls`, `poll_options`, `poll_votes` | date polls and yes / no questions |
 | `todos` | text, person, due day, done |
 | `push_subscriptions` | for notifications, as kipitfit and kipitchat |
+| `calendar_links` | the secret in each person's calendar link |
 
-- **Times are the clock on the wall** (`2027-06-12`, `09:00`) with a time zone: the trip's, or the event's own for a
-  flight. "9:00" stays 9:00 whatever phone reads it.
-- **Links hold an id, never a copy.** The title and amount are asked for when shown. If the thing is gone or not visible
-  to the reader, the link says so without its title.
-- An event without a time sits in its day in the order people dragged it.
-- Roles: a viewer reads and votes, an editor changes the plan, an owner runs the trip.
+- **A trip has its own id**, and a nullable `kipitid_space`. One made while connected, by someone linked to kipitid, is
+  kipitid's: its name, dates and members are written there, then pulled. Any other is the app's own, under the same rules
+  (the `spaces` package). When kipitogether leaves kipitid, all of them become its own; coming back doesn't link them again.
+- **Days are numbers.** An event is on day 2, not on 13 June: moving the trip moves its plan. When a trip gets shorter,
+  events past its end stay, and show.
+- **Times are the clock on the wall** (`09:00`) in the trip's time zone: "9:00" stays 9:00 whatever phone reads it. An
+  event with a zone of its own, for a flight, comes later.
+- **An idea is an event without a day**, so dragging one to a day keeps its votes and note.
+- **Links to the other apps** (version 2) will hold an id, never a copy. The title and amount are asked for when shown. If
+  the thing is gone or not visible to the reader, the link says so without its title.
+- Events of a day go by time; one without a time stays where people put it. New ones go last.
+- Roles: a viewer reads, votes and ticks their own to-dos, an editor changes the plan, an owner runs the trip.
+- Deleting a trip deletes its space at kipitid and its plan here. One deleted in another app stays here, as a trip of
+  kipitogether's own, with the members it had.
 
 ### Two people editing at once
 
 Each event, idea and to-do is saved on its own, with the version it was read at. A save over a newer version is refused
-and shows the new one. An open page refreshes when it regains focus and every 30 seconds. Live editing is not needed
+and shows the new one, keeping what was typed. An open page refreshes when it regains focus and every 30 seconds. Live editing is not needed
 for a trip of ten people.
 
 ### Polls
@@ -116,17 +123,25 @@ for a trip of ten people.
 - A date poll has 2 to 10 ranges, each answered yes, maybe or no. A yes / no question has one answer.
 - Everyone sees who answered what. Answers can change until an owner or editor closes the poll.
 - Closing a date poll sets the trip's dates at kipitid, for every app. Events already on a day keep their place in the
-  trip: day 2 stays day 2.
+  trip: day 2 stays day 2. A closed poll can't be opened again: ask a new one.
 
 ### Notifications
 
 Sent for: a time or place changed when the person editing chooses to tell the others, a new poll, a nudge, a to-do due
-tomorrow, a trip starting tomorrow. Never for each edit. A person is nudged once a day at most per poll.
+tomorrow, a trip starting tomorrow. Never for each edit. A poll nudges once a day at most. Reminders go from
+9:00 the day before, in the trip's time zone. Each browser turns notifications on for itself; there is no setting per kind.
 
 ### Without signal
 
-The app keeps the current trip's plan on the phone once opened, and shows when it was saved. Version 1 only reads
-without signal; it says so instead of pretending to save. Signing out erases it.
+The app keeps the list of trips and each plan opened, in the browser's storage, and shows when they were saved. It turns to
+them when the server doesn't answer within 5 seconds, or answers with an error of its own. Version 1 only reads without
+signal; it says so instead of pretending to save. Signing out erases it all.
+
+### The calendar link
+
+Google's and Apple's calendars read a link without signing in, so the link itself is the secret: one per person, made on
+request, replaced or ended by them. It gives the trips they are in at the time it is read, and nothing once they are banned.
+
 
 ### Cards
 

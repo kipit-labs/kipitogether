@@ -2,7 +2,7 @@
 
 Plan a trip with friends in one place: the days, the hikes, the tickets, the money, the photos.
 
-**Status: version 1 is being built.** The order can change after each real trip.
+**Status: version 1 is built, waiting for its first real trip.** The order can change after each real trip.
 How it works is in [docs/design.md](docs/design.md).
 
 ## Rules
@@ -34,15 +34,15 @@ Each app gives the same four facts about what it shares: its **time**, **place**
 
 The test: friends use it for one trip without needing an explanation. Everyone has a kipit account.
 
-- [ ] Create a trip, with or without dates
-- [ ] Add friends from kipitid
-- [ ] Polls: date (yes, maybe, no) and yes / no. Closing a date poll sets the trip's dates
-- [ ] Day plan, and ideas to drag onto a day
-- [ ] To-dos with a person and a date
-- [ ] "For you": what I have to do and answer
-- [ ] Today: what is now, what is next. Readable without signal
-- [ ] Notifications: a changed time, a nudge to who hasn't answered
-- [ ] Calendar link for Google and Apple
+- [x] Create a trip, with or without dates
+- [x] Add friends from kipitid
+- [x] Polls: date (yes, maybe, no) and yes / no. Closing a date poll sets the trip's dates
+- [x] Day plan, and ideas to drag onto a day
+- [x] To-dos with a person and a date
+- [x] "For you": what I have to do and answer
+- [x] Today: what is now, what is next. Readable without signal
+- [x] Notifications: a changed time, a nudge to who hasn't answered
+- [x] Calendar link for Google and Apple
 
 ## 2. Money and tickets
 
@@ -71,6 +71,8 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 
 ## Later, if missed
 
+- [ ] An event with its own time zone, for a flight
+- [ ] Open a closed poll again
 - [ ] Guest link, no account: see the plan, vote, tick to-dos. It expires, and can be cancelled. Guests look different
       from members, and can be removed with their votes
 - [ ] Drawing board in a trip, such as [Excalidraw](https://github.com/excalidraw/excalidraw): one person at a time first, live together after
