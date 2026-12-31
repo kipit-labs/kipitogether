@@ -28,10 +28,12 @@ import (
 	httpdelivery "github.com/kipit-labs/kipitogether/internal/delivery/http"
 	"github.com/kipit-labs/kipitogether/internal/domain"
 	"github.com/kipit-labs/kipitogether/internal/ids"
+	"github.com/kipit-labs/kipitogether/internal/infrastructure/apps"
 	"github.com/kipit-labs/kipitogether/internal/infrastructure/kipitid"
 	"github.com/kipit-labs/kipitogether/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitogether/internal/infrastructure/webpush"
 	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
+	"github.com/kipit-labs/kipitogether/internal/usecase/money"
 	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
 	"github.com/kipit-labs/kipitogether/internal/usecase/push"
 	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
@@ -151,8 +153,7 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, log *slog
 	// again for a while instead of asking.
 	var c *kipitidclient.Client
 	ok, err := waitForIssuer(ctx, func(ctx context.Context) (bool, error) {
-		c = kipitidclient.New(kipitidclient.Config{Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret,
-			AppURL: cfg.AppURL, SecureCookies: cfg.CookieSecure}, nil)
+		c = newKipitid(cfg)
 		return c.IsKipitid(ctx)
 	}, sleep, log)
 	if err != nil {
@@ -169,6 +170,12 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, log *slog
 	puller.CopySpaces(sqlite.SyncedSpaces{Store: st})
 	log.Info("connected to kipitid: its bans, sign-outs, deletions, friendships, blocks, spaces and pictures reach kipitogether")
 	return puller, nil
+}
+
+// newKipitid is a client of kipitid's API; the HTTP API's own signs people in.
+func newKipitid(cfg config.Config) *kipitidclient.Client {
+	return kipitidclient.New(kipitidclient.Config{Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret,
+		AppURL: cfg.AppURL, SecureCookies: cfg.CookieSecure}, nil)
 }
 
 // deviceKeySetting holds the key signing the known-device cookies, hex, made on first start: a restart doesn't forget
@@ -248,13 +255,17 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, sender domai
 		return wired{}, err
 	}
 	pushes := push.NewService(st, st, st, sender, cfg.AppURL, log)
-	var there trips.Spaces // nil: not connected to kipitid
+	// nil: not connected to kipitid
+	var there trips.Spaces
+	var spend domain.MoneyApp
 	if puller != nil {
 		there = puller.Spaces()
+		spend = apps.New(newKipitid(cfg), st.People(cfg.OIDCIssuer).Subject, log)
 	}
 	ts := trips.NewService(st, spaces.NewService(st, clock.Now, ids.New), there, st.DeleteSpace)
 	services := httpdelivery.Services{Accounts: acc, Users: users.NewService(st, puller != nil), PasskeysOff: opts.Passkeys == nil,
-		Trips: ts, Plan: plan.NewService(st, st, ts, pushes, clock), Push: pushes, Calendar: calendar.NewService(st, st, clock)}
+		Trips: ts, Plan: plan.NewService(st, st, ts, pushes, clock), Push: pushes, Calendar: calendar.NewService(st, st, clock),
+		Money: money.NewService(st, spend)}
 	reminders := push.NewReminders(st, pushes, clock)
 	go reminders.Run(ctx, log)
 	app := wired{remind: reminders.Send, wait: func() { acc.Wait(); pushes.Wait() }}

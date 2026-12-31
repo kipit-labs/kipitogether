@@ -102,6 +102,22 @@ export type Poll = {
 /** A trip whole. */
 export type Plan = Trip & { members: Member[]; events: TripEvent[]; todos: Todo[]; polls: Poll[] };
 
+/** A trip's money in kipitspend: amounts are in minor units of currency, budget 0 for none. */
+export type Money = {
+  /** Its page there. */
+  url: string;
+  currency: string;
+  budget: number;
+  spent: number;
+  canAdd: boolean;
+  /** By their id there; a balance below zero is what they owe. */
+  members: { id: string; name: string; me?: boolean; balance: number }[];
+  categories: { id: string; name: string }[];
+};
+
+/** key is a ULID: sent again with it, the expense is added once. */
+export type Expense = { date: string; amount: number; categoryId: string; note: string; paidBy: string; key: string };
+
 export type NewTrip = Pick<Trip, "name" | "starts" | "ends" | "timeZone">;
 
 export type PushDevice = { endpoint: string; name: string };
@@ -137,6 +153,9 @@ export const api = {
   closePoll: (trip: string, poll: string, choice: string) => send("POST", `/trips/${trip}/polls/${poll}/close`, { choice }),
   nudge: (trip: string, poll: string) => send("POST", `/trips/${trip}/polls/${poll}/nudge`),
   deletePoll: (trip: string, poll: string) => send("DELETE", `/trips/${trip}/polls/${poll}`),
+  /** null when there is none to show: no kipitspend, or none the person may use. */
+  money: (trip: string, signal?: AbortSignal) => request<Money | null>(`/trips/${trip}/money`, { signal }),
+  addExpense: (trip: string, expense: Expense) => send("POST", `/trips/${trip}/expenses`, expense),
   push: () => request<{ publicKey: string; devices: PushDevice[] }>("/push"),
   subscribePush: (name: string, subscription: PushSubscriptionJSON) => send("PUT", "/push/subscription", { name, ...subscription }),
   unsubscribePush: (endpoint: string) => send("DELETE", "/push/subscription", { endpoint }),

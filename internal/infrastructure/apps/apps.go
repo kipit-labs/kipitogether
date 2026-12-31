@@ -1,0 +1,242 @@
+// Package apps asks the other kipit apps, server to server, as a person: with a pass kipitid signs for them and that app
+// (client.Pass), on the app's /api/world/v1 routes.
+package apps
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"maps"
+	"net/http"
+	"net/url"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/kipit-labs/kipitid/client"
+	"github.com/kipit-labs/kipitid/social/spaces"
+
+	"github.com/kipit-labs/kipitogether/internal/domain"
+)
+
+const (
+	// readFor and writeFor are how long an app has to answer: a page shows without it, a write may be under way.
+	readFor  = 2 * time.Second
+	writeFor = 10 * time.Second
+	// tellFor is how long one has to say which it is: short of readFor, so that one down doesn't take the others with it.
+	tellFor = time.Second
+	// appsFor is how long the apps an admin let this one call are kept.
+	appsFor = time.Minute
+	maxBody = 1 << 20
+)
+
+// errNone is nothing to show: no such app here, or none the person may use.
+var errNone = errors.New("no such app for them")
+
+type Apps struct {
+	client *client.Client
+	// subject is the kipitid id of a person here.
+	subject func(ctx context.Context, user string) (string, error)
+	log     *slog.Logger
+	http    *http.Client
+
+	mu     sync.Mutex
+	apps   []client.CallableApp
+	readAt time.Time
+	names  map[string]string // which app is at a URL, once it said
+}
+
+var _ domain.MoneyApp = (*Apps)(nil)
+
+func New(c *client.Client, subject func(ctx context.Context, user string) (string, error), log *slog.Logger) *Apps {
+	// Never redirected: a pass is for the address kipitid gave.
+	h := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return &Apps{client: c, subject: subject, log: log, http: h, names: map[string]string{}}
+}
+
+func (a *Apps) Money(ctx context.Context, as domain.Asker, space string) (*domain.Money, error) {
+	var m struct {
+		Space string `json:"space"`
+		domain.Money
+	}
+	app, err := a.ask(ctx, "kipitspend", as, false, http.MethodGet, "/spaces/"+url.PathEscape(space)+"/money", nil, &m)
+	if errors.Is(err, errNone) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	m.URL = app.URL + "/spaces/" + url.PathEscape(m.Space)
+	m.CanAdd = m.CanAdd && app.Write
+	return &m.Money, nil
+}
+
+func (a *Apps) AddExpense(ctx context.Context, as domain.Asker, space string, e domain.Expense) error {
+	_, err := a.ask(ctx, "kipitspend", as, true, http.MethodPost, "/spaces/"+url.PathEscape(space)+"/expenses", e, nil)
+	if errors.Is(err, errNone) {
+		return domain.ErrNotFound
+	}
+	return err
+}
+
+// ask sends the app of that name a request as someone, and reads its answer into out unless nil.
+func (a *Apps) ask(ctx context.Context, name string, as domain.Asker, write bool, method, path string, in, out any) (client.CallableApp, error) {
+	limit := readFor
+	if write {
+		limit = writeFor
+	}
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	app, err := a.find(ctx, name)
+	if err != nil {
+		return app, err
+	}
+	token, err := a.pass(ctx, app, as, write)
+	if err != nil {
+		return app, err
+	}
+	status, err := a.send(ctx, method, app.URL+"/api/world/v1"+path, token, in, out)
+	switch {
+	case err != nil || status >= 500:
+		a.log.Warn("an app isn't answering", "app", name, "status", status, "err", err)
+		return app, domain.ErrAppAway
+	case status < 300:
+		return app, nil
+	case status == http.StatusNotFound: // or not there yet: it pulls the space from kipitid as this app does
+		return app, errNone
+	case status == http.StatusForbidden:
+		return app, spaces.ErrRole
+	case status == http.StatusBadRequest || status == http.StatusConflict:
+		return app, domain.ErrExpense
+	default:
+		a.log.Warn("an app refused a pass", "app", name, "status", status)
+		return app, errNone
+	}
+}
+
+func (a *Apps) pass(ctx context.Context, app client.CallableApp, as domain.Asker, write bool) (string, error) {
+	if as.SID == "" {
+		return "", domain.ErrSignInAgain
+	}
+	subject, err := a.subject(ctx, as.User)
+	if errors.Is(err, domain.ErrNotFound) {
+		return "", domain.ErrSignInAgain
+	}
+	if err != nil {
+		return "", err
+	}
+	p, err := a.client.Pass(ctx, client.PassRequest{Subject: subject, SID: as.SID, App: app.ID, Write: write})
+	var refused *client.APIError
+	switch {
+	case err == nil:
+		return p.Token, nil
+	case errors.As(err, &refused) && refused.Code == "session_over":
+		return "", domain.ErrSignInAgain
+	case errors.As(err, &refused) && refused.Status < 500: // the admin says no, or the person may not use that app
+		return "", errNone
+	default:
+		return "", away("kipitid gave no pass", err)
+	}
+}
+
+// find is the app of that name among those kipitid lets this one call: each says which it is, as its client id is the
+// operator's choice.
+func (a *Apps) find(ctx context.Context, name string) (client.CallableApp, error) {
+	apps, err := a.callable(ctx)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if err != nil {
+		if !slices.Contains(slices.Collect(maps.Values(a.names)), name) {
+			err = errNone // never seen here: nothing is missing
+		}
+		return client.CallableApp{}, err
+	}
+	for _, app := range apps {
+		if a.names[app.URL] == name {
+			return app, nil
+		}
+	}
+	return client.CallableApp{}, errNone
+}
+
+func (a *Apps) callable(ctx context.Context) ([]client.CallableApp, error) {
+	a.mu.Lock()
+	apps, fresh := a.apps, time.Since(a.readAt) < appsFor
+	a.mu.Unlock()
+	if fresh {
+		return apps, nil
+	}
+	apps, err := a.client.CallableApps(ctx)
+	if refused := (*client.APIError)(nil); errors.As(err, &refused) && refused.Status == http.StatusNotFound {
+		apps, err = nil, nil // a kipitid older than passes
+	}
+	if err != nil {
+		return nil, away("kipitid didn't say which apps there are", err)
+	}
+	var wg sync.WaitGroup
+	for _, app := range apps {
+		a.mu.Lock()
+		known := a.names[app.URL] != ""
+		a.mu.Unlock()
+		if known {
+			continue
+		}
+		wg.Go(func() {
+			var is struct{ App string }
+			ctx, cancel := context.WithTimeout(ctx, tellFor)
+			defer cancel()
+			status, err := a.send(ctx, http.MethodGet, app.URL+"/api/world/v1/app", "", nil, &is)
+			if err != nil || status != http.StatusOK {
+				a.log.Info("an app didn't say which it is", "app", app.Name, "status", status, "err", err)
+				return
+			}
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			a.names[app.URL] = is.App
+		})
+	}
+	wg.Wait()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.apps, a.readAt = apps, time.Now()
+	return apps, nil
+}
+
+// send is a request and its status; out is read from a 2xx answer only.
+func (a *Apps) send(ctx context.Context, method, to, token string, in, out any) (int, error) {
+	var body io.Reader
+	if in != nil {
+		raw, err := json.Marshal(in)
+		if err != nil {
+			return 0, err
+		}
+		body = bytes.NewReader(raw)
+	}
+	r, err := http.NewRequestWithContext(ctx, method, to, body)
+	if err != nil {
+		return 0, err
+	}
+	if in != nil {
+		r.Header.Set("Content-Type", "application/json")
+	}
+	if token != "" {
+		r.Header.Set("Authorization", "Bearer "+token)
+	}
+	res, err := a.http.Do(r)
+	if err != nil {
+		return 0, err
+	}
+	defer res.Body.Close()
+	if out != nil && res.StatusCode < 300 {
+		return res.StatusCode, json.NewDecoder(io.LimitReader(res.Body, maxBody)).Decode(out)
+	}
+	return res.StatusCode, nil
+}
+
+func away(what string, err error) error {
+	return fmt.Errorf("%w: %s: %w", domain.ErrAppAway, what, err)
+}
