@@ -1,0 +1,168 @@
+{
+  "title": "kipitogether : préparer un voyage entre amis au même endroit",
+  "description": "Trouvez les dates, préparez les journées, partagez les tâches et voyez la suite une fois sur place. Sur votre propre serveur.",
+  "nav": "Langue et liens",
+  "demo": "Essayer la démo",
+  "install": "Commencer",
+  "hero": {
+    "title": "Tout le voyage, ensemble.",
+    "text": "Les dates, le programme, les idées et qui fait quoi, au même endroit pour tous ceux qui partent. Sur votre propre serveur."
+  },
+  "poll": {
+    "alt": "Un sondage de dates : quatre amis ont répondu pour trois week-ends, et tous les quatre sont libres au dernier",
+    "question": "Quel week-end ?",
+    "choose": "Choisir",
+    "friends": [
+      "Alex",
+      "Léa",
+      "Tom",
+      "Inès"
+    ],
+    "dates": [
+      {
+        "when": "Du 28 au 30 mai",
+        "count": "2 oui sur 4",
+        "answers": "ynyn",
+        "best": false
+      },
+      {
+        "when": "Du 4 au 6 juin",
+        "count": "2 oui sur 4",
+        "answers": "yymn",
+        "best": false
+      },
+      {
+        "when": "Du 11 au 13 juin",
+        "count": "4 oui sur 4",
+        "answers": "yyyy",
+        "best": true
+      }
+    ]
+  },
+  "day": {
+    "title": "Le jour même, un coup d'œil suffit",
+    "text": "Aujourd'hui montre ce qui se passe en ce moment et ce qui suit, avec le lieu sur une carte en un geste. Les heures sont celles de là-bas, quoi qu'en dise votre téléphone.",
+    "offline": "Pas de réseau dans la vallée ? Un voyage déjà ouvert s'ouvre encore, et dit quand il a été enregistré.",
+    "alt": "Le programme du samedi à midi : le bus est passé, la rando est en cours, le pique-nique et le refuge suivent",
+    "date": "Samedi 12 juin",
+    "of": "Jour 2 sur 3",
+    "now": "En ce moment",
+    "list": [
+      {
+        "time": "7:30",
+        "what": "Bus jusqu'au sentier",
+        "note": "Arrêt : Place du Marché"
+      },
+      {
+        "time": "9:00",
+        "what": "Rando au lac du Merle",
+        "note": "14,2 km, 1 050 m de montée"
+      },
+      {
+        "time": "13:00",
+        "what": "Pique-nique au lac",
+        "note": "Léa apporte le fromage"
+      },
+      {
+        "time": "17:00",
+        "what": "Refuge du Merle",
+        "note": "Dîner à 19 h"
+      }
+    ]
+  },
+  "ideas": {
+    "title": "De « on pourrait » à « samedi »",
+    "text": "Chacun ajoute ses idées, tout le monde dit ce qui lui plaît. Glissez les bonnes sur une journée ; sur un téléphone, un geste suffit.",
+    "move": "Les dates changent ? Chaque journée garde son programme : le jour deux reste le jour deux.",
+    "alt": "L'idée « Se baigner dans le lac », voulue par trois personnes sur quatre, est glissée sur samedi entre la rando et le refuge",
+    "name": "Idées",
+    "day": "Sam. 12 juin",
+    "before": "Rando au lac du Merle",
+    "dragged": "Se baigner dans le lac",
+    "after": "Refuge du Merle",
+    "list": [
+      {
+        "what": "Visiter la fromagerie",
+        "votes": "2 sur 4"
+      },
+      {
+        "what": "S'arrêter au vieux moulin",
+        "votes": "1 sur 4"
+      }
+    ]
+  },
+  "todos": {
+    "title": "Personne n'oublie la cartouche de gaz",
+    "text": "Chaque tâche a une personne et une date. Les vôtres viennent en premier quand vous ouvrez le voyage, avec un rappel la veille.",
+    "tell": "L'heure du train a changé ? Une case à cocher prévient les autres. Rien d'autre de ce que vous modifiez ne fait sonner leur téléphone.",
+    "alt": "Les tâches du voyage : deux faites, trois restantes, chacune avec une personne et une date",
+    "name": "À faire",
+    "count": "2 sur 5 faites",
+    "list": [
+      {
+        "what": "Réserver le refuge",
+        "who": "Léa",
+        "by": "",
+        "done": true
+      },
+      {
+        "what": "Acheter les billets de train",
+        "who": "Alex",
+        "by": "",
+        "done": true
+      },
+      {
+        "what": "Acheter une cartouche de gaz",
+        "who": "Tom",
+        "by": "9 juin",
+        "done": false
+      },
+      {
+        "what": "Vérifier les horaires du bus",
+        "who": "Alex",
+        "by": "10 juin",
+        "done": false
+      },
+      {
+        "what": "Apporter la trousse de secours",
+        "who": "Inès",
+        "by": "11 juin",
+        "done": false
+      }
+    ]
+  },
+  "details": {
+    "title": "Aussi dans le sac",
+    "list": [
+      {
+        "term": "Dans votre agenda",
+        "text": "Un lien secret met vos voyages dans Google Agenda, Calendrier d'Apple ou tout autre agenda qui suit les liens."
+      },
+      {
+        "term": "Des questions",
+        "text": "« Debout à 5 h pour le lever du soleil ? » Oui ou non, qui n'a pas répondu, et une relance par jour au plus."
+      },
+      {
+        "term": "Vos amis de kipitid",
+        "text": "Relié à kipitid, vous ajoutez vos amis à un voyage. Chacun peut modifier le programme ou seulement le voir, selon votre choix."
+      },
+      {
+        "term": "Entre membres",
+        "text": "Un voyage n'est vu que par ceux qui en sont. Aucune page de l'app ne le montre à un administrateur."
+      },
+      {
+        "term": "Petit",
+        "text": "Un seul programme et un seul fichier de base de données, dans un conteneur Docker. Copiez le dossier et il est sauvegardé."
+      },
+      {
+        "term": "Téléphone et ordinateur",
+        "text": "Installez-le depuis le navigateur sur l'un comme sur l'autre. Il suit votre thème clair ou sombre, en anglais ou en français."
+      }
+    ]
+  },
+  "closing": {
+    "title": "On part où, la prochaine fois ?",
+    "text": "kipitogether est open source et tourne sur votre propre serveur, dans un seul conteneur Docker."
+  },
+  "github": "Code source sur GitHub"
+}
