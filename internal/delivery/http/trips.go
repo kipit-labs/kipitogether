@@ -1,0 +1,209 @@
+package http
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/kipit-labs/kipitid/social/spaces"
+
+	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
+	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
+	"github.com/kipit-labs/kipitogether/internal/usecase/push"
+	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
+)
+
+// body is r's, of at most 64 KiB.
+func body[T any](w http.ResponseWriter, r *http.Request) (T, error) {
+	var in T
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&in); err != nil {
+		return in, fmt.Errorf("%w: %w", domain.ErrInvalid, err)
+	}
+	return in, nil
+}
+
+// reply answers v with status, or err.
+func (a *API) reply(w http.ResponseWriter, status int, v any, err error) {
+	switch {
+	case err != nil:
+		a.fail(w, err)
+	case v == nil:
+		w.WriteHeader(status)
+	default:
+		writeJSON(w, status, v)
+	}
+}
+
+// with serves a route reading a T and answering nothing.
+func with[T any](a *API, do func(r *http.Request, in T) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		in, err := body[T](w, r)
+		if err == nil {
+			err = do(r, in)
+		}
+		a.reply(w, http.StatusNoContent, nil, err)
+	}
+}
+
+// without is with for a route reading nothing.
+func without(a *API, do func(r *http.Request) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) { a.reply(w, http.StatusNoContent, nil, do(r)) }
+}
+
+// making serves a route reading a T and making something, answering its id.
+func making[T any](a *API, do func(r *http.Request, in T) (string, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		in, err := body[T](w, r)
+		var id string
+		if err == nil {
+			id, err = do(r, in)
+		}
+		a.reply(w, http.StatusCreated, map[string]string{"id": id}, err)
+	}
+}
+
+// mountTrips serves the trips the person is in: any other is a 404.
+func (a *API) mountTrips(mux *http.ServeMux, ts *trips.Service) {
+	trip := func(r *http.Request) string { return r.PathValue("trip") }
+	mux.HandleFunc("GET /api/trips", func(w http.ResponseWriter, r *http.Request) {
+		list, err := ts.List(r.Context(), a.me(r).ID)
+		a.reply(w, http.StatusOK, list, err)
+	})
+	mux.HandleFunc("POST /api/trips", making(a, func(r *http.Request, in trips.New) (string, error) {
+		t, err := ts.Create(r.Context(), a.me(r).ID, in)
+		return t.ID, err
+	}))
+	mux.HandleFunc("GET /api/trips/{trip}", func(w http.ResponseWriter, r *http.Request) {
+		p, err := ts.Plan(r.Context(), a.me(r).ID, trip(r))
+		a.reply(w, http.StatusOK, p, err)
+	})
+	mux.HandleFunc("PATCH /api/trips/{trip}", with(a, func(r *http.Request, in trips.Change) error {
+		return ts.Edit(r.Context(), a.me(r).ID, trip(r), in)
+	}))
+	mux.HandleFunc("DELETE /api/trips/{trip}", without(a, func(r *http.Request) error {
+		return ts.Delete(r.Context(), a.me(r).ID, trip(r))
+	}))
+	mux.HandleFunc("PUT /api/trips/{trip}/members/{user}", with(a, func(r *http.Request, in struct{ Role spaces.Role }) error {
+		return ts.SetMember(r.Context(), a.me(r).ID, trip(r), r.PathValue("user"), in.Role)
+	}))
+	mux.HandleFunc("DELETE /api/trips/{trip}/members/{user}", without(a, func(r *http.Request) error {
+		return ts.RemoveMember(r.Context(), a.me(r).ID, trip(r), r.PathValue("user"))
+	}))
+}
+
+// mountPlan serves what is in a trip.
+func (a *API) mountPlan(mux *http.ServeMux, ps *plan.Service) {
+	const trip = "/api/trips/{trip}"
+	at := func(r *http.Request) (me, trip, id string) { return a.me(r).ID, r.PathValue("trip"), r.PathValue("id") }
+
+	mux.HandleFunc("POST "+trip+"/events", making(a, func(r *http.Request, in plan.EventEdit) (string, error) {
+		me, trip, _ := at(r)
+		return ps.SaveEvent(r.Context(), me, trip, "", in)
+	}))
+	mux.HandleFunc("PUT "+trip+"/events/{id}", with(a, func(r *http.Request, in plan.EventEdit) error {
+		me, trip, id := at(r)
+		_, err := ps.SaveEvent(r.Context(), me, trip, id, in)
+		return err
+	}))
+	mux.HandleFunc("DELETE "+trip+"/events/{id}", without(a, func(r *http.Request) error {
+		me, trip, id := at(r)
+		return ps.DeleteEvent(r.Context(), me, trip, id)
+	}))
+	for method, want := range map[string]bool{"PUT ": true, "DELETE ": false} {
+		mux.HandleFunc(method+trip+"/events/{id}/vote", without(a, func(r *http.Request) error {
+			me, trip, id := at(r)
+			return ps.VoteEvent(r.Context(), me, trip, id, want)
+		}))
+	}
+
+	mux.HandleFunc("POST "+trip+"/todos", making(a, func(r *http.Request, in domain.Todo) (string, error) {
+		me, trip, _ := at(r)
+		in.ID = ""
+		return ps.SaveTodo(r.Context(), me, trip, in)
+	}))
+	mux.HandleFunc("PUT "+trip+"/todos/{id}", with(a, func(r *http.Request, in domain.Todo) error {
+		me, trip, id := at(r)
+		in.ID = id
+		_, err := ps.SaveTodo(r.Context(), me, trip, in)
+		return err
+	}))
+	mux.HandleFunc("PUT "+trip+"/todos/{id}/done", with(a, func(r *http.Request, in struct{ Done bool }) error {
+		me, trip, id := at(r)
+		return ps.SetTodoDone(r.Context(), me, trip, id, in.Done)
+	}))
+	mux.HandleFunc("DELETE "+trip+"/todos/{id}", without(a, func(r *http.Request) error {
+		me, trip, id := at(r)
+		return ps.DeleteTodo(r.Context(), me, trip, id)
+	}))
+
+	type ask struct {
+		Question string       `json:"question"`
+		Dates    []plan.Range `json:"dates"`
+	}
+	mux.HandleFunc("POST "+trip+"/polls", making(a, func(r *http.Request, in ask) (string, error) {
+		return ps.Ask(r.Context(), a.me(r), r.PathValue("trip"), in.Question, in.Dates)
+	}))
+	mux.HandleFunc("PUT "+trip+"/polls/{id}/answers", with(a, func(r *http.Request, in map[string]domain.Answer) error {
+		me, trip, id := at(r)
+		return ps.Answer(r.Context(), me, trip, id, in)
+	}))
+	mux.HandleFunc("POST "+trip+"/polls/{id}/close", with(a, func(r *http.Request, in struct{ Choice string }) error {
+		me, trip, id := at(r)
+		return ps.Close(r.Context(), me, trip, id, in.Choice)
+	}))
+	mux.HandleFunc("POST "+trip+"/polls/{id}/nudge", without(a, func(r *http.Request) error {
+		return ps.Nudge(r.Context(), a.me(r), r.PathValue("trip"), r.PathValue("id"))
+	}))
+	mux.HandleFunc("DELETE "+trip+"/polls/{id}", without(a, func(r *http.Request) error {
+		me, trip, id := at(r)
+		return ps.DeletePoll(r.Context(), me, trip, id)
+	}))
+}
+
+// mountPush serves the person's browsers that get notifications.
+func (a *API) mountPush(mux *http.ServeMux, ps *push.Service) {
+	mux.HandleFunc("GET /api/push", func(w http.ResponseWriter, r *http.Request) {
+		d, err := ps.Devices(r.Context(), a.me(r))
+		a.reply(w, http.StatusOK, d, err)
+	})
+	mux.HandleFunc("PUT /api/push/subscription", with(a, func(r *http.Request, in push.Subscription) error {
+		return ps.Subscribe(r.Context(), a.me(r), in)
+	}))
+	mux.HandleFunc("DELETE /api/push/subscription", with(a, func(r *http.Request, in struct{ Endpoint string }) error {
+		return ps.Unsubscribe(r.Context(), a.me(r), in.Endpoint)
+	}))
+}
+
+// calendarPath is where a calendar app reads a person's trips; the token in it is the only key.
+const calendarPath = "GET /api/calendar/{token}"
+
+// mountCalendar serves the person's calendar link, "" while they have none, and what is behind it.
+func (a *API) mountCalendar(mux *http.ServeMux, cs *calendar.Service) {
+	answer := func(w http.ResponseWriter, token string, err error) {
+		link := ""
+		if token != "" {
+			link = a.cfg.AppURL + "/api/calendar/" + token + ".ics"
+		}
+		a.reply(w, http.StatusOK, map[string]string{"link": link}, err)
+	}
+	mux.HandleFunc("GET /api/me/calendar", func(w http.ResponseWriter, r *http.Request) {
+		token, err := cs.Token(r.Context(), a.me(r).ID)
+		answer(w, token, err)
+	})
+	mux.HandleFunc("POST /api/me/calendar", func(w http.ResponseWriter, r *http.Request) {
+		token, err := cs.Make(r.Context(), a.me(r).ID)
+		answer(w, token, err)
+	})
+	mux.HandleFunc("DELETE /api/me/calendar", without(a, func(r *http.Request) error { return cs.Remove(r.Context(), a.me(r).ID) }))
+	mux.HandleFunc(calendarPath, func(w http.ResponseWriter, r *http.Request) {
+		feed, err := cs.Feed(r.Context(), strings.TrimSuffix(r.PathValue("token"), ".ics"))
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+		_, _ = w.Write([]byte(feed))
+	})
+}

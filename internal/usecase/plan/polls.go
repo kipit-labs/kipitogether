@@ -1,0 +1,148 @@
+package plan
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/kipit-labs/kipitid/social/spaces"
+
+	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitogether/internal/ids"
+	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
+)
+
+const (
+	minRanges, maxRanges = 2, 10
+	// nudgeEvery is how long a poll waits between two nudges.
+	nudgeEvery = 24 * time.Hour
+)
+
+var (
+	ErrRanges = domain.Coded(domain.ErrInvalid, "invalid_poll_dates", "a date poll has 2 to 10 different ranges of days, each with a first and a last day in order")
+	ErrAnswer = domain.Coded(domain.ErrInvalid, "invalid_answer", "an answer is yes or no, or maybe for dates")
+	ErrClosed = domain.Coded(domain.ErrConflict, "poll_closed", "this poll is closed")
+	ErrNudged = domain.Coded(domain.ErrLimited, "nudged_already", "they were nudged in the last 24 hours")
+	ErrChoice = domain.Coded(domain.ErrInvalid, "invalid_choice", "not one of the poll's dates")
+)
+
+// Range is the first and last day of a date poll's option.
+type Range struct {
+	Starts string `json:"starts"`
+	Ends   string `json:"ends"`
+}
+
+// Ask adds a poll and tells the others: of dates with ranges, a yes / no question without. It returns its id.
+func (s *Service) Ask(ctx context.Context, me domain.User, trip, question string, ranges []Range) (string, error) {
+	p, err := s.plan(ctx, me.ID, trip, spaces.Editor)
+	if err != nil {
+		return "", err
+	}
+	poll := domain.Poll{ID: ids.New(), By: me.ID, Dates: len(ranges) > 0}
+	if poll.Question, err = title(question); err != nil {
+		return "", err
+	}
+	if len(p.Polls) >= maxItems {
+		return "", ErrFull
+	}
+	if !poll.Dates {
+		poll.Options = []domain.Option{{ID: ids.New()}}
+	} else if len(ranges) < minRanges || len(ranges) > maxRanges {
+		return "", ErrRanges
+	}
+	for i, r := range ranges {
+		if !validDate(r.Starts) || !validDate(r.Ends) || r.Ends < r.Starts || slices.Contains(ranges[:i], r) {
+			return "", ErrRanges
+		}
+		poll.Options = append(poll.Options, domain.Option{ID: ids.New(), Starts: r.Starts, Ends: r.Ends})
+	}
+	if err := s.repo.AddPoll(ctx, trip, poll); err != nil {
+		return "", err
+	}
+	s.push.Asked(ctx, me, p.Trip, poll, others(p.Members, me.ID))
+	return poll.ID, nil
+}
+
+// open is one of p's polls, when it still takes answers.
+func open(p domain.Plan, id string) (domain.Poll, error) {
+	i := slices.IndexFunc(p.Polls, func(o domain.Poll) bool { return o.ID == id })
+	if i < 0 {
+		return domain.Poll{}, domain.ErrNotFound
+	}
+	if p.Polls[i].Closed {
+		return domain.Poll{}, ErrClosed
+	}
+	return p.Polls[i], nil
+}
+
+// Answer gives me's answers to the poll's options named, "" to take one back.
+func (s *Service) Answer(ctx context.Context, me, trip, id string, answers map[string]domain.Answer) error {
+	p, err := s.plan(ctx, me, trip, spaces.Viewer)
+	if err != nil {
+		return err
+	}
+	poll, err := open(p, id)
+	if err != nil {
+		return err
+	}
+	allowed := []domain.Answer{"", domain.Yes, domain.No}
+	if poll.Dates {
+		allowed = append(allowed, domain.Maybe)
+	}
+	for _, a := range answers {
+		if !slices.Contains(allowed, a) {
+			return ErrAnswer
+		}
+	}
+	return s.repo.AnswerPoll(ctx, trip, id, me, answers)
+}
+
+// Close ends the answers. choice, an option of a date poll or "", becomes the trip's dates: its days keep their events.
+func (s *Service) Close(ctx context.Context, me, trip, id, choice string) error {
+	p, err := s.plan(ctx, me, trip, spaces.Editor)
+	if err != nil {
+		return err
+	}
+	poll, err := open(p, id)
+	if err != nil {
+		return err
+	}
+	if choice != "" {
+		i := slices.IndexFunc(poll.Options, func(o domain.Option) bool { return o.ID == choice })
+		if i < 0 || !poll.Dates {
+			return ErrChoice
+		}
+		// First, as kipitid may be away: the poll then stays open, to close again.
+		if err := s.editTrip(ctx, me, trip, trips.Change{Starts: &poll.Options[i].Starts, Ends: &poll.Options[i].Ends}); err != nil {
+			return err
+		}
+	}
+	return s.repo.ClosePoll(ctx, trip, id, choice)
+}
+
+// Nudge reminds those who haven't answered, once a day at most.
+func (s *Service) Nudge(ctx context.Context, me domain.User, trip, id string) error {
+	p, err := s.plan(ctx, me.ID, trip, spaces.Editor)
+	if err != nil {
+		return err
+	}
+	poll, err := open(p, id)
+	if err != nil {
+		return err
+	}
+	at := s.clock.Now()
+	if err := s.repo.NudgePoll(ctx, trip, id, at, at.Add(-nudgeEvery)); domain.IsKind(err, domain.ErrConflict) {
+		return ErrNudged
+	} else if err != nil {
+		return err
+	}
+	s.push.Nudge(ctx, me, p.Trip, poll, others(poll.Missing(p.Members), me.ID))
+	return nil
+}
+
+func (s *Service) DeletePoll(ctx context.Context, me, trip, id string) error {
+	if err := s.may(ctx, me, trip, spaces.Editor); err != nil {
+		return err
+	}
+	return s.repo.DeletePoll(ctx, trip, id)
+}
