@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "@kipit-labs/kipitidy/theme.css";
+@import "@kipit-labs/accounts/accounts.css";
+@import "@kipit-labs/social/social.css";
+
+/* Light grey (#e5e5ea), kipitogether's slot among the kipit-labs dots. Too light on white: light mode has the icon's near
+   black, dark mode the grey with dark text. */
+:root {
+  --primary: #26262b;
+  --primary-foreground: #ffffff;
+  --ring: #71717a;
+  --sidebar-primary: #26262b;
+  --sidebar-primary-foreground: #ffffff;
+}
+
+.dark {
+  --primary: #e5e5ea;
+  --primary-foreground: #16161a;
+  --ring: #a1a1aa;
+  --sidebar-primary: #e5e5ea;
+  --sidebar-primary-foreground: #16161a;
+}
