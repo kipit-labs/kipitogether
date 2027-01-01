@@ -449,7 +449,7 @@
     "app_away": "{{app}} isn't answering. Try again in a few minutes.",
     "expense_refused": "kipitspend refused this expense. Check the amount and the date.",
     "paper_refused": "kipitdocs refused this file. It takes PDF, JPEG and PNG files of 50 MB at most.",
-    "photo_refused": "kipitdocs refused this file. It takes JPEG and PNG photos of 50 MB at most.",
+    "photo_refused": "kipitdocs refused this file. It takes JPEG, PNG and HEIC photos of 50 MB at most.",
     "video_refused": "kipitdocs refused this video. It takes MP4 and MOV videos of 2 GB at most.",
     "invalid_guest_name": "Write a name of 1 to 40 characters.",
     "guests_full": "A trip has 50 guests at most.",

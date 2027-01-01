@@ -88,7 +88,7 @@ test("many photos at once: one that fails doesn't stop the rest, and goes again"
   const trip = await newTrip(page, { starts: inDays(0), ends: inDays(2) });
   await page.goto(`/trips/${trip}/photos`);
   await expect(page.getByText("No photos yet")).toBeVisible();
-  await add(page, [file("1.png"), file("2.png"), file("3.png"), file("notes.txt", "text/plain")]);
+  await add(page, [file("1.png"), file("2.png"), file("3.HEIC", "image/heic"), file("notes.txt", "text/plain")]);
   const sheet = page.getByRole("dialog", { name: "Photos added" });
   await expect(sheet.getByRole("status")).toHaveText("2 of 4 added");
   await expect(sheet.getByRole("alert")).toContainText("2 photos didn't go through");

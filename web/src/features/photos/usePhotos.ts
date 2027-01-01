@@ -2,8 +2,18 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 
 import { api, type Photo, type Photos } from "@/lib/api";
 
-/** What kipitdocs takes as a photo; an iPhone gives its own as JPEG when asked for that. */
-export const ACCEPT = "image/jpeg,image/png";
+const PHOTOS = ["image/jpeg", "image/png"];
+/** An iPhone's own format, which kipitdocs makes a JPEG of. */
+const HEIC = ["image/heic", "image/heif", ".heic", ".heif"];
+
+/** Whether kipitdocs takes it as a photo; by its name too, as not every system knows what a HEIC is. */
+export const isPhoto = ({ type, name }: File) => [...PHOTOS, ...HEIC].some((p) => type === p || (p.startsWith(".") && name.toLowerCase().endsWith(p)));
+
+/** An iPhone, or an iPad, which says it is a Mac: asked for JPEG, it makes its photos that by itself. */
+const makesJpeg = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+
+/** What to offer as photos when picking some. */
+export const ACCEPT = (makesJpeg ? PHOTOS : [...PHOTOS, ...HEIC]).join();
 
 /** And as a video, when it keeps them: as a phone films it, never converted. */
 export const VIDEOS = "video/mp4,video/quicktime";

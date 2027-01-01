@@ -451,7 +451,7 @@
     "app_away": "{{app}} ne répond pas. Réessayez dans quelques minutes.",
     "expense_refused": "kipitspend a refusé cette dépense. Vérifiez le montant et la date.",
     "paper_refused": "kipitdocs a refusé ce fichier. Il prend les fichiers PDF, JPEG et PNG de 50 Mo au plus.",
-    "photo_refused": "kipitdocs a refusé ce fichier. Il accepte les photos JPEG et PNG de 50 Mo au maximum.",
+    "photo_refused": "kipitdocs a refusé ce fichier. Il accepte les photos JPEG, PNG et HEIC de 50 Mo au maximum.",
     "video_refused": "kipitdocs a refusé cette vidéo. Il prend les vidéos MP4 et MOV de 2 Go au plus.",
     "invalid_guest_name": "Écrivez un nom de 1 à 40 caractères.",
     "guests_full": "Un voyage a 50 invités au plus.",

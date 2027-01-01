@@ -49,6 +49,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+test("an iPhone's photo goes, known by its name when the system says nothing of it", async () => {
+  const file = (name: string, type: string) => ({ name, type, size: 9 }) as File;
+  addPhotos("t", [file("a.heic", "image/heic"), file("IMG_1.HEIC", ""), file("notes.txt", ""), file("heic", "")], true, () => {});
+  await vi.runAllTimersAsync();
+  expect(asked).toEqual(["photo a.heic", "photo IMG_1.HEIC"]);
+  expect(row("notes.txt").error).toMatchObject({ code: "photo_refused" });
+});
+
 test("photos first, then each video in pieces", async () => {
   const added: string[] = [];
   addPhotos("t", [video("a.mp4", 20), photo("1.png"), video("b.mp4", 3)], true, (p) => added.push(p.id));

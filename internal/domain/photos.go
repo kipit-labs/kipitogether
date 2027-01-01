@@ -7,7 +7,7 @@ import (
 )
 
 // ErrPhoto is a photo kipitdocs refused.
-var ErrPhoto = Coded(ErrInvalid, "photo_refused", "a photo is a JPEG or PNG file of 50 MB at most")
+var ErrPhoto = Coded(ErrInvalid, "photo_refused", "a photo is a JPEG, PNG or HEIC file of 50 MB at most")
 
 // ErrVideo is a video kipitdocs refused.
 var ErrVideo = Coded(ErrInvalid, "video_refused", "a video is an MP4 or MOV file of 2 GB at most")

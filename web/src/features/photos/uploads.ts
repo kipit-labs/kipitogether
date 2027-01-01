@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { ApiError, api, type Photo } from "@/lib/api";
 
 import { pictureOf } from "./picture";
-import { ACCEPT, VIDEOS } from "./usePhotos";
+import { isPhoto, VIDEOS } from "./usePhotos";
 
 // The photos and videos being added, apart from the page: they go on while the person looks at another one.
 
@@ -84,7 +84,7 @@ async function send() {
 }
 
 function sendPhoto({ trip, file }: Upload) {
-  if (file.size > MAX_BYTES || !ACCEPT.split(",").includes(file.type)) throw new ApiError(400, "not a photo", "photo_refused");
+  if (file.size > MAX_BYTES || !isPhoto(file)) throw new ApiError(400, "not a photo", "photo_refused");
   return api.addPhoto(trip, file);
 }
 
