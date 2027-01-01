@@ -1,0 +1,159 @@
+{
+ "super-fr": {
+  "kind": "receipt",
+  "shop": "MARCHE DES CIMES",
+  "date": "2027-06-12",
+  "total": 1795,
+  "currency": "EUR"
+ },
+ "resto-fr": {
+  "kind": "receipt",
+  "shop": "Auberge du Lac Blanc",
+  "date": "2027-06-13",
+  "total": 8150,
+  "currency": "EUR"
+ },
+ "fuel-fr": {
+  "kind": "receipt",
+  "shop": "STATION DU COL",
+  "date": "2027-06-11",
+  "total": 6873,
+  "currency": "EUR"
+ },
+ "cafe-en": {
+  "kind": "receipt",
+  "shop": "The Kettle & Crumb",
+  "date": "2027-06-12",
+  "total": 1881,
+  "currency": "GBP"
+ },
+ "shop-en": {
+  "kind": "receipt",
+  "shop": "NORTHSIDE OUTDOOR",
+  "date": "2027-06-10",
+  "total": 2448,
+  "currency": "GBP"
+ },
+ "bakery-fr": {
+  "kind": "receipt",
+  "shop": "Boulangerie Petitpain",
+  "date": "2027-06-13",
+  "total": 1050,
+  "currency": "EUR"
+ },
+ "parking-fr": {
+  "kind": "receipt",
+  "shop": "PARKING DU GLACIER",
+  "date": "2027-06-12",
+  "total": 1400,
+  "currency": "EUR"
+ },
+ "toll-fr": {
+  "kind": "receipt",
+  "shop": "AUTOROUTES DU SUD-EST",
+  "date": "2027-06-11",
+  "total": 1270,
+  "currency": "EUR"
+ },
+ "menu-fr": {
+  "kind": "",
+  "shop": "",
+  "date": "",
+  "total": 0,
+  "currency": ""
+ },
+ "rules-en": {
+  "kind": "",
+  "shop": "",
+  "date": "",
+  "total": 0,
+  "currency": ""
+ },
+ "sign-fr": {
+  "kind": "",
+  "shop": "",
+  "date": "",
+  "total": 0,
+  "currency": ""
+ },
+ "x-super-en": {
+  "kind": "receipt",
+  "shop": "GREENWAY FOODS",
+  "date": "2027-06-12",
+  "total": 841,
+  "currency": "GBP"
+ },
+ "x-resto2-fr": {
+  "kind": "receipt",
+  "shop": "CHEZ LULU",
+  "date": "2027-06-12",
+  "total": 3250,
+  "currency": "EUR"
+ },
+ "x-pub-en": {
+  "kind": "receipt",
+  "shop": "The Old Ram Inn",
+  "date": "2027-06-13",
+  "total": 6860,
+  "currency": "GBP"
+ },
+ "x-pharm-fr": {
+  "kind": "receipt",
+  "shop": "PHARMACIE DU BOURG",
+  "date": "2027-06-12",
+  "total": 2385,
+  "currency": "EUR"
+ },
+ "x-fuel-en": {
+  "kind": "receipt",
+  "shop": "LAKESIDE FILLING STATION",
+  "date": "2027-06-11",
+  "total": 4533,
+  "currency": "GBP"
+ },
+ "x-rental-fr": {
+  "kind": "receipt",
+  "shop": "Ski & Vélo Services",
+  "date": "2027-06-11",
+  "total": 7300,
+  "currency": "EUR"
+ },
+ "x-market-fr": {
+  "kind": "receipt",
+  "shop": "FROMAGERIE DES ALPAGES",
+  "date": "2027-06-13",
+  "total": 1876,
+  "currency": "EUR",
+  "unsure": [
+   "total"
+  ]
+ },
+ "x-swiss-fr": {
+  "kind": "receipt",
+  "shop": "Cabane Café du Val",
+  "date": "2027-06-12",
+  "total": 5400,
+  "currency": "CHF"
+ },
+ "x-menu-en": {
+  "kind": "",
+  "shop": "",
+  "date": "",
+  "total": 0,
+  "currency": ""
+ },
+ "x-weather-fr": {
+  "kind": "",
+  "shop": "",
+  "date": "",
+  "total": 0,
+  "currency": ""
+ },
+ "x-letter-en": {
+  "kind": "",
+  "shop": "",
+  "date": "",
+  "total": 0,
+  "currency": ""
+ }
+}

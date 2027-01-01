@@ -29,8 +29,23 @@ type Paper struct {
 	Status string `json:"status"`
 	// Text is what was read in it, only in one asked for by its id.
 	Text string `json:"-"`
-	// Ticket is what the text seems to say, once it is read.
-	Ticket *Ticket `json:"ticket,omitempty"`
+	// Kind is what it seems to be once it is read: receipt, ticket, or "" for anything else. Ticket and Receipt are what the
+	// text says read as each, whatever the kind: a person may say it is the other.
+	Kind    string   `json:"kind,omitempty"`
+	Ticket  *Ticket  `json:"ticket,omitempty"`
+	Receipt *Receipt `json:"receipt,omitempty"`
+}
+
+// Receipt is what a receipt seems to say, each "" when not found: a person checks it.
+type Receipt struct {
+	Shop string `json:"shop"`
+	// Date is YYYY-MM-DD, never one to come.
+	Date string `json:"date"`
+	// Total is in minor units of Currency, 0 for none. Currency is "" when nothing on it says.
+	Total    int64  `json:"total"`
+	Currency string `json:"currency"`
+	// Unsure are the fields (date, total) that were a guess between several.
+	Unsure []string `json:"unsure"`
 }
 
 // Ticket is what a ticket or a booking seems to say, each "" when not found: a person checks it.

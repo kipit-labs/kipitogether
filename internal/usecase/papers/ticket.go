@@ -151,20 +151,22 @@ func day(y int, m time.Month, d int) string {
 	return at.Format(time.DateOnly)
 }
 
-// dateOf is the ticket's day, and whether it is a guess: the first of the trip's, else the first to come, else the first.
-func dateOf(p page, starts, ends string, today time.Time) (string, bool) {
+type date struct {
+	day string
+	// aside is one of the ticket's own story, trip one in the trip.
+	aside, trip, guess bool
+}
+
+// datesOf are the days p has, in its order.
+func datesOf(p page, starts, ends string, today time.Time) []date {
 	inTrip := func(d string) bool { return d != "" && starts != "" && d >= starts && d <= ends }
-	type found struct {
-		day          string
-		aside, guess bool
-	}
-	var all []found
+	var all []date
 	for _, row := range p {
 		for i, c := range row {
 			by := aside.MatchString(c.text) || i > 0 && len(row) == 2 && aside.MatchString(row[0].text)
 			add := func(d string, guess bool) {
 				if d != "" {
-					all = append(all, found{d, by, guess})
+					all = append(all, date{d, by, inTrip(d), guess})
 				}
 			}
 			for _, m := range ymd.FindAllStringSubmatch(c.text, -1) {
@@ -191,11 +193,17 @@ func dateOf(p page, starts, ends string, today time.Time) (string, bool) {
 			}
 		}
 	}
+	return all
+}
+
+// dateOf is the ticket's day, and whether it is a guess: the first of the trip's, else the first to come, else the first.
+func dateOf(p page, starts, ends string, today time.Time) (string, bool) {
+	all := datesOf(p, starts, ends, today)
 	now := today.Format(time.DateOnly)
-	for _, good := range []func(found) bool{
-		func(f found) bool { return !f.aside && inTrip(f.day) },
-		func(f found) bool { return !f.aside && f.day >= now },
-		func(f found) bool { return !f.aside },
+	for _, good := range []func(date) bool{
+		func(d date) bool { return !d.aside && d.trip },
+		func(d date) bool { return !d.aside && d.day >= now },
+		func(d date) bool { return !d.aside },
 	} {
 		if i := slices.IndexFunc(all, good); i >= 0 {
 			return all[i].day, all[i].guess
