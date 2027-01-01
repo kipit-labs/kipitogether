@@ -76,6 +76,7 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 - [x] kipitchat: a link to a trip or a hike shows as a card, to those in the trip only
 - [x] kipitogether gives a poll to an app asking as a person, and takes their answers
 - [x] kipitchat: answer a poll there
+- [x] kipitogether says which trips a person may add to, and the space each is
 - [ ] kipitchat: put a photo sent there in the trip's album
 
 ## Later, if missed
