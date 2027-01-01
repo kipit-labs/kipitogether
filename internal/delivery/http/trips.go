@@ -3,7 +3,6 @@ package http
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"mime"
 	"net/http"
 	"strings"
@@ -228,9 +227,8 @@ func (a *API) mountPapers(mux *http.ServeMux, ps *papers.Service) {
 	})
 	// The body is the file itself, ?name= what it is called: it goes through to kipitdocs, never kept here.
 	mux.HandleFunc("POST /api/trips/{trip}/papers", func(w http.ResponseWriter, r *http.Request) {
-		// Read to its end when refused before that: the browser would see a cut connection instead of the answer.
-		defer func() { _, _ = io.Copy(io.Discard, io.LimitReader(r.Body, domain.MaxFileBytes)) }()
-		file := http.MaxBytesReader(w, r.Body, domain.MaxFileBytes)
+		file, done := fileOf(w, r)
+		defer done()
 		p, err := ps.Add(r.Context(), a.asker(r), r.PathValue("trip"), r.URL.Query().Get("name"), file)
 		a.reply(w, http.StatusCreated, p, err)
 	})

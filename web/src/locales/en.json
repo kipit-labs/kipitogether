@@ -29,7 +29,8 @@
     "audit": "Audit log",
     "user": "{{name}}, account menu",
     "account": "Account",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "photos": "Photos"
   },
   "install": {
     "title": "Install kipitogether",
@@ -223,7 +224,8 @@
     "as": {
       "expense": "Expense",
       "event": "Event",
-      "paper": "Just keep it"
+      "paper": "Paper",
+      "photo": "Photo"
     },
     "kept": "It is with the trip's papers, in kipitdocs. Everyone on the trip can see it there.",
     "done": "Done",
@@ -393,6 +395,44 @@
     "kipitid_session_over": "Sign in with kipitid again first.",
     "app_away": "{{app}} isn't answering. Try again in a few minutes.",
     "expense_refused": "kipitspend refused this expense. Check the amount and the date.",
-    "paper_refused": "kipitdocs refused this file. It takes PDF, JPEG and PNG files of 50 MB at most."
+    "paper_refused": "kipitdocs refused this file. It takes PDF, JPEG and PNG files of 50 MB at most.",
+    "photo_refused": "kipitdocs refused this file. It takes JPEG and PNG photos of 50 MB at most."
+  },
+  "photos": {
+    "add": "Add photos",
+    "adding": "Adding photos",
+    "added": "It is in the trip's photos",
+    "count_one": "{{count}} photo",
+    "count_other": "{{count}} photos",
+    "delete": "Delete the photo",
+    "deleteHint": "It is deleted for everyone on the trip, for good.",
+    "deleteTitle": "Delete this photo?",
+    "done": "Done",
+    "download": "Download",
+    "drop": "Drop photos here",
+    "empty": "No photos yet",
+    "ended": "Photos added",
+    "everyone": "Everyone",
+    "failed_one": "{{count}} photo didn't go through",
+    "failed_other": "{{count}} photos didn't go through",
+    "hide": "Hide",
+    "keep": "Add to the photos",
+    "keepOpen": "Keep the app open until it ends.",
+    "like_one": "Like, {{count}} so far",
+    "like_other": "Like, {{count}} so far",
+    "more_one": "Only the last photo added shows here.",
+    "more_other": "Only the last {{count}} photos added show here.",
+    "next": "Next photo",
+    "noDate": "No date",
+    "none": "This trip has no photo album: it needs kipitdocs, and an account there.",
+    "one": "Photo by {{name}}, {{when}}",
+    "previous": "Previous photo",
+    "progress_one": "{{n}} of {{count}} added",
+    "progress_other": "{{n}} of {{count}} added",
+    "signInHint": "To see the photos, sign in with kipitid again.",
+    "someone": "Someone",
+    "when": "{{day}}, {{time}}",
+    "whose": "Whose photos",
+    "whoSees": "Everyone on the trip can see these photos, and where they were taken if the photo says it."
   }
 }

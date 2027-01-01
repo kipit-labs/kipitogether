@@ -19,6 +19,7 @@ import { AdminAudit, AdminLayout, AdminMembers } from "./features/admin/Admin";
 import { Friends } from "./features/friends/Friends";
 import { Theme } from "./features/layout/Theme";
 import { Me } from "./features/me/Me";
+import { PhotosPage } from "./features/photos/PhotosPage";
 import { Plan } from "./features/plan/Plan";
 import { Today } from "./features/plan/Today";
 import { PollPage } from "./features/polls/Poll";
@@ -74,6 +75,7 @@ const router = createBrowserRouter([
           { path: "plan", element: <Plan /> },
           { path: "to-dos", element: <Todos /> },
           { path: "polls/:poll", element: <PollPage /> },
+          { path: "photos", element: <PhotosPage /> },
           { path: "members", element: <Members /> },
           { path: "settings", element: <TripSettings /> },
         ],

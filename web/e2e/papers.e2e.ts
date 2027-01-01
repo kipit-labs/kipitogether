@@ -96,7 +96,7 @@ test("a ticket that can't be read, or for another day, is filled in by hand", as
   await add(page);
   const sheet = page.getByRole("dialog", { name: "What is it?" });
   await expect(sheet).toContainText("We couldn't read this one");
-  await expect(sheet.getByRole("radio", { name: "Just keep it" })).toBeChecked();
+  await expect(sheet.getByRole("radio", { name: "Paper" })).toBeChecked();
   await expect(sheet.getByRole("radio", { name: "Expense" })).toHaveCount(0); // no kipitspend
   await sheet.getByRole("radio", { name: "Event" }).click();
   await expect(sheet.getByLabel("What", { exact: true })).toHaveValue("billet");
@@ -176,9 +176,28 @@ test("anything else is only kept", async ({ page, account: _ }) => {
   await page.goto(`/trips/${trip}`);
   await add(page, photo);
   const sheet = page.getByRole("dialog", { name: "What is it?" });
-  await expect(sheet.getByRole("radio", { name: "Just keep it" })).toBeChecked();
+  await expect(sheet.getByRole("radio", { name: "Paper" })).toBeChecked();
   await expect(sheet).toContainText("It is with the trip's papers");
   await sheet.getByRole("button", { name: "Done" }).click();
   await expect(sheet).toBeHidden();
   await expect(card(page).getByRole("link", { name: "billet" })).toBeVisible();
+});
+
+test("a plain picture goes to the trip's photos instead", async ({ page, account: _ }) => {
+  await docs(page, () => ({ status: "read", kind: "" }));
+  await page.route("**/api/trips/*/photos", (route) => route.fulfill({ json: { canAdd: true, canLike: true, photos: [], more: false } }));
+  let moved = 0;
+  await page.route(`**/api/trips/*/papers/${ID}/photo`, (route) => {
+    moved++;
+    return route.fulfill({ status: 201, json: { id: "p", takenAt: "", addedAt: "2027-06-20T10:00:00Z", width: 1, height: 1, likes: 0, liked: false, canDelete: true } });
+  });
+  const trip = await newTrip(page, { starts: inDays(0), ends: inDays(2) });
+  await page.goto(`/trips/${trip}`);
+  await add(page, photo);
+  const sheet = page.getByRole("dialog", { name: "What is it?" });
+  await expect(sheet.getByRole("radio", { name: "Photo" })).toBeChecked();
+  await sheet.getByRole("button", { name: "Add to the photos" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText("It is in the trip's photos")).toBeVisible();
+  expect(moved).toBe(1);
 });

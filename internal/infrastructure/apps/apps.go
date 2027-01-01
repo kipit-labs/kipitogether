@@ -32,7 +32,8 @@ const (
 	tellFor = time.Second
 	// appsFor is how long the apps an admin let this one call are kept.
 	appsFor = time.Minute
-	maxBody = 1 << 20
+	// maxBody is an answer's most: all the photos of a trip fit, a few hundred bytes each.
+	maxBody = 4 << 20
 	// uploadFor is how long a file may take to go through, on a phone's connection.
 	uploadFor = 10 * time.Minute
 )
@@ -57,6 +58,7 @@ var (
 	_ domain.MoneyApp  = (*Apps)(nil)
 	_ domain.PapersApp = (*Apps)(nil)
 	_ domain.HikesApp  = (*Apps)(nil)
+	_ domain.PhotosApp = (*Apps)(nil)
 )
 
 func New(c *client.Client, subject func(ctx context.Context, user string) (string, error), log *slog.Logger) *Apps {
@@ -99,9 +101,10 @@ func (a *Apps) AddExpense(ctx context.Context, as domain.Asker, space string, e 
 type call struct {
 	write        bool
 	method, path string
-	kind         string    // of in
-	in           io.Reader // nil for none
-	out          any       // where a 2xx answer goes, nil for nowhere
+	kind         string       // of in
+	in           io.Reader    // nil for none
+	out          any          // where a 2xx answer goes, nil for nowhere
+	file         *domain.File // where it goes as it comes: closing it ends the call
 	within       time.Duration
 	refused      error // what a 400 or a 409 is
 }
@@ -118,7 +121,13 @@ func (a *Apps) ask(ctx context.Context, name string, as domain.Asker, c call) (c
 
 func (a *Apps) askIt(ctx context.Context, name string, as domain.Asker, c call) (client.CallableApp, error) {
 	ctx, cancel := context.WithTimeout(ctx, cmp.Or(c.within, readFor))
-	defer cancel()
+	defer func() {
+		if c.file == nil || c.file.ReadCloser == nil {
+			cancel()
+			return
+		}
+		c.file.ReadCloser = closing{c.file.ReadCloser, cancel}
+	}()
 	app, err := a.find(ctx, name)
 	if err != nil {
 		return app, err
@@ -254,11 +263,26 @@ func (a *Apps) send(ctx context.Context, to, token string, c call) (int, error) 
 	if err != nil {
 		return 0, err
 	}
+	if c.file != nil && res.StatusCode < 300 {
+		*c.file = domain.File{ReadCloser: res.Body, Type: res.Header.Get("Content-Type"), Size: res.ContentLength}
+		return res.StatusCode, nil
+	}
 	defer res.Body.Close()
 	if c.out != nil && res.StatusCode < 300 {
 		return res.StatusCode, json.NewDecoder(io.LimitReader(res.Body, maxBody)).Decode(c.out)
 	}
 	return res.StatusCode, nil
+}
+
+// closing is a body whose end is the call's too.
+type closing struct {
+	io.ReadCloser
+	done func()
+}
+
+func (c closing) Close() error {
+	defer c.done()
+	return c.ReadCloser.Close()
 }
 
 func away(what string, err error) error {

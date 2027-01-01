@@ -55,8 +55,8 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 
 ## 3. Photos and the hike
 
-- [ ] Add many photos at once from the trip; kipitdocs stores them
-- [ ] Album with who added what, and a like on a photo (the recap picks the most liked)
+- [x] Add many photos at once from the trip; kipitdocs stores them
+- [x] Album with who added what, and a like on a photo (the recap picks the most liked)
 - [ ] iPhone photos (HEIC)
 - [ ] The hike with its photos: each is placed on the track by the time it was taken, without GPS
 - [ ] Move a person's photos by an hour or more, for a camera with the wrong clock
