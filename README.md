@@ -1,15 +1,15 @@
 <p align="center"><img src="web/public/icon.svg" alt="" width="96"></p>
 
-<h1 align="center">kipitogether</h1>
+<h1 align="center">kipitrip</h1>
 
 <p align="center">
-  <b>Keep it together.</b><br>
+  <b>Keep the trip together.</b><br>
   Plan a trip with friends in one place: the dates, the days, the ideas, who does what.
 </p>
 
 <p align="center">
-  <a href="https://kipit-labs.github.io/kipitogether/">Website</a> ·
-  <a href="https://kipit-labs.github.io/kipitogether/demo/">Demo</a> ·
+  <a href="https://kipit-labs.github.io/kipitrip/">Website</a> ·
+  <a href="https://kipit-labs.github.io/kipitrip/demo/">Demo</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/design.md">Design</a> ·
   <a href="ROADMAP.md">Roadmap</a>
@@ -68,15 +68,15 @@ unless you open registration, English and French.
 
 ```sh
 docker compose up --build
-docker compose logs kipitogether | grep setup_token
+docker compose logs kipitrip | grep setup_token
 ```
 
 Open http://localhost:8080, paste the setup token and create the admin account. Admin pages need a second factor:
-set `KIPITOGETHER_SECRET_KEY` for authenticator apps, or use a passkey. Invite people from **People**, in the admin's menu:
-each invite is a link that works once, for 7 days. Set `KIPITOGETHER_REGISTRATION_ENABLED=true` to let anyone sign up.
+set `KIPITRIP_SECRET_KEY` for authenticator apps, or use a passkey. Invite people from **People**, in the admin's menu:
+each invite is a link that works once, for 7 days. Set `KIPITRIP_REGISTRATION_ENABLED=true` to let anyone sign up.
 
 **Planning with others needs [kipitid](https://github.com/kipit-labs/kipitid)**, which keeps who is friends with whom: an
-owner adds their friends to a trip. Without it, kipitogether plans trips for one person.
+owner adds their friends to a trip. Without it, kipitrip plans trips for one person.
 
 For development, run `make dev-api` and `make dev-web` side by side, then open http://localhost:5173 (Vite proxies `/api`
 to the Go server on :8080). The setup token is in the `make dev-api` output.
@@ -87,32 +87,32 @@ Environment variables, all optional:
 
 | Variable | Default | What |
 |---|---|---|
-| `KIPITOGETHER_ADDR` | `:8080` | Listen address for the app and API. |
-| `KIPITOGETHER_DATA_DIR` | `/data` | Holds `kipitogether.db`. Local disk only, never NFS/SMB. [Back it up](#backups). |
-| `KIPITOGETHER_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
-| `KIPITOGETHER_APP_URL` | `http://localhost:<port>` | Public URL, used in invite links. Passkeys are bound to its host name: they need HTTPS (or localhost). |
-| `KIPITOGETHER_COOKIE_SECURE` | `true` with an `https://` app URL | Secure `__Host-` session cookie and HSTS. Set `false` only to test over plain HTTP. |
-| `KIPITOGETHER_REGISTRATION_ENABLED` | `false` | `true` lets anyone create an account once the admin exists; invites work either way. |
-| `KIPITOGETHER_SETUP_TOKEN` | random | Token required to create the first admin, instead of the one printed in the logs. |
-| `KIPITOGETHER_SECRET_KEY` | none | Any long random string, sealing the authenticator apps' keys in the database. Keep it: changing it breaks the authenticator apps turned on. |
-| `KIPITOGETHER_ADMIN_MFA` | `true` | `false` lets admins without a second factor use the admin pages; admins with one still pass it. Logged at start. Weaker: the password of an admin without one is then all an attacker needs. Signing in with kipitid, `KIPITID_ADMIN_MFA` there says whether an admin without one is an admin here at all, so the stricter of the two holds. |
-| `KIPITOGETHER_AUDIT_RETENTION_DAYS` | `365` | How many days the audit log is kept. Older events are deleted for good, once a day, but each account's last sign-in. `0` keeps it for ever. `leave-kipitid` follows it too: run it with the same setting. |
-| `KIPITOGETHER_REAL_IP_HEADER` | none | Header a reverse proxy puts the client IP in (`CF-Connecting-IP`, `X-Forwarded-For`). Needs `KIPITOGETHER_TRUSTED_PROXIES`. |
-| `KIPITOGETHER_TRUSTED_PROXIES` | none | Comma-separated CIDRs or IPs allowed to set that header. |
-| `KIPITOGETHER_SMTP_HOST` | none | The SMTP server: invites are emailed, "Forgot password?" mails a reset link, and a new email address is confirmed by a link sent to it. Unset, no email at all: a new address is taken at once. |
-| `KIPITOGETHER_SMTP_PORT`, `KIPITOGETHER_SMTP_SECURITY` | `587`, `starttls` | `starttls`, `tls` or `none` (a relay on the same network, never with a password). |
-| `KIPITOGETHER_SMTP_USERNAME`, `KIPITOGETHER_SMTP_PASSWORD` | none | The sign-in, if the server wants one. |
-| `KIPITOGETHER_SMTP_FROM` | none | The sender, e.g. `kipitogether <trips@example.com>`; required with a host. |
-| `KIPITOGETHER_OIDC_ISSUER` | none | An OpenID Connect provider to sign in at, e.g. kipitid's `https://id.example.com`. |
-| `KIPITOGETHER_OIDC_CLIENT_ID`, `KIPITOGETHER_OIDC_CLIENT_SECRET` | none | kipitogether's client at the provider. Register `<APP_URL>/api/auth/oidc/callback` as its redirect URI, `<APP_URL>/` as its post-logout one and, at kipitid, `<APP_URL>/api/kipitid/poke` as its poke URL. |
-| `KIPITOGETHER_LOCAL_LOGIN` | `true` | `false` makes the provider the only way in. Needs an issuer. |
+| `KIPITRIP_ADDR` | `:8080` | Listen address for the app and API. |
+| `KIPITRIP_DATA_DIR` | `/data` | Holds `kipitrip.db`. Local disk only, never NFS/SMB. [Back it up](#backups). |
+| `KIPITRIP_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
+| `KIPITRIP_APP_URL` | `http://localhost:<port>` | Public URL, used in invite links. Passkeys are bound to its host name: they need HTTPS (or localhost). |
+| `KIPITRIP_COOKIE_SECURE` | `true` with an `https://` app URL | Secure `__Host-` session cookie and HSTS. Set `false` only to test over plain HTTP. |
+| `KIPITRIP_REGISTRATION_ENABLED` | `false` | `true` lets anyone create an account once the admin exists; invites work either way. |
+| `KIPITRIP_SETUP_TOKEN` | random | Token required to create the first admin, instead of the one printed in the logs. |
+| `KIPITRIP_SECRET_KEY` | none | Any long random string, sealing the authenticator apps' keys in the database. Keep it: changing it breaks the authenticator apps turned on. |
+| `KIPITRIP_ADMIN_MFA` | `true` | `false` lets admins without a second factor use the admin pages; admins with one still pass it. Logged at start. Weaker: the password of an admin without one is then all an attacker needs. Signing in with kipitid, `KIPITID_ADMIN_MFA` there says whether an admin without one is an admin here at all, so the stricter of the two holds. |
+| `KIPITRIP_AUDIT_RETENTION_DAYS` | `365` | How many days the audit log is kept. Older events are deleted for good, once a day, but each account's last sign-in. `0` keeps it for ever. `leave-kipitid` follows it too: run it with the same setting. |
+| `KIPITRIP_REAL_IP_HEADER` | none | Header a reverse proxy puts the client IP in (`CF-Connecting-IP`, `X-Forwarded-For`). Needs `KIPITRIP_TRUSTED_PROXIES`. |
+| `KIPITRIP_TRUSTED_PROXIES` | none | Comma-separated CIDRs or IPs allowed to set that header. |
+| `KIPITRIP_SMTP_HOST` | none | The SMTP server: invites are emailed, "Forgot password?" mails a reset link, and a new email address is confirmed by a link sent to it. Unset, no email at all: a new address is taken at once. |
+| `KIPITRIP_SMTP_PORT`, `KIPITRIP_SMTP_SECURITY` | `587`, `starttls` | `starttls`, `tls` or `none` (a relay on the same network, never with a password). |
+| `KIPITRIP_SMTP_USERNAME`, `KIPITRIP_SMTP_PASSWORD` | none | The sign-in, if the server wants one. |
+| `KIPITRIP_SMTP_FROM` | none | The sender, e.g. `kipitrip <trips@example.com>`; required with a host. |
+| `KIPITRIP_OIDC_ISSUER` | none | An OpenID Connect provider to sign in at, e.g. kipitid's `https://id.example.com`. |
+| `KIPITRIP_OIDC_CLIENT_ID`, `KIPITRIP_OIDC_CLIENT_SECRET` | none | kipitrip's client at the provider. Register `<APP_URL>/api/auth/oidc/callback` as its redirect URI, `<APP_URL>/` as its post-logout one and, at kipitid, `<APP_URL>/api/kipitid/poke` as its poke URL. |
+| `KIPITRIP_LOCAL_LOGIN` | `true` | `false` makes the provider the only way in. Needs an issuer. |
 
 **Push** needs no setting: its keys are made on first use and kept in the database. Browsers allow it over HTTPS (or
 localhost); on iPhone, in the app added to the home screen. Each person turns it on per browser, on their account page.
 Only the push services of Apple, Google, Mozilla and Microsoft are accepted. They carry each notification encrypted.
 
 **The calendar link** works without signing in, so whoever has it reads that person's trips. A new link ends the one
-before. A calendar service reads it from its own servers: kipitogether must be reachable from the internet for Google's.
+before. A calendar service reads it from its own servers: kipitrip must be reachable from the internet for Google's.
 
 **A guest's link** works without signing in, so whoever has it is that guest: they see the trip's plan, with its places and
 notes, vote, answer, and tick off their own to-dos. Never money, papers, photos, routes, or the members' accounts. An owner
@@ -125,25 +125,25 @@ or when the guest is removed, with their votes and answers.
 
 Sign-in, invites, passkeys, authenticator apps, sessions, members and the audit log are kipitid's shared accounts module,
 as in every kipit app. The People page leads to the audit log: the sign-ins, failures and admin actions of the last year
-(`KIPITOGETHER_AUDIT_RETENTION_DAYS`), to filter.
+(`KIPITRIP_AUDIT_RETENTION_DAYS`), to filter.
 
 **With kipitid.** When the issuer is kipitid, a person's name, language, picture, bans, sign-outs and deletion come from
-it, and so do friends and blocks: kipitogether pulls its changes at start, every 5 minutes and when kipitid pokes it.
+it, and so do friends and blocks: kipitrip pulls its changes at start, every 5 minutes and when kipitid pokes it.
 Whoever signs in there has their password, second factors and admin rights there. Unfriending or blocking someone doesn't
 take either of you off the trips you share.
 
 **A trip is a shared space of kipitid's**: its name, dates and members are kept there, so the other kipit apps can use the
-same ones later. This needs kipitid 0.15.0 or later. The plan, polls and to-dos stay in kipitogether. Deleting a
+same ones later. This needs kipitid 0.15.0 or later. The plan, polls and to-dos stay in kipitrip. Deleting a
 trip here deletes its space at kipitid; one deleted there keeps its plan here.
 
-kipitogether can wear kipitid's theme (0.12.0 or later): "Use this server's theme" on kipitogether, in Admin › Apps at
+kipitrip can wear kipitid's theme (0.12.0 or later): "Use this server's theme" on kipitrip, in Admin › Apps at
 kipitid. Off, or alone, it has its own.
 
-Once kipitid's sync wrote its database, kipitogether starts connected to kipitid only, until it leaves it.
+Once kipitid's sync wrote its database, kipitrip starts connected to kipitid only, until it leaves it.
 
 ### The budget
 
-A trip kept at kipitid shows its money in kipitspend, once an admin of kipitid lets it: Sign-in › Manage apps › kipitogether ›
+A trip kept at kipitid shows its money in kipitspend, once an admin of kipitid lets it: Sign-in › Manage apps › kipitrip ›
 "Use other apps", kipitspend: *See*, or *See and change* to add expenses too. Nothing is set here. Each person sees what they
 could open in kipitspend, and what is there stays there. Needs a kipitid and a kipitspend that know
 [passes](https://github.com/kipit-labs/kipitid#passes).
@@ -151,16 +151,16 @@ could open in kipitspend, and what is there stays there. Needs a kipitid and a k
 ### Tickets and receipts
 
 A trip kept at kipitid shows its papers in kipitdocs the same way: "Use other apps", kipitdocs: *See and change* to add
-some too. A photo or file (PDF, JPEG or PNG, 50 MB at most) goes through kipitogether to kipitdocs, which keeps it and reads its
-text. kipitogether then tells what it is: a receipt makes an expense of its shop, date and total, a ticket an event of its day,
+some too. A photo or file (PDF, JPEG or PNG, 50 MB at most) goes through kipitrip to kipitdocs, which keeps it and reads its
+text. kipitrip then tells what it is: a receipt makes an expense of its shop, date and total, a ticket an event of its day,
 times, places and price, and anything else is only kept. A person checks it, or says it is something else, before it counts.
 Expenses need [kipitspend](#the-budget).
-A proxy in front of kipitogether must let bodies of 50 MB through.
+A proxy in front of kipitrip must let bodies of 50 MB through.
 
 ### Photos
 
 With the same "Use other apps", kipitdocs: *See and change*, a trip has an album: everyone's photos by day, with who added each
-and likes. Many can be added at once (JPEG or PNG, or an iPhone's HEIC with kipitdocs 0.11, 50 MB each at most). They go through kipitogether to kipitdocs, which keeps
+and likes. Many can be added at once (JPEG or PNG, or an iPhone's HEIC with kipitdocs 0.11, 50 MB each at most). They go through kipitrip to kipitdocs, which keeps
 them full size. Everyone on the trip sees them, and where they were taken if the file says it. Who can edit the trip adds
 some; whoever added a photo deletes it, or an owner of the trip. Needs a kipitdocs that keeps photos.
 
@@ -169,12 +169,12 @@ can't play one offers its download. They go in pieces of 8 MB, so a proxy's limi
 or a closed app doesn't start one over: picked again within 7 days, it goes on.
 
 A camera with the wrong time is put right for all of a person's photos at once, by them or an owner of the trip. Only
-kipitogether shows the new times: the files and kipitdocs keep the camera's.
+kipitrip shows the new times: the files and kipitdocs keep the camera's.
 
 ### Hikes
 
 With "Use other apps", kipitrek: *See*, a person adds a hike they planned there to a day of the plan. Everyone in the trip then
-has its route, map and GPX file, with or without a kipitrek account, until it is taken out of the plan: kipitogether keeps a
+has its route, map and GPX file, with or without a kipitrek account, until it is taken out of the plan: kipitrip keeps a
 copy, brought up to date when that person opens the route again. Nobody else's hikes, and none already walked, can be added. The
 map's background comes from CARTO (`basemaps.cartocdn.com`), asked by the browser of whoever looks at a route; without it, the
 route's shape shows.
@@ -196,39 +196,48 @@ it and brings their own friends only.
 
 ### Leaving kipitid
 
-One command takes kipitogether off kipitid and keeps everyone's account with their trips. It asks kipitid nothing, so it works once
+One command takes kipitrip off kipitid and keeps everyone's account with their trips. It asks kipitid nothing, so it works once
 kipitid is gone.
 
-1. Stop kipitogether and back up its database (`kipitogether.db` in the data folder, and `kipitogether.db-wal` if there is
+1. Stop kipitrip and back up its database (`kipitrip.db` in the data folder, and `kipitrip.db-wal` if there is
    one).
-2. With the `KIPITOGETHER_OIDC_*` settings still there, run it with the email of the person who will be admin. They must
-   have signed in to kipitogether before:
+2. With the `KIPITRIP_OIDC_*` settings still there, run it with the email of the person who will be admin. They must
+   have signed in to kipitrip before:
 
    ```sh
-   docker compose run --rm kipitogether leave-kipitid ana@example.com
+   docker compose run --rm kipitrip leave-kipitid ana@example.com
    ```
 
-3. Remove `KIPITOGETHER_OIDC_ISSUER`, `KIPITOGETHER_OIDC_CLIENT_ID`, `KIPITOGETHER_OIDC_CLIENT_SECRET` and
-   `KIPITOGETHER_LOCAL_LOGIN` from the settings, and start kipitogether. Started with them, it connects to kipitid again: run
+3. Remove `KIPITRIP_OIDC_ISSUER`, `KIPITRIP_OIDC_CLIENT_ID`, `KIPITRIP_OIDC_CLIENT_SECRET` and
+   `KIPITRIP_LOCAL_LOGIN` from the settings, and start kipitrip. Started with them, it connects to kipitid again: run
    the command again.
 4. The admin opens the link the command printed, within 24 hours, and chooses a password. Run again, the command gives a
-   new link. The admin pages need a second factor made here: see `KIPITOGETHER_SECRET_KEY`.
+   new link. The admin pages need a second factor made here: see `KIPITRIP_SECRET_KEY`.
 5. On **People**, those marked *Pending* have no way in yet: *Password link* makes theirs. Someone who had never signed
    in here types their email with it. Everyone in kipitid is listed: give a link only to who should get in.
 
-Everyone who signed in at kipitid is signed out. kipitid's other admins become members, and its bans are kipitogether's, for an admin to lift. A command
+Everyone who signed in at kipitid is signed out. kipitid's other admins become members, and its bans are kipitrip's, for an admin to lift. A command
 refused or interrupted changes nothing.
 
-Every trip becomes kipitogether's own, with its members and plan; the other apps keep their part. Friends are kept too.
+Every trip becomes kipitrip's own, with its members and plan; the other apps keep their part. Friends are kept too.
 
 To come back, set the same issuer again and restart. Whoever has no password or passkey here signs in at kipitid as
-before; the others are asked to link their account once. Profiles are kipitid's again; the trips stay kipitogether's own. A ban taken over when leaving stays
+before; the others are asked to link their account once. Profiles are kipitid's again; the trips stay kipitrip's own. A ban taken over when leaving stays
 until an admin lifts it here too.
+
+## It was called kipitogether
+
+Up to 0.12.0. To move to kipitrip, change the image to `ghcr.io/kipit-labs/kipitrip` and keep everything else: the
+`KIPITOGETHER_*` settings still count (a `KIPITRIP_*` one wins over its old name), the volume is the same, and
+`kipitogether.db` stays the database, where it is. Wherever this page says `kipitrip.db`, read `kipitogether.db` then.
+Keep the address and the client id at kipitid too: passkeys, links and permissions hang on them.
+
+With kipitchat, update it first: one that doesn't know the new name shows no trips.
 
 ## Backups
 
-Everything is in one file, `kipitogether.db` in `KIPITOGETHER_DATA_DIR`. Copy it while it runs with
-`sqlite3 kipitogether.db "VACUUM INTO 'copy.db'"`. It holds the calendar links and the push keys: keep the copies private.
+Everything is in one file, `kipitrip.db` in `KIPITRIP_DATA_DIR`. Copy it while it runs with
+`sqlite3 kipitrip.db "VACUUM INTO 'copy.db'"`. It holds the calendar links and the push keys: keep the copies private.
 
 ## Architecture
 
@@ -236,7 +245,7 @@ Clean architecture: dependencies point inward, `domain` has no framework imports
 enforces the layers.
 
 ```
-cmd/kipitogether/          composition root: wire(), the HTTP server, leave-kipitid
+cmd/kipitrip/          composition root: wire(), the HTTP server, leave-kipitid
 internal/
   domain/                  entities, repository ports, coded errors
   usecase/trips/           trips, their members and roles, at kipitid or here
@@ -245,13 +254,13 @@ internal/
   usecase/calendar/        each person's calendar link
   usecase/guests/          people on a trip without an account, and what they get of it
   usecase/cards/           a trip or a hike in a few words, for other apps
-  usecase/users/           kipitogether's own profile rules
+  usecase/users/           kipitrip's own profile rules
   infrastructure/
     sqlite/                bun models, repositories, goose migrations
     webpush/               Web Push: encryption and signing
     kipitid/               kipitid's world for the accounts module
   delivery/http/           handlers, the accounts module's routes (accountshttp), kipitid sign-in, security headers
-  config/                  KIPITOGETHER_* settings
+  config/                  KIPITRIP_* settings
   ids/                     ULIDs
 web/                       React app (src/features/<area>, src/lib); web/embed.go embeds web/dist
 web/src/home/              the website, apart from the app
@@ -315,7 +324,7 @@ are `{"error", "code", "params"}`.
 | PUT DELETE | `/api/push/subscription` | session | Turns this browser's notifications on; off. |
 | GET POST DELETE | `/api/me/calendar` | session | One's calendar link; a new one; none. |
 | GET | `/api/calendar/{token}.ics` | the link | The trips of whose link it is. |
-| GET | `/api/world/v1/app` | none | `{app: "kipitogether"}`, for an app that knows this one only by its client id. |
+| GET | `/api/world/v1/app` | none | `{app: "kipitrip"}`, for an app that knows this one only by its client id. |
 | GET | `/api/world/v1/trips` | [pass](https://github.com/kipit-labs/kipitid#passes) | The trips of whose pass it is, but those archived: `[{id, name, starts, ends, space, canEdit}]`; `space` is its id at kipitid, which the other apps know it by, `""` for one of this app's own. |
 | GET | `/api/world/v1/trips/{trip}` | pass | The trip in a few words: as above, and `{members: [{name, avatarId}], next: {title, date, starts}, hikes: [{id, name, date, distanceM, elevationGainM}], polls: [{id, question}]}`; `polls` are those still open, without those of choices, `next` is `null` without dates or once over, a hike's `id` its event's. |
 | GET | `/api/world/v1/trips/{trip}/hikes/{id}` | pass | A hike of the plan: as in `hikes`, with `trip` and `outline`, its track thinned to draw small. |
@@ -329,8 +338,8 @@ detector and fails under `COVERAGE_FLOOR`. `make e2e` runs the UI tests (`web/e2
 iPhone size and desktop Chromium, on the real binary and a fresh database. Rules for contributors (and coding agents) are
 in [AGENTS.md](AGENTS.md).
 
-The [website](https://kipit-labs.github.io/kipitogether/) is `web/src/home`: `pnpm pages` in `web` writes it to
-`web/pages`, and a merge to `main` publishes it. Its [demo](https://kipit-labs.github.io/kipitogether/demo/) is this same server built for
+The [website](https://kipit-labs.github.io/kipitrip/) is `web/src/home`: `pnpm pages` in `web` writes it to
+`web/pages`, and a merge to `main` publishes it. Its [demo](https://kipit-labs.github.io/kipitrip/demo/) is this same server built for
 WebAssembly (`make demo`), running in the visitor's tab on an in-memory database with made-up trips (`web/src/demo`).
 Nothing leaves the browser, and a reload starts it over. `make e2e-demo` checks it.
 

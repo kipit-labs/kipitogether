@@ -8,10 +8,10 @@ import (
 	"os"
 
 	"github.com/kipit-labs/kipitidy/demo"
-	"github.com/kipit-labs/kipitogether/internal/config"
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/sqlite"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/webpush"
+	"github.com/kipit-labs/kipitrip/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/sqlite"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/webpush"
 )
 
 // The website's demo: this server built for the browser (make demo), its database in the tab's memory. It answers the

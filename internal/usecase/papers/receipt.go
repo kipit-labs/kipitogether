@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // plain is a line as the patterns below are written: small letters without accents, which tills and readers often lose.

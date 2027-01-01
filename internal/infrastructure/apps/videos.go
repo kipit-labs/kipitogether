@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 func videosOf(space string) string { return "/spaces/" + url.PathEscape(space) + "/videos" }

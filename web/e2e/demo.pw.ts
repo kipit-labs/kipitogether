@@ -68,7 +68,7 @@ test("the account says what the demo lacks, and an address opens after a first v
 });
 
 test("the website leads to it", async ({ page }) => {
-  await page.goto("/kipitogether/fr/");
+  await page.goto("/kipitrip/fr/");
   await page.getByRole("link", { name: "Essayer la démo" }).filter({ visible: true }).first().click();
   await expect(page.getByText("Démo avec un voyage inventé.")).toBeVisible({ timeout: 30_000 });
 });

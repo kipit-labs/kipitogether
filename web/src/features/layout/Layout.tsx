@@ -93,7 +93,7 @@ export function Layout() {
         <>
           <SidebarBrand
             logo={<img src="/icon.svg" alt="" className="rounded-[27%] dark:ring-1 dark:ring-white/25" />}
-            name="kipitogether"
+            name="kipitrip"
             version={__APP_VERSION__}
           />
           <Switcher onNew={() => setAdding(true)} />

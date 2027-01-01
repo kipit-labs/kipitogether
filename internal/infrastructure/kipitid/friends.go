@@ -7,11 +7,11 @@ import (
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // Friends is kipitid's friends service, but for what kipitid can't know: a friendship or a block with an account not
-// linked to it (kept from before kipitogether left kipitid and came back) is the app's alone. Removing one, blocking and
+// linked to it (kept from before kipitrip left kipitid and came back) is the app's alone. Removing one, blocking and
 // unblocking go to Local, the app's own; linking the account later takes its blocks to kipitid.
 type Friends struct {
 	*client.Friends

@@ -13,7 +13,7 @@ import (
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // fakeDocs is kipitdocs, answering answer with status (200 for zero), and keeping what it was last asked.

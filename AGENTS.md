@@ -1,4 +1,4 @@
-# kipitogether
+# kipitrip
 
 Trips planned together: the days, ideas, polls and to-dos. `README.md` says what it does, `docs/design.md` why it is built
 so, `ROADMAP.md` what comes next.
@@ -27,8 +27,8 @@ so, `ROADMAP.md` what comes next.
   cases share) has no framework imports; `internal/usecase/<area>` holds the logic, one `Service` per area; the
   accounts (sign-in, sessions, passkeys, second factors, invites, members, audit, the mailer, hashing and key sealing)
   come from `github.com/kipit-labs/kipitid/accounts`, mounted with `accountshttp`, and `usecase/users` holds only
-  kipitogether's own profile rules; `internal/infrastructure` the adapters (SQLite, Web Push, kipitid's people sync);
-  `internal/delivery/http` the handlers. Wiring only in `cmd/kipitogether/main.go` (`wire()`). Handlers never touch SQL.
+  kipitrip's own profile rules; `internal/infrastructure` the adapters (SQLite, Web Push, kipitid's people sync);
+  `internal/delivery/http` the handlers. Wiring only in `cmd/kipitrip/main.go` (`wire()`). Handlers never touch SQL.
   depguard in `.golangci.yml` enforces it: never `//nolint` it, fix the dependency.
 - Interfaces only where the code meets the outside (database, password hashing, mail, clock), declared as ports in
   `domain`. A use case that needs another takes its `*Service`: no interface for code with one implementation inside
@@ -39,7 +39,7 @@ so, `ROADMAP.md` what comes next.
   goose migrations in `internal/infrastructure/sqlite/migrations` (never edit a released one, add the next).
 - User-facing errors are `domain.Error` values with a stable `code` (`domain.Coded(...)`, declared by the use case that
   returns them, or in `domain` when several do); the API adds its own in `apiCodes`
-  (`internal/delivery/http/api.go`). Every code of kipitogether's needs `errors.<code>` in both
+  (`internal/delivery/http/api.go`). Every code of kipitrip's needs `errors.<code>` in both
   `web/src/locales/en.json` and `fr.json` — a Go test fails otherwise; the accounts module's codes are translated by
   `@kipit-labs/accounts`.
 - Every UI string goes through i18next, in both catalogs. French plurals need `_one`, `_many` and `_other`; the vitest
@@ -51,18 +51,18 @@ so, `ROADMAP.md` what comes next.
 - Web pages and the logic only they use live in `web/src/features/<area>/`; `web/src/lib` holds what several features
   share (API client, errors).
 - The website (`web/src/home`, `pnpm pages`) is not in the app: its texts are its own `en.json` and `fr.json`, and what it
-  says kipitogether does must stay true.
+  says kipitrip does must stay true.
 - PWA for phones and desktops alike: every screen is designed for both (phone 390×844, desktop from 1024 px). Theme via kipitidy's `theme.css`; the only overrides are `--primary`
-  and `--sidebar-primary` (kipitogether's kipit-labs colour is light grey, slot 9: near black on light, light grey on dark) in `web/src/index.css`. Connected, kipitid's theme may
+  and `--sidebar-primary` (kipitrip's kipit-labs colour is light grey, slot 9: near black on light, light grey on dark) in `web/src/index.css`. Connected, kipitid's theme may
   replace them (`features/layout/Theme.tsx`): a colour comes from a token, never written in a component.
 - Account pages (sign-in, sign-up, account, sessions, passkeys, second factors, members, invites, audit log) come from
   `@kipit-labs/accounts`. Don't rebuild one in `web/src`: change the package in the kipitid repo.
 - Connected to kipitid, its sync is the only writer of what kipitid owns: a linked account's name and language, bans,
   sign-outs, deletions, a linked trip's space. An account deleted leaves its trips to the members left; a trip of the app's
   own goes with its last one (`trip_members_left` in `00001_init.sql`).
-- Sign-up is invite-only unless the hoster sets `KIPITOGETHER_REGISTRATION_ENABLED`. The first account always needs the
+- Sign-up is invite-only unless the hoster sets `KIPITRIP_REGISTRATION_ENABLED`. The first account always needs the
   setup token.
-- The website's demo is this server built for WebAssembly (`cmd/kipitogether/demo_js.go`, `web/src/demo`): everything `wire()`
+- The website's demo is this server built for WebAssembly (`cmd/kipitrip/demo_js.go`, `web/src/demo`): everything `wire()`
   reaches must build with `GOOS=js GOARCH=wasm` (`make demo`). Never fake a route for it: its made-up trips go in
   through the API (`web/src/demo/seed.ts`), but for the other people and what they answered, who can't sign in there:
   `POST /api/demo/sql`, which exists in the demo's build only (`demo_js.go`).
@@ -75,8 +75,8 @@ The tests are the safety net that lets agents change code: a change is done when
 |---|---|---|
 | Unit | `internal/usecase/*/*_test.go` | business rules, edge cases |
 | Adapter integration | `internal/infrastructure/sqlite/*_test.go` (real SQLite, `accountstest.Run`) | SQL |
-| HTTP contract | `internal/delivery/http/*_test.go` (on the real SQLite store), `cmd/kipitogether/routes_test.go` (`routeAccess`) | status and error codes, cookies, who may call each route, owner-only data |
-| API end to end | `cmd/kipitogether/journey*_test.go`: the real `wire()` over HTTP on SQLite | user journeys across every layer |
+| HTTP contract | `internal/delivery/http/*_test.go` (on the real SQLite store), `cmd/kipitrip/routes_test.go` (`routeAccess`) | status and error codes, cookies, who may call each route, owner-only data |
+| API end to end | `cmd/kipitrip/journey*_test.go`: the real `wire()` over HTTP on SQLite | user journeys across every layer |
 | UI end to end | `web/e2e/*.e2e.ts` (Playwright): the real binary on a fresh database, WebKit at iPhone size and desktop Chromium | user journeys in a browser, both layouts, uncaught page errors |
 
 - A new route goes into `routeAccess`, and its test

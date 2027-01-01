@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 
 // The website (src/home), apart from the app: its stylesheet and fonts, then its pages' renderer (scripts/pages.mjs).
 export default defineConfig({
-  base: "/kipitogether/",
+  base: "/kipitrip/",
   publicDir: false,
   plugins: [react(), tailwindcss()],
   resolve: {

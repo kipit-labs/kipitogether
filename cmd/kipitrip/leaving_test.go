@@ -15,14 +15,14 @@ import (
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/sqlite"
+	"github.com/kipit-labs/kipitrip/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/sqlite"
 )
 
 // kept are the tables of what people keep here.
 var kept = []string{"trips", "trip_members", "events", "todos"}
 
-// leaving is a world kipitogether was used in for a while: its own admin and Fay from before kipitid, Fay linked since;
+// leaving is a world kipitrip was used in for a while: its own admin and Fay from before kipitid, Fay linked since;
 // Ana, kipitid's admin, Bo and Oz, its other admin, who signed in from kipitid, Bo signed out everywhere since; Cy and
 // Di, who never did; Eve, banned there.
 type leaving struct {
@@ -33,14 +33,14 @@ type leaving struct {
 
 func (l *leaving) asAdmin(subject string) *client {
 	l.t.Helper()
-	return l.signInFrom(&clienttest.User{Subject: subject, Groups: []string{"kipitogether:admin"}, AMR: []string{"pwd", "mfa"}})
+	return l.signInFrom(&clienttest.User{Subject: subject, Groups: []string{"kipitrip:admin"}, AMR: []string{"pwd", "mfa"}})
 }
 
-// linkAt signs subject in at kipitid, where kipitogether asks for the password of their account, and links it. code
+// linkAt signs subject in at kipitid, where kipitrip asks for the password of their account, and links it. code
 // passes the second factor of an account with one.
 func (l *leaving) linkAt(subject, code string) *client {
 	l.t.Helper()
-	l.k.SignIn(&clienttest.User{Subject: subject, Email: subject + "@kipitogether.test", Name: subject})
+	l.k.SignIn(&clienttest.User{Subject: subject, Email: subject + "@kipitrip.test", Name: subject})
 	b := l.app.browser(l.t)
 	if at := b.visit(kipitid.StartPath); at.String() != appURL+"/link-account" {
 		l.t.Fatalf("%s landed on %s", subject, at)
@@ -59,9 +59,9 @@ func newLeaving(t *testing.T) *leaving {
 	t.Helper()
 	alone := newTestApp(t)
 	admin := alone.setUp(t)
-	alone.join(t, admin, "sub-fay@kipitogether.test", "Fay")
+	alone.join(t, admin, "sub-fay@kipitrip.test", "Fay")
 
-	k := clienttest.NewKipitid(t, "kipitogether", oidcSecret)
+	k := clienttest.NewKipitid(t, "kipitrip", oidcSecret)
 	l := &leaving{path: alone.path, ids: map[string]string{}}
 	l.world = connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))
 	people := map[string]string{"sub-ana": "Ana", "sub-bo": "Bo", "sub-oz": "Oz", "sub-cy": "Cy", "sub-di": "Di", "sub-eve": "Eve", "sub-fay": "Fay"}

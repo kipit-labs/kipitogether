@@ -1,11 +1,11 @@
-BIN := bin/kipitogether
+BIN := bin/kipitrip
 VERSION ?= $(shell cat VERSION 2>/dev/null || echo dev)
 export CGO_ENABLED := 0
 # Only goes up: raise it when coverage does.
 COVERAGE_FLOOR := 91.0
 GOLANGCI_LINT_VERSION := v2.15.0
 PLAYWRIGHT_VERSION = $(shell node -p "require('./web/node_modules/@playwright/test/package.json').version")
-DEV_ENV := KIPITOGETHER_ADDR=:8080 KIPITOGETHER_DATA_DIR=./data KIPITOGETHER_LOG_LEVEL=debug KIPITOGETHER_APP_URL=http://localhost:5173
+DEV_ENV := KIPITRIP_ADDR=:8080 KIPITRIP_DATA_DIR=./data KIPITRIP_LOG_LEVEL=debug KIPITRIP_APP_URL=http://localhost:5173
 
 .PHONY: all build ui ui-stub dev-api dev-web demo test cover e2e e2e-demo lint docker clean
 
@@ -20,11 +20,11 @@ ui-stub:
 		echo '<!doctype html><p>UI not built. Run <code>make ui</code> or use the Vite dev server.</p>' > web/dist/index.html)
 
 build: ui
-	go build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o $(BIN) ./cmd/kipitogether
+	go build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o $(BIN) ./cmd/kipitrip
 
 # Go API on :8080; run `make dev-web` alongside for the Vite dev server on :5173 (proxies /api).
 dev-api: ui-stub
-	$(DEV_ENV) go run ./cmd/kipitogether
+	$(DEV_ENV) go run ./cmd/kipitrip
 
 dev-web:
 	cd web && pnpm dev
@@ -32,7 +32,7 @@ dev-web:
 # The website's demo's server, for the browser: web's `pnpm pages` puts it in web/pages/demo.
 demo:
 	mkdir -p web/src/demo/gen
-	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o web/src/demo/gen/server.wasm ./cmd/kipitogether
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o web/src/demo/gen/server.wasm ./cmd/kipitrip
 	gzip -9 -n -c web/src/demo/gen/server.wasm > web/src/demo/gen/server.bin
 	rm web/src/demo/gen/server.wasm
 	cp -f "$$(go env GOROOT)/lib/wasm/wasm_exec.js" web/src/demo/gen/
@@ -68,7 +68,7 @@ lint: ui-stub
 	cd web && pnpm lint && pnpm exec tsc -b
 
 docker:
-	docker build --build-arg VERSION=$(VERSION) -t kipitogether -t ghcr.io/kipit-labs/kipitogether:dev .
+	docker build --build-arg VERSION=$(VERSION) -t kipitrip -t ghcr.io/kipit-labs/kipitrip:dev .
 
 clean:
 	rm -rf bin web/dist

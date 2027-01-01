@@ -31,14 +31,14 @@ func (a *testApp) subjects(t *testing.T, id string) []string {
 // Bo joined before kipitid. His first sign-in there with the same email links nothing by itself: he proves the account
 // is his with its password, once, and from then on signs in at kipitid only, as the same account.
 func TestJourneyOIDCLink(t *testing.T) {
-	idp := clienttest.New(t, "kipitogether", oidcSecret)
+	idp := clienttest.New(t, "kipitrip", oidcSecret)
 	app := newTestAppWith(t, withOIDC(idp, false))
 	admin := app.setUp(t)
-	bo := app.join(t, admin, "bo@kipitogether.test", "Bo")
+	bo := app.join(t, admin, "bo@kipitrip.test", "Bo")
 	var before user
 	want(t, "bo", bo.do("GET", "/api/me", nil, &before), http.StatusOK)
 
-	idp.SignIn(&clienttest.User{Subject: "sub-bo", Email: "Bo@kipitogether.test", Name: "Bo at kipitid"})
+	idp.SignIn(&clienttest.User{Subject: "sub-bo", Email: "Bo@kipitrip.test", Name: "Bo at kipitid"})
 	b := app.browser(t)
 	if at := b.visit(kipitid.StartPath + "?next=/settings"); at.String() != appURL+"/link-account" {
 		t.Fatalf("landed on %s", at)
@@ -46,7 +46,7 @@ func TestJourneyOIDCLink(t *testing.T) {
 	want(t, "me, before linking", b.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
 	var pending struct{ Email string }
 	want(t, "pending", b.do("GET", kipitid.LinkPath, nil, &pending), http.StatusOK)
-	if !strings.EqualFold(pending.Email, "bo@kipitogether.test") {
+	if !strings.EqualFold(pending.Email, "bo@kipitrip.test") {
 		t.Errorf("pending = %+v", pending)
 	}
 	want(t, "another browser's", app.browser(t).do("GET", kipitid.LinkPath, nil, nil), http.StatusBadRequest, "link_expired")
@@ -62,7 +62,7 @@ func TestJourneyOIDCLink(t *testing.T) {
 	want(t, "his old session", bo.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
 
 	// His password no longer signs in: the account is kipitid's now.
-	want(t, "password sign-in", app.client(t).do("POST", "/api/auth/login", map[string]string{"email": "bo@kipitogether.test", "password": password}, nil),
+	want(t, "password sign-in", app.client(t).do("POST", "/api/auth/login", map[string]string{"email": "bo@kipitrip.test", "password": password}, nil),
 		http.StatusUnauthorized, "invalid_credentials")
 	want(t, "passkeys", b.do("POST", "/api/me/passkeys/options", map[string]string{"password": password}, nil), http.StatusForbidden, "at_provider")
 	var st struct{ AtProvider bool }
@@ -74,7 +74,7 @@ func TestJourneyOIDCLink(t *testing.T) {
 	var out struct{ Redirect string }
 	want(t, "sign out", b.do("POST", "/api/auth/logout", nil, &out), http.StatusOK)
 	b.visit(out.Redirect)
-	idp.SignIn(&clienttest.User{Subject: "sub-bo", Email: "bo@kipitogether.test"})
+	idp.SignIn(&clienttest.User{Subject: "sub-bo", Email: "bo@kipitrip.test"})
 	phone := app.browser(t)
 	if at := phone.visit(kipitid.StartPath + "?next=/settings"); at.String() != appURL+"/settings" {
 		t.Fatalf("signed in again, landed on %s", at)
@@ -90,7 +90,7 @@ func TestJourneyOIDCLink(t *testing.T) {
 // A passkey of the account links it as its password does, with local login off too; not linking leaves the account
 // as it was, and guesses at its password count against the address like failed sign-ins.
 func TestJourneyOIDCLinkPasskey(t *testing.T) {
-	idp := clienttest.New(t, "kipitogether", oidcSecret)
+	idp := clienttest.New(t, "kipitrip", oidcSecret)
 	app := newTestAppWith(t, withOIDC(idp, false))
 	admin := app.setUp(t)
 	var p passkeyPrompt
@@ -103,7 +103,7 @@ func TestJourneyOIDCLinkPasskey(t *testing.T) {
 	want(t, "add", admin.do("POST", "/api/me/passkeys", map[string]any{"ceremony": p.Ceremony, "name": "iPhone", "credential": json.RawMessage(answer)}, nil),
 		http.StatusCreated)
 
-	idp.SignIn(&clienttest.User{Subject: "sub-admin", Email: "admin@kipitogether.test", Groups: []string{"kipitogether:admin"}})
+	idp.SignIn(&clienttest.User{Subject: "sub-admin", Email: "admin@kipitrip.test", Groups: []string{"kipitrip:admin"}})
 	b := app.browser(t)
 	b.visit(kipitid.StartPath)
 	want(t, "don't link", b.do("DELETE", kipitid.LinkPath, nil, nil), http.StatusNoContent)
@@ -121,7 +121,7 @@ func TestJourneyOIDCLinkPasskey(t *testing.T) {
 	var me user
 	want(t, "link with the passkey", b.do("POST", kipitid.LinkPath+"/passkey", map[string]any{"ceremony": p.Ceremony, "credential": json.RawMessage(answer)}, &me),
 		http.StatusOK)
-	if me.Email != "admin@kipitogether.test" || !slices.Equal(app.subjects(t, me.ID), []string{"sub-admin"}) || !me.admin() {
+	if me.Email != "admin@kipitrip.test" || !slices.Equal(app.subjects(t, me.ID), []string{"sub-admin"}) || !me.admin() {
 		t.Errorf("linked as %+v", me)
 	}
 	want(t, "the passkey after", passkeySignIn(t, app.client(t), key), http.StatusBadRequest, "passkey_refused")
@@ -130,28 +130,28 @@ func TestJourneyOIDCLinkPasskey(t *testing.T) {
 // Guesses at the password of an account to link count against the address, the same limit as failed sign-ins: 4
 // of them and 6 wrong passwords at sign-in, each for another email, reach it.
 func TestJourneyOIDCLinkLimited(t *testing.T) {
-	idp := clienttest.New(t, "kipitogether", oidcSecret)
+	idp := clienttest.New(t, "kipitrip", oidcSecret)
 	app := newTestAppWith(t, withOIDC(idp, false))
 	app.setUp(t)
-	idp.SignIn(&clienttest.User{Subject: "sub-admin", Email: "admin@kipitogether.test"})
+	idp.SignIn(&clienttest.User{Subject: "sub-admin", Email: "admin@kipitrip.test"})
 	b := app.browser(t)
 	b.visit(kipitid.StartPath)
 	for range 4 {
 		want(t, "a guess", b.do("POST", kipitid.LinkPath, map[string]string{"password": "not my password"}, nil), http.StatusUnauthorized)
 	}
 	for i := range 6 {
-		want(t, "a wrong password", b.do("POST", "/api/auth/login", map[string]string{"email": fmt.Sprintf("someone%d@kipitogether.test", i), "password": "a guess"}, nil),
+		want(t, "a wrong password", b.do("POST", "/api/auth/login", map[string]string{"email": fmt.Sprintf("someone%d@kipitrip.test", i), "password": "a guess"}, nil),
 			http.StatusUnauthorized)
 	}
 	want(t, "over the limit", b.do("POST", kipitid.LinkPath, map[string]string{"password": password}, nil), http.StatusTooManyRequests, "too_many_attempts")
-	want(t, "password sign-in", app.client(t).do("POST", "/api/auth/login", map[string]string{"email": "admin@kipitogether.test", "password": password}, nil),
+	want(t, "password sign-in", app.client(t).do("POST", "/api/auth/login", map[string]string{"email": "admin@kipitrip.test", "password": password}, nil),
 		http.StatusTooManyRequests, "too_many_attempts")
 }
 
 // Turning local login off ends what passwords signed in: a session from before signs no one in, on a restart with
-// KIPITOGETHER_LOCAL_LOGIN=false.
+// KIPITRIP_LOCAL_LOGIN=false.
 func TestJourneyOIDCLocalOffEndsPasswordSessions(t *testing.T) {
-	idp := clienttest.New(t, "kipitogether", oidcSecret)
+	idp := clienttest.New(t, "kipitrip", oidcSecret)
 	app := newTestAppWith(t, withOIDC(idp, false))
 	admin := app.setUp(t)
 	want(t, "me", admin.do("GET", "/api/me", nil, nil), http.StatusOK)

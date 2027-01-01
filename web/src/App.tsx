@@ -35,7 +35,7 @@ const onLanguage = (lng: string) => isLanguage(lng) && setLanguage(lng);
 
 const paths = { audit: (email?: string) => `/admin/audit?${new URLSearchParams(email ? { email } : {})}` };
 
-/** The accounts package's pages on kipitogether's router and requests; with a provider, it is the home one. */
+/** The accounts package's pages on kipitrip's router and requests; with a provider, it is the home one. */
 export function App() {
   const navigate = useNavigate();
   const auth = useQuery(authQuery).data;
@@ -44,11 +44,11 @@ export function App() {
     : undefined;
   return (
     <AccountsProvider
-      appName="kipitogether"
+      appName="kipitrip"
       logo={
         <span className="flex items-center justify-center gap-2 font-heading text-lg font-semibold">
           <img src="/icon.svg" alt="" className="size-7" />
-          kipitogether
+          kipitrip
         </span>
       }
       navigate={(href, options) => void navigate(href, options)}

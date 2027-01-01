@@ -7,14 +7,14 @@ import (
 
 	"github.com/kipit-labs/kipitid/accounts"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 const idp = "https://id.example.com"
 
 func newStore(t *testing.T) *Store {
 	t.Helper()
-	s, err := Open(context.Background(), filepath.Join(t.TempDir(), "kipitogether.db"))
+	s, err := Open(context.Background(), filepath.Join(t.TempDir(), "kipitrip.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +22,7 @@ func newStore(t *testing.T) *Store {
 	return s
 }
 
-// kipitogether's own profile on the accounts.
+// kipitrip's own profile on the accounts.
 func TestUpdateProfile(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)

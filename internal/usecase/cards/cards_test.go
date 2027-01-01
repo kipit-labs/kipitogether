@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 func TestNext(t *testing.T) {

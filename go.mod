@@ -1,4 +1,4 @@
-module github.com/kipit-labs/kipitogether
+module github.com/kipit-labs/kipitrip
 
 go 1.26.11
 

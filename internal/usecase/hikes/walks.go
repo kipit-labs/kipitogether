@@ -6,7 +6,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // Mine are the hikes the person recorded in kipitrek during the trip, which they may show it: nil when there is no

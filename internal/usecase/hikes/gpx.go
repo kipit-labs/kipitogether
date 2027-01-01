@@ -4,7 +4,7 @@ import (
 	"encoding/xml"
 	"strconv"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 type (
@@ -27,7 +27,7 @@ type (
 
 // gpx is a hike's track as a file, without times: nobody walked it yet.
 func gpx(h domain.Hike) ([]byte, error) {
-	f := gpxFile{Version: "1.1", Creator: "kipitogether", Name: h.Name}
+	f := gpxFile{Version: "1.1", Creator: "kipitrip", Name: h.Name}
 	num := func(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 	for _, seg := range h.Track {
 		var s gpxSegment

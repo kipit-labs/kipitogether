@@ -8,7 +8,7 @@ import (
 	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/kipit-labs/kipitid/client"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // The routes other kipit apps call, server to server, as a person: a pass kipitid signed for them is the credential
@@ -26,7 +26,7 @@ const (
 
 func (a *API) mountWorld(mux *http.ServeMux, s Services) {
 	mux.HandleFunc(worldApp, func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{"app": "kipitogether"})
+		writeJSON(w, http.StatusOK, map[string]string{"app": "kipitrip"})
 	})
 	mux.HandleFunc(worldTrips, a.asPerson(s, false, func(_ http.ResponseWriter, r *http.Request, me string) (any, error) {
 		return s.Cards.List(r.Context(), me)

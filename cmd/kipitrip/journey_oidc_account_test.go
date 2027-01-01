@@ -12,11 +12,11 @@ import (
 // An account kipitid made has no password and keeps its passkeys there. Deleting it needs a sign-in at kipitid in
 // the last minutes: one from a kipitid session of an hour ago is refused until a fresh sign-in (prompt=login).
 func TestJourneyOIDCAccount(t *testing.T) {
-	idp := clienttest.New(t, "kipitogether", oidcSecret)
+	idp := clienttest.New(t, "kipitrip", oidcSecret)
 	app := newTestAppWith(t, withOIDC(idp, false))
 	app.setUp(t)
 
-	ana := clienttest.User{Subject: "sub-ana", Email: "ana@kipitogether.test", Name: "Ana", AuthTime: time.Now().Add(-time.Hour)}
+	ana := clienttest.User{Subject: "sub-ana", Email: "ana@kipitrip.test", Name: "Ana", AuthTime: time.Now().Add(-time.Hour)}
 	idp.SignIn(&ana)
 	b := app.browser(t)
 	b.visit(kipitid.StartPath)
@@ -45,15 +45,15 @@ func TestJourneyOIDCAccount(t *testing.T) {
 // kipitid says admin only for a sign-in with a second factor: Ana's laptop, signed in with a password only, stays a
 // member after her phone signs in as admin, and the phone's admin ends when kipitid stops saying so.
 func TestJourneyOIDCSessionAdmin(t *testing.T) {
-	idp := clienttest.New(t, "kipitogether", oidcSecret)
+	idp := clienttest.New(t, "kipitrip", oidcSecret)
 	app := newTestAppWith(t, withOIDC(idp, false))
 	app.setUp(t)
 
-	ana := clienttest.User{Subject: "sub-ana", Email: "ana@kipitogether.test", Name: "Ana"}
+	ana := clienttest.User{Subject: "sub-ana", Email: "ana@kipitrip.test", Name: "Ana"}
 	idp.SignIn(&ana)
 	laptop := app.browser(t)
 	laptop.visit(kipitid.StartPath)
-	ana.Groups, ana.AMR = []string{"kipitogether:admin"}, []string{"pwd", "mfa"}
+	ana.Groups, ana.AMR = []string{"kipitrip:admin"}, []string{"pwd", "mfa"}
 	phone := app.browser(t)
 	phone.visit(kipitid.StartPath)
 

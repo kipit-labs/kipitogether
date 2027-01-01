@@ -13,11 +13,11 @@ import (
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/config"
 )
 
 const (
-	appURL     = "http://kipitogether.test"
+	appURL     = "http://kipitrip.test"
 	oidcSecret = "spend-secret-0123456789abcdef"
 )
 
@@ -54,7 +54,7 @@ func (c *client) visit(u string) *url.URL {
 // subject, its groups make them admin or not each time, and signing out signs out there too. An email of an account
 // made here signs no one in by itself: the provider doesn't verify emails (journey_oidc_link_test.go links it).
 func TestJourneyOIDC(t *testing.T) {
-	idp := clienttest.New(t, "kipitogether", oidcSecret)
+	idp := clienttest.New(t, "kipitrip", oidcSecret)
 	app := newTestAppWith(t, withOIDC(idp, false))
 	admin := app.setUp(t)
 
@@ -67,7 +67,7 @@ func TestJourneyOIDC(t *testing.T) {
 		t.Errorf("state = %+v", state)
 	}
 
-	ana := clienttest.User{Subject: "sub-ana", Email: "ana@kipitogether.test", Name: "Ana"}
+	ana := clienttest.User{Subject: "sub-ana", Email: "ana@kipitrip.test", Name: "Ana"}
 	idp.SignIn(&ana)
 	b := app.browser(t)
 	if at := b.visit(kipitid.StartPath + "?next=/settings"); at.String() != appURL+"/settings" {
@@ -75,14 +75,14 @@ func TestJourneyOIDC(t *testing.T) {
 	}
 	var me user
 	want(t, "me", b.do("GET", "/api/me", nil, &me), http.StatusOK)
-	if me.Email != "ana@kipitogether.test" || me.Name != "Ana" || me.admin() {
+	if me.Email != "ana@kipitrip.test" || me.Name != "Ana" || me.admin() {
 		t.Fatalf("me = %+v", me)
 	}
-	want(t, "no password", b.do("POST", "/api/auth/login", map[string]string{"email": "ana@kipitogether.test", "password": ""}, nil),
+	want(t, "no password", b.do("POST", "/api/auth/login", map[string]string{"email": "ana@kipitrip.test", "password": ""}, nil),
 		http.StatusUnauthorized, "invalid_credentials")
 
 	// kipitid makes her admin of the app: her next sign-in, in another browser, says so, on the same account.
-	ana.Groups, ana.Email = []string{"kipitogether:admin"}, "ana.new@kipitogether.test"
+	ana.Groups, ana.Email = []string{"kipitrip:admin"}, "ana.new@kipitrip.test"
 	phone := app.browser(t)
 	phone.visit(kipitid.StartPath)
 	var again user
@@ -106,7 +106,7 @@ func TestJourneyOIDC(t *testing.T) {
 	want(t, "the phone still in", phone.do("GET", "/api/me", nil, nil), http.StatusOK)
 	want(t, "a password sign-out", admin.do("POST", "/api/auth/logout", nil, nil), http.StatusNoContent)
 
-	idp.SignIn(&clienttest.User{Subject: "sub-eve", Email: "Admin@kipitogether.test", Name: "Eve"})
+	idp.SignIn(&clienttest.User{Subject: "sub-eve", Email: "Admin@kipitrip.test", Name: "Eve"})
 	eve := app.browser(t)
 	if at := eve.visit(kipitid.StartPath); at.String() != appURL+"/link-account" {
 		t.Errorf("an email of an account made here: landed on %s", at)
@@ -117,7 +117,7 @@ func TestJourneyOIDC(t *testing.T) {
 // With local login off, the provider is the only way in: no setup token, its admins (past its second factor) are the
 // app's, and the server serves no password, passkey sign-in or invite routes.
 func TestJourneyOIDCOnly(t *testing.T) {
-	idp := clienttest.New(t, "kipitogether", oidcSecret)
+	idp := clienttest.New(t, "kipitrip", oidcSecret)
 	app := newTestAppWith(t, withOIDC(idp, true))
 	anon := app.client(t)
 	var state struct{ SetupRequired, LocalOff, RegistrationOpen, Passkeys bool }
@@ -126,14 +126,14 @@ func TestJourneyOIDCOnly(t *testing.T) {
 		t.Errorf("state = %+v", state)
 	}
 	want(t, "setup", anon.do("POST", "/api/auth/setup",
-		map[string]string{"setupToken": setupToken, "email": "x@kipitogether.test", "name": "X", "password": password}, nil), http.StatusUnauthorized, "signed_out")
+		map[string]string{"setupToken": setupToken, "email": "x@kipitrip.test", "name": "X", "password": password}, nil), http.StatusUnauthorized, "signed_out")
 
-	idp.SignIn(&clienttest.User{Subject: "sub-admin", Email: "admin@kipitogether.test", Groups: []string{"admin"}, AMR: []string{"pwd", "mfa"}})
+	idp.SignIn(&clienttest.User{Subject: "sub-admin", Email: "admin@kipitrip.test", Groups: []string{"admin"}, AMR: []string{"pwd", "mfa"}})
 	admin := app.browser(t)
 	admin.visit(kipitid.StartPath)
 	want(t, "members", admin.do("GET", "/api/admin/users", nil, nil), http.StatusOK)
-	want(t, "invite", admin.do("POST", "/api/admin/invites", map[string]string{"email": "bo@kipitogether.test"}, nil), http.StatusNotFound, "not_found")
-	want(t, "login", anon.do("POST", "/api/auth/login", map[string]string{"email": "admin@kipitogether.test", "password": password}, nil),
+	want(t, "invite", admin.do("POST", "/api/admin/invites", map[string]string{"email": "bo@kipitrip.test"}, nil), http.StatusNotFound, "not_found")
+	want(t, "login", anon.do("POST", "/api/auth/login", map[string]string{"email": "admin@kipitrip.test", "password": password}, nil),
 		http.StatusUnauthorized, "signed_out")
 	want(t, "passkey", anon.do("POST", "/api/auth/passkey/options", nil, nil), http.StatusUnauthorized, "signed_out")
 }

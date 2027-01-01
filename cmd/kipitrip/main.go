@@ -24,26 +24,26 @@ import (
 	"github.com/kipit-labs/kipitid/social"
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
-	httpdelivery "github.com/kipit-labs/kipitogether/internal/delivery/http"
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/ids"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/apps"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/kipitid"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/sqlite"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/webpush"
-	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
-	"github.com/kipit-labs/kipitogether/internal/usecase/cards"
-	"github.com/kipit-labs/kipitogether/internal/usecase/guests"
-	"github.com/kipit-labs/kipitogether/internal/usecase/hikes"
-	"github.com/kipit-labs/kipitogether/internal/usecase/money"
-	"github.com/kipit-labs/kipitogether/internal/usecase/papers"
-	"github.com/kipit-labs/kipitogether/internal/usecase/photos"
-	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
-	"github.com/kipit-labs/kipitogether/internal/usecase/push"
-	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
-	"github.com/kipit-labs/kipitogether/internal/usecase/users"
-	"github.com/kipit-labs/kipitogether/web"
+	"github.com/kipit-labs/kipitrip/internal/config"
+	httpdelivery "github.com/kipit-labs/kipitrip/internal/delivery/http"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/ids"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/apps"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/kipitid"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/sqlite"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/webpush"
+	"github.com/kipit-labs/kipitrip/internal/usecase/calendar"
+	"github.com/kipit-labs/kipitrip/internal/usecase/cards"
+	"github.com/kipit-labs/kipitrip/internal/usecase/guests"
+	"github.com/kipit-labs/kipitrip/internal/usecase/hikes"
+	"github.com/kipit-labs/kipitrip/internal/usecase/money"
+	"github.com/kipit-labs/kipitrip/internal/usecase/papers"
+	"github.com/kipit-labs/kipitrip/internal/usecase/photos"
+	"github.com/kipit-labs/kipitrip/internal/usecase/plan"
+	"github.com/kipit-labs/kipitrip/internal/usecase/push"
+	"github.com/kipit-labs/kipitrip/internal/usecase/trips"
+	"github.com/kipit-labs/kipitrip/internal/usecase/users"
+	"github.com/kipit-labs/kipitrip/web"
 )
 
 // version is set at build time (-ldflags "-X main.version=...").
@@ -106,7 +106,7 @@ func serve() error {
 
 	errc := make(chan error, 1)
 	go func() {
-		log.Info("kipitogether listening", "addr", cfg.Addr, "version", version)
+		log.Info("kipitrip listening", "addr", cfg.Addr, "version", version)
 		errc <- srv.ListenAndServe()
 	}()
 	select {
@@ -146,8 +146,8 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, log *slog
 			return nil, err
 		} else if cur != (kipitidclient.Cursor{}) {
 			return nil, errors.New("this database holds kipitid's people: it runs connected to kipitid only, until it leaves it. " +
-				"To leave and keep everyone, set the KIPITOGETHER_OIDC_* settings back and run: " +
-				"kipitogether leave-kipitid <email of the admin to be>")
+				"To leave and keep everyone, set the KIPITRIP_OIDC_* settings back and run: " +
+				"kipitrip leave-kipitid <email of the admin to be>")
 		}
 		return nil, nil
 	}
@@ -173,7 +173,7 @@ func connect(ctx context.Context, cfg config.Config, st *sqlite.Store, log *slog
 	puller := c.Puller(people, sqlite.SyncedFriendships{Store: st})
 	puller.Log = log
 	puller.CopySpaces(sqlite.SyncedSpaces{Store: st})
-	log.Info("connected to kipitid: its bans, sign-outs, deletions, friendships, blocks, spaces and pictures reach kipitogether")
+	log.Info("connected to kipitid: its bans, sign-outs, deletions, friendships, blocks, spaces and pictures reach kipitrip")
 	return puller, nil
 }
 
@@ -206,7 +206,7 @@ func deviceKey(ctx context.Context, st domain.SettingRepository) ([]byte, error)
 // accountOptions are the accounts module's options any use of it here needs, the leave command's too.
 func accountOptions(cfg config.Config, log *slog.Logger) accounts.Options[domain.User] {
 	return accounts.Options[domain.User]{Account: func(u *domain.User) *accounts.Account { return &u.Account },
-		Hasher: security.NewBcryptHasher(0), Log: log, NewID: ids.New, Name: "kipitogether", AppURL: cfg.AppURL,
+		Hasher: security.NewBcryptHasher(0), Log: log, NewID: ids.New, Name: "kipitrip", AppURL: cfg.AppURL,
 		AuditRetention: cfg.AuditRetention}
 }
 
@@ -218,10 +218,10 @@ func homeProvider(issuer string) *accounts.Provider {
 // security-header middleware. Connected to kipitid, its sync runs until ctx ends.
 func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, sender domain.PushSender, clock domain.Clock, log *slog.Logger) (wired, error) {
 	opts := accountOptions(cfg, log)
-	opts.SetupToken, opts.SetupTokenName, opts.Registration = cfg.SetupToken, "KIPITOGETHER_SETUP_TOKEN", cfg.RegistrationEnabled
-	opts.LocalOff, opts.KeyName = cfg.LocalLoginOff, "KIPITOGETHER_SECRET_KEY"
+	opts.SetupToken, opts.SetupTokenName, opts.Registration = cfg.SetupToken, "KIPITRIP_SETUP_TOKEN", cfg.RegistrationEnabled
+	opts.LocalOff, opts.KeyName = cfg.LocalLoginOff, "KIPITRIP_SECRET_KEY"
 	opts.AdminMFAOptional = cfg.AdminMFAOptional
-	if v, err := passkeys.New(cfg.AppURL, "kipitogether"); err != nil {
+	if v, err := passkeys.New(cfg.AppURL, "kipitrip"); err != nil {
 		log.Info("passkeys off", "err", err)
 	} else {
 		opts.Passkeys = v
@@ -236,7 +236,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, sender domai
 	}
 	var err error
 	if cfg.SecretKey == "" {
-		log.Info("authenticator apps off: no KIPITOGETHER_SECRET_KEY to seal their keys with; passkeys still serve as a second factor")
+		log.Info("authenticator apps off: no KIPITRIP_SECRET_KEY to seal their keys with; passkeys still serve as a second factor")
 	} else if opts.Secrets, err = security.NewSecrets(cfg.SecretKey); err != nil {
 		return wired{}, err
 	}
@@ -317,12 +317,12 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, sender domai
 }
 
 // noSecondFactor logs, as an error, a server where admins can't open the admin pages: they need a second factor, and
-// none can be set up here. kipitogether starts all the same, as kipitid does: members aren't held back. With local login
-// off, admins are the provider's, and its second factor counts; with KIPITOGETHER_ADMIN_MFA=false they need none.
+// none can be set up here. kipitrip starts all the same, as kipitid does: members aren't held back. With local login
+// off, admins are the provider's, and its second factor counts; with KIPITRIP_ADMIN_MFA=false they need none.
 func noSecondFactor(opts accounts.Options[domain.User], log *slog.Logger) {
 	if opts.Secrets == nil && opts.Passkeys == nil && !opts.LocalOff && !opts.AdminMFAOptional {
-		log.Error("admins can't open the admin pages: they need a second factor and none can be set up. Set KIPITOGETHER_SECRET_KEY " +
-			"(authenticator apps), or KIPITOGETHER_APP_URL at a host name over HTTPS (passkeys)")
+		log.Error("admins can't open the admin pages: they need a second factor and none can be set up. Set KIPITRIP_SECRET_KEY " +
+			"(authenticator apps), or KIPITRIP_APP_URL at a host name over HTTPS (passkeys)")
 	}
 }
 

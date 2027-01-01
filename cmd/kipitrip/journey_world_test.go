@@ -1,6 +1,6 @@
 package main
 
-// What other kipit apps ask kipitogether as a person, with a pass from kipitid.
+// What other kipit apps ask kipitrip as a person, with a pass from kipitid.
 
 import (
 	"net/http"
@@ -10,7 +10,7 @@ import (
 	"github.com/kipit-labs/kipitid/client/clienttest"
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/usecase/cards"
+	"github.com/kipit-labs/kipitrip/internal/usecase/cards"
 )
 
 // bearer sends its token with every request.
@@ -49,7 +49,7 @@ func TestJourneyWorldCards(t *testing.T) {
 
 	var which struct{ App string }
 	want(t, "which app", w.app.client(t).do("GET", "/api/world/v1/app", nil, &which), http.StatusOK)
-	if which.App != "kipitogether" {
+	if which.App != "kipitrip" {
 		t.Errorf("app %q", which.App)
 	}
 	var list []cards.Listed
@@ -81,7 +81,7 @@ func TestJourneyWorldCards(t *testing.T) {
 		want(t, "a session", ana.do("GET", path, nil, nil), http.StatusUnauthorized, "signed_out")
 		want(t, "no account", w.asking("sub-nobody").do("GET", path, nil, nil), http.StatusUnauthorized, "signed_out")
 		want(t, "garbage", w.with("a.b.c").do("GET", path, nil, nil), http.StatusUnauthorized, "signed_out")
-		other := clienttest.NewKipitid(t, "kipitogether", oidcSecret)
+		other := clienttest.NewKipitid(t, "kipitrip", oidcSecret)
 		want(t, "another kipitid's", w.with(other.PassFrom("kipitchat", "sub-ana", false)).do("GET", path, nil, nil), http.StatusUnauthorized, "signed_out")
 	}
 	want(t, "a pass elsewhere", w.asking("sub-ana").do("GET", trip, nil, nil), http.StatusUnauthorized, "signed_out")

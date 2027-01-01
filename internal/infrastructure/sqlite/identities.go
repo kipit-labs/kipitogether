@@ -7,11 +7,11 @@ import (
 	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/uptrace/bun"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/ids"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/ids"
 )
 
-// The accounts module's identities: people at the sign-in provider (kipitid), linked to accounts. kipitogether has one
+// The accounts module's identities: people at the sign-in provider (kipitid), linked to accounts. kipitrip has one
 // provider and no table of them: any issuer is taken.
 
 func newIdentityRow(i accounts.ExternalIdentity) identityRow {
@@ -118,7 +118,7 @@ func linkIdentity(ctx context.Context, tx bun.Tx, id string, i accounts.External
 }
 
 // SetProviderAdmin gives or takes the admin rows the home provider made (by_provider), with no last-admin condition;
-// an admin of kipitogether's own stays one, and kipitogether's.
+// an admin of kipitrip's own stays one, and kipitrip's.
 func (s *Store) SetProviderAdmin(ctx context.Context, id string, admin bool) error {
 	q := s.db.NewRaw(`DELETE FROM user_groups WHERE user_id = ? AND name = ? AND by_provider = 1`, id, accounts.GroupAdmin)
 	if admin {

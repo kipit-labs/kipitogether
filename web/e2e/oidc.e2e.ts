@@ -11,7 +11,7 @@ async function signInAtProvider(page: Page, email: string, options: { name?: str
   await expect(page.getByRole("heading", { name: "Sign in to fake kipitid" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
   if (options.name) await page.getByLabel("Name").fill(options.name);
-  if (options.admin) await page.getByLabel("Admin of kipitogether").check();
+  if (options.admin) await page.getByLabel("Admin of kipitrip").check();
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 

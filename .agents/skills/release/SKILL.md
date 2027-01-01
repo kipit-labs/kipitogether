@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a kipitogether release — bump `VERSION` in a `chore(release): X.Y.Z` PR and merge it (the release workflow tags and publishes the image). Use when the user says "release", "cut a release", or invokes /release [version|major|minor|patch].
+description: Cut a kipitrip release — bump `VERSION` in a `chore(release): X.Y.Z` PR and merge it (the release workflow tags and publishes the image). Use when the user says "release", "cut a release", or invokes /release [version|major|minor|patch].
 argument-hint: "[patch|minor|major|X.Y.Z]"
 disable-model-invocation: true
 ---
@@ -8,7 +8,7 @@ disable-model-invocation: true
 # Release
 
 A release is a chore PR that bumps the root `VERSION` file. Merging it into `main` runs
-`.github/workflows/release.yml`: it tags the merged commit `X.Y.Z`, publishes `ghcr.io/kipit-labs/kipitogether:X.Y.Z` +
+`.github/workflows/release.yml`: it tags the merged commit `X.Y.Z`, publishes `ghcr.io/kipit-labs/kipitrip:X.Y.Z` +
 `:latest` (amd64, arm64) and the GitHub release with generated notes. It refuses a `VERSION` that isn't above the last
 tag. Tags are bare semver, no `v` prefix.
 
@@ -42,6 +42,6 @@ tag. Tags are bare semver, no `v` prefix.
 5. **Wait for the image.** Once the PR is `MERGED`: `git switch main && git pull --ff-only && git branch -d
    chore/release-X.Y.Z`, then watch the run (`gh run list --workflow release.yml --limit 1`, `gh run watch <id>
    --exit-status`; on failure stop and show `gh run view <id> --log-failed`). Check the image is pullable:
-   `docker manifest inspect ghcr.io/kipit-labs/kipitogether:X.Y.Z`.
+   `docker manifest inspect ghcr.io/kipit-labs/kipitrip:X.Y.Z`.
 
 6. **Report**: version, GitHub release URL and image tag.

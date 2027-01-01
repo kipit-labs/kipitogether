@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/usecase/photos"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/usecase/photos"
 )
 
 // silentFor is how long the sender of a video's piece may send nothing: their signal is lost, and they start it again.

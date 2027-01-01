@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 func sub(endpoint string) Subscription {

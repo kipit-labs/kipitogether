@@ -6,7 +6,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // StartVideo starts sending a video to the trip's photos, or goes on with the person's own of that name and size.

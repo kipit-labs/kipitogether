@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Build a kipitogether feature end to end — explore, plan and ask, implement, test for real in the app, report coverage in the PR. Use when the user asks for a new feature or invokes /feature <description>.
+description: Build a kipitrip feature end to end — explore, plan and ask, implement, test for real in the app, report coverage in the PR. Use when the user asks for a new feature or invokes /feature <description>.
 ---
 
 # Feature
@@ -27,7 +27,7 @@ the page in `web/src/features/<area>`, coded errors translated in both catalogs,
 
 ## 3. Test in real usage
 
-- `make ui && make dev-api` (or `make dev-api` + `make dev-web`), with `KIPITOGETHER_DATA_DIR` on a temp dir so no real
+- `make ui && make dev-api` (or `make dev-api` + `make dev-web`), with `KIPITRIP_DATA_DIR` on a temp dir so no real
   data is touched. Create the admin from the logged setup token, invite a second account to see what a member sees.
 - Drive it through the API (curl with a cookie jar) and a real browser (playwright-core with the cached Chromium),
   at phone width (390×844) first, in light and dark, in English and French.

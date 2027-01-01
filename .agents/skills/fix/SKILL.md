@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Fix a kipitogether bug end to end — reproduce it with a failing test, fix the root cause, test for real in the app, report in the PR. Takes a GitHub issue (number or URL) or a description. Use when the user asks to fix a bug or a regression, or invokes /fix <issue or description>.
+description: Fix a kipitrip bug end to end — reproduce it with a failing test, fix the root cause, test for real in the app, report in the PR. Takes a GitHub issue (number or URL) or a description. Use when the user asks to fix a bug or a regression, or invokes /fix <issue or description>.
 ---
 
 # Fix

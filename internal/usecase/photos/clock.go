@@ -7,7 +7,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // maxShift is the most a clock is moved by, in minutes: a day, the other side of the world and more.

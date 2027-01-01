@@ -33,7 +33,7 @@
     "photos": "Photos"
   },
   "install": {
-    "title": "Install kipitogether",
+    "title": "Install kipitrip",
     "description": "Open it from your home screen or dock, like an app.",
     "ios": "In Safari, tap Share, then Add to Home Screen.",
     "install": "Install",
@@ -305,7 +305,7 @@
     "noFriends": "You have no friends here yet: send them your link first.",
     "allIn": "All your friends are on the trip.",
     "makeFriends": "Find friends",
-    "needKipitid": "To add friends, this kipitogether needs to be connected to kipitid. Ask its admin."
+    "needKipitid": "To add friends, this kipitrip needs to be connected to kipitid. Ask its admin."
   },
   "guests": {
     "title": "Guests",
@@ -379,7 +379,7 @@
     "description": "When someone changes a time and says so, asks a question or nudges you, and the day before a trip or a to-do.",
     "thisDevice": "On this device",
     "failed": "Notifications could not be changed",
-    "needsInstall": "On iPhone and iPad, add kipitogether to your home screen first, then turn them on from there.",
+    "needsInstall": "On iPhone and iPad, add kipitrip to your home screen first, then turn them on from there.",
     "unsupported": "This browser has no notifications here.",
     "blocked": "Notifications are blocked for this site: allow them in the browser's settings."
   },
@@ -416,7 +416,7 @@
   },
   "demo": {
     "banner": "Demo with a made-up trip. It all runs in this tab, and reloading starts it over.",
-    "install": "Install kipitogether",
+    "install": "Install kipitrip",
     "starting": "Getting the demo ready…",
     "failed": "The demo couldn't start: {{error}}",
     "unsupported": "this browser window doesn't allow service workers. Try outside private browsing.",
@@ -427,7 +427,7 @@
   "errors": {
     "generic": "Something went wrong",
     "network": "Can't reach the server. Check your connection.",
-    "offline": "You're offline. kipitogether opens when the connection is back.",
+    "offline": "You're offline. kipitrip opens when the connection is back.",
     "offlineStale": "No signal: what you see may be out of date.",
     "offlineSince": "No signal. Showing what was saved on {{time}}.",
     "invalid_language": "Pick English or French.",

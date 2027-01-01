@@ -1,5 +1,5 @@
 # Merging a change of VERSION (a release PR) into main tags that commit 1.2.3
-# and publishes ghcr.io/kipit-labs/kipitogether:1.2.3 and :latest for amd64 and
+# and publishes ghcr.io/kipit-labs/kipitrip:1.2.3 and :latest for amd64 and
 # arm64, with the GitHub release.
 name: release
 
@@ -50,8 +50,8 @@ jobs:
           build-args: VERSION=${{ steps.tag.outputs.version }}
           platforms: linux/amd64,linux/arm64
           tags: |
-            ghcr.io/kipit-labs/kipitogether:${{ steps.tag.outputs.version }}
-            ghcr.io/kipit-labs/kipitogether:latest
+            ghcr.io/kipit-labs/kipitrip:${{ steps.tag.outputs.version }}
+            ghcr.io/kipit-labs/kipitrip:latest
           push: true
           cache-from: type=gha
           cache-to: type=gha,mode=max

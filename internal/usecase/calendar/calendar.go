@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 type Service struct {
@@ -55,8 +55,8 @@ func (s *Service) Feed(ctx context.Context, token string) (string, error) {
 	c := &ics{stamp: s.clock.Now().UTC().Format(utc)}
 	c.line("BEGIN", "VCALENDAR")
 	c.line("VERSION", "2.0")
-	c.line("PRODID", "-//kipit-labs//kipitogether//EN")
-	c.line("X-WR-CALNAME", "kipitogether")
+	c.line("PRODID", "-//kipit-labs//kipitrip//EN")
+	c.line("X-WR-CALNAME", "kipitrip")
 	for _, t := range list {
 		if t.Starts == "" {
 			continue
@@ -108,6 +108,7 @@ func (c *ics) text(name, value string) {
 
 func (c *ics) event(id string, times func(), title, place, note string) {
 	c.line("BEGIN", "VEVENT")
+	// The app's first name stays here: with another, calendars that hold these events would see new ones.
 	c.line("UID", id+"@kipitogether")
 	c.line("DTSTAMP", c.stamp)
 	times()

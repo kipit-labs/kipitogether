@@ -5,9 +5,9 @@ import (
 
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/ids"
-	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/ids"
+	"github.com/kipit-labs/kipitrip/internal/usecase/trips"
 )
 
 // Again is a new trip made from another: its name, and what comes along.

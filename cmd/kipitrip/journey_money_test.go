@@ -17,7 +17,7 @@ import (
 	"github.com/kipit-labs/kipitid/client/clienttest"
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // fakeSpend is kipitspend, answering status (200 for zero), and keeping what it was last asked.

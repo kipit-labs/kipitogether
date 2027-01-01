@@ -22,12 +22,11 @@ COPY internal/ internal/
 COPY web/embed.go web/dist.go web/
 COPY --from=web /src/web/dist web/dist
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
-    -ldflags="-s -w -X main.version=$VERSION" -o /out/kipitogether ./cmd/kipitogether && mkdir /out/data
+    -ldflags="-s -w -X main.version=$VERSION" -o /out/kipitrip ./cmd/kipitrip && mkdir /out/data
 
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=api /out/kipitogether /kipitogether
+COPY --from=api /out/kipitrip /kipitrip
 COPY --from=api --chown=nonroot:nonroot /out/data /data
-ENV KIPITOGETHER_DATA_DIR=/data
 VOLUME /data
 EXPOSE 8080
-ENTRYPOINT ["/kipitogether"]
+ENTRYPOINT ["/kipitrip"]

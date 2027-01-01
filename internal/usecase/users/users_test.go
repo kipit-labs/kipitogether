@@ -9,7 +9,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/accounts"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 var ctx = context.Background()
@@ -44,7 +44,7 @@ func (f *fakeUsers) ListIdentities(_ context.Context, id string) ([]accounts.Ext
 	if f.identities[id] {
 		return []accounts.ExternalIdentity{{UserID: id, Subject: "sub-" + id}}, f.err
 	}
-	// Not linked, but known from before kipitogether left kipitid.
+	// Not linked, but known from before kipitrip left kipitid.
 	return []accounts.ExternalIdentity{{UserID: id, Issuer: accounts.LeftIssuer("https://id.example.com"), Subject: "sub-" + id}}, f.err
 }
 
@@ -112,7 +112,7 @@ func TestUpdateMeAtKipitid(t *testing.T) {
 	}
 }
 
-// Connected, deleting an account goes through LeaveUser, which leaves kipitogether for one linked to kipitid (the store
+// Connected, deleting an account goes through LeaveUser, which leaves kipitrip for one linked to kipitid (the store
 // tells, in its transaction); else the account is deleted.
 func TestRepoDeleteUser(t *testing.T) {
 	users := newFake()

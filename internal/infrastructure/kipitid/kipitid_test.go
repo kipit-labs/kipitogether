@@ -10,15 +10,15 @@ import (
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/sqlite"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/sqlite"
 )
 
 // kipitid's friendships are kept, through a snapshot too; linking an account pulls kipitid's profile onto it while the
 // link is owed, and gives it the friends of the person the sync made.
 func TestSyncAndLink(t *testing.T) {
 	ctx := t.Context()
-	st, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "kipitogether.db"))
+	st, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "kipitrip.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

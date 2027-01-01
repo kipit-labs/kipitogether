@@ -11,7 +11,7 @@ import (
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/uptrace/bun"
 
-	"github.com/kipit-labs/kipitogether/internal/ids"
+	"github.com/kipit-labs/kipitrip/internal/ids"
 )
 
 // People is the store as kipitid's client.People: the people of its world, by their subject at issuer. Those who
@@ -34,7 +34,7 @@ const cursorSetting = "kipitid_cursor"
 func (p People) UpsertUser(ctx context.Context, u client.User) error {
 	row := userRow{ID: ids.New(), Name: u.Name, Language: u.Language, CreatedAt: now(), KipitidBanned: u.Banned, Picture: u.Picture,
 		AvatarID: u.Subject}
-	// A language kipitogether doesn't know (kipitid's newer ones) follows the browser rather than stall the sync.
+	// A language kipitrip doesn't know (kipitid's newer ones) follows the browser rather than stall the sync.
 	if row.Language != "en" && row.Language != "fr" {
 		row.Language = ""
 	}

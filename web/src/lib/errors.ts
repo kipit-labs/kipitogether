@@ -5,7 +5,7 @@ import i18n from "@/i18n";
 import { ApiError } from "./api";
 
 /**
- * What to tell the user about a failed request: kipitogether's translation of the API's error code, else the accounts
+ * What to tell the user about a failed request: kipitrip's translation of the API's error code, else the accounts
  * package's (the module's codes), else the API's own message.
  */
 export function errorMessage(err: unknown): string {

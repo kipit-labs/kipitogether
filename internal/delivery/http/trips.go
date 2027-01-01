@@ -9,14 +9,14 @@ import (
 
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
-	"github.com/kipit-labs/kipitogether/internal/usecase/hikes"
-	"github.com/kipit-labs/kipitogether/internal/usecase/money"
-	"github.com/kipit-labs/kipitogether/internal/usecase/papers"
-	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
-	"github.com/kipit-labs/kipitogether/internal/usecase/push"
-	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/usecase/calendar"
+	"github.com/kipit-labs/kipitrip/internal/usecase/hikes"
+	"github.com/kipit-labs/kipitrip/internal/usecase/money"
+	"github.com/kipit-labs/kipitrip/internal/usecase/papers"
+	"github.com/kipit-labs/kipitrip/internal/usecase/plan"
+	"github.com/kipit-labs/kipitrip/internal/usecase/push"
+	"github.com/kipit-labs/kipitrip/internal/usecase/trips"
 )
 
 // body is r's, of at most 64 KiB.

@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, home } from "./fixtures";
 
 // Two friends on the real server. The provider here (e2e/oidc.mjs) keeps no friends: the app is told it is connected to a
-// kipitid, whose answers stand in, and the friendship is put in the database as its sync would. cmd/kipitogether's journeys
+// kipitid, whose answers stand in, and the friendship is put in the database as its sync would. cmd/kipitrip's journeys
 // test that side. The tests using it block service workers, which would answer the requests page.route changes.
 
 export const link = (page: Page, name: string | RegExp) => page.getByRole("link", { name }).filter({ visible: true });
@@ -13,7 +13,7 @@ export const idOf = async (page: Page): Promise<string> => (await (await page.re
 
 export function befriend(...ids: [string, string]) {
   const [a, b] = ids.sort();
-  const db = new DatabaseSync("e2e-data/kipitogether.db", { timeout: 5000 });
+  const db = new DatabaseSync("e2e-data/kipitrip.db", { timeout: 5000 });
   const now = new Date().toISOString();
   db.prepare("INSERT INTO friendships (user_a, user_b, requested_by, created_at, accepted_at) VALUES (?, ?, ?, ?, ?)").run(a, b, a, now, now);
   db.close();

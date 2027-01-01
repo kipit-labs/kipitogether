@@ -7,7 +7,7 @@ import (
 	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/uptrace/bun"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // The tables as bun models; each converts to and from its domain entity.

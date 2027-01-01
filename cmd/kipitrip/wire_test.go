@@ -11,14 +11,14 @@ import (
 	"github.com/kipit-labs/kipitid/accounts/passkeys"
 	"github.com/kipit-labs/kipitid/accounts/security"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // Admins need a second factor for the admin pages: a server where none can be set up says so at start, as an error,
 // and what to set. With local login off, the provider's second factor counts.
 func TestNoSecondFactor(t *testing.T) {
-	pk, err := passkeys.New("https://spend.example.com", "kipitogether")
+	pk, err := passkeys.New("https://spend.example.com", "kipitrip")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestNoSecondFactor(t *testing.T) {
 	} {
 		var buf bytes.Buffer
 		noSecondFactor(tt.opts, slog.New(slog.NewTextHandler(&buf, nil)))
-		if logged := strings.Contains(buf.String(), "level=ERROR") && strings.Contains(buf.String(), "KIPITOGETHER_SECRET_KEY"); logged != tt.logs {
+		if logged := strings.Contains(buf.String(), "level=ERROR") && strings.Contains(buf.String(), "KIPITRIP_SECRET_KEY"); logged != tt.logs {
 			t.Errorf("%s: logged %q", name, buf.String())
 		}
 	}

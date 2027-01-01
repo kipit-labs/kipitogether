@@ -43,7 +43,7 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
-// kipitogether's wording over the shared friends strings, which speak of posts.
+// kipitrip's wording over the shared friends strings, which speak of posts.
 i18n.addResourceBundle("en", socialNamespace, en.social, true, true);
 i18n.addResourceBundle("fr", socialNamespace, fr.social, true, true);
 

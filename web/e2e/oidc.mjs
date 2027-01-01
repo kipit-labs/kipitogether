@@ -1,6 +1,6 @@
 // A fake OpenID Connect provider for the UI tests, standing in for kipitid: the code flow with PKCE, RS256 ID tokens,
-// a sign-in form (email, name, admin of kipitogether, signed in an hour ago), a session cookie of its own, prompt=login,
-// and sign-out. kipitid's own suite runs the client module against the real kipitid; this one tests kipitogether's side
+// a sign-in form (email, name, admin of kipitrip, signed in an hour ago), a session cookie of its own, prompt=login,
+// and sign-out. kipitid's own suite runs the client module against the real kipitid; this one tests kipitrip's side
 // in a browser.
 // Usage: node e2e/oidc.mjs <port> <app URL>
 import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
@@ -9,7 +9,7 @@ import { createServer } from "node:http";
 const port = Number(process.argv[2]);
 const app = process.argv[3];
 const issuer = `http://localhost:${port}`;
-const client = { id: "kipitogether", secret: "e2e-oidc-secret-0123456789abcdef" };
+const client = { id: "kipitrip", secret: "e2e-oidc-secret-0123456789abcdef" };
 const callback = `${app}/api/auth/oidc/callback`;
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -81,7 +81,7 @@ async function handle(req, res) {
       const authTime = Math.floor(Date.now() / 1000) - (q.get("earlier") ? 3600 : 0);
       const admin = !!q.get("admin");
       // As kipitid, whose admins sign in with a second factor: the app's admin pages ask for it (amr "mfa").
-      const person = { sub: `sub-${email}`, email, name: q.get("name"), groups: admin ? ["kipitogether:admin"] : [], amr: admin ? ["pwd", "mfa"] : ["pwd"], auth_time: authTime };
+      const person = { sub: `sub-${email}`, email, name: q.get("name"), groups: admin ? ["kipitrip:admin"] : [], amr: admin ? ["pwd", "mfa"] : ["pwd"], auth_time: authTime };
       const sid = random();
       sessions.set(sid, person);
       return grant(res, q, person, { "Set-Cookie": `e2e_idp=${sid}; Path=/; HttpOnly; SameSite=Lax` });
@@ -93,7 +93,7 @@ async function handle(req, res) {
 <h1>Sign in to fake kipitid</h1><form method="post" action="/authorize">${hidden}
 <label>Email <input name="email" type="email" required></label>
 <label>Name <input name="name"></label>
-<label><input name="admin" type="checkbox"> Admin of kipitogether</label>
+<label><input name="admin" type="checkbox"> Admin of kipitrip</label>
 <label><input name="earlier" type="checkbox"> Signed in an hour ago</label>
 <button>Sign in</button></form>`);
   }

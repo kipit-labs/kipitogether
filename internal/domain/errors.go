@@ -31,7 +31,7 @@ var (
 	ErrUnavailable = newKind("unavailable")
 )
 
-// IsKind is errors.Is(err, k) that also takes the accounts module's own errors of kind k, which don't know kipitogether's.
+// IsKind is errors.Is(err, k) that also takes the accounts module's own errors of kind k, which don't know kipitrip's.
 func IsKind(err, k error) bool {
 	if errors.Is(err, k) {
 		return true
@@ -52,7 +52,7 @@ func IsKind(err, k error) bool {
 // Params. The accounts module's errors are of it.
 type Error = accounts.Error
 
-// Codes lists kipitogether's own Error codes, for the test that each has a translation. The accounts module's are
+// Codes lists kipitrip's own Error codes, for the test that each has a translation. The accounts module's are
 // translated by its UI package.
 var Codes []string
 

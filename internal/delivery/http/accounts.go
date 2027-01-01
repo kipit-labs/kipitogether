@@ -10,11 +10,11 @@ import (
 	"github.com/kipit-labs/kipitid/accounts/accountshttp"
 	"github.com/kipit-labs/kipitid/client"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/usecase/users"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/usecase/users"
 )
 
-// publicRoutes are kipitogether's own routes reachable without a session, beside the accounts module's.
+// publicRoutes are kipitrip's own routes reachable without a session, beside the accounts module's.
 var publicRoutes = []string{
 	"GET /api/health",
 	"GET " + client.StartPath,
@@ -40,6 +40,7 @@ var publicRoutes = []string{
 // mountAccounts serves the accounts module's routes (sign-in, sign-up, account, sessions, passkeys, second factors,
 // invites, members, audit) on mux.
 func (a *API) mountAccounts(mux *http.ServeMux, s Services) {
+	// The cookie keeps the app's first name: another would sign everyone out.
 	o := accountshttp.Options[domain.User]{Cookie: "kipitogether", Secure: a.cfg.CookieSecure, Log: a.log,
 		WriteError: func(w http.ResponseWriter, _ *http.Request, err error) { a.fail(w, err) },
 		State:      a.state,
