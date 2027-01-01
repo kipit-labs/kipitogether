@@ -30,25 +30,25 @@ linters:
           files: ["**/internal/usecase/**"]
           allow:
             - $gostd
-            - github.com/kipit-labs/kipitogether/internal/domain
-            - github.com/kipit-labs/kipitogether/internal/usecase
-            - github.com/kipit-labs/kipitogether/internal/ids
+            - github.com/kipit-labs/kipitrip/internal/domain
+            - github.com/kipit-labs/kipitrip/internal/usecase
+            - github.com/kipit-labs/kipitrip/internal/ids
             - github.com/kipit-labs/kipitid/accounts$
             - github.com/kipit-labs/kipitid/social/spaces$
         infrastructure:
           files: ["**/internal/infrastructure/**"]
           deny:
-            - pkg: github.com/kipit-labs/kipitogether/internal/usecase
+            - pkg: github.com/kipit-labs/kipitrip/internal/usecase
               desc: adapters implement domain ports, they never call use cases
-            - pkg: github.com/kipit-labs/kipitogether/internal/delivery
+            - pkg: github.com/kipit-labs/kipitrip/internal/delivery
               desc: adapters know nothing about HTTP
         delivery:
           # Handler tests run on the real SQLite store (wired in the test), so
           # the rule holds the handlers, not their tests.
           files: ["**/internal/delivery/**", "!$test"]
           deny:
-            - pkg: github.com/kipit-labs/kipitogether/internal/infrastructure
-              desc: handlers go through use cases, wiring is in cmd/kipitogether
+            - pkg: github.com/kipit-labs/kipitrip/internal/infrastructure
+              desc: handlers go through use cases, wiring is in cmd/kipitrip
             - pkg: github.com/uptrace/bun
               desc: handlers never touch SQL
             - pkg: modernc.org/sqlite

@@ -6,7 +6,7 @@ import (
 	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/kipit-labs/kipitid/accounts/accountstest"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 func fixture(t *testing.T) accountstest.Fixture[domain.User] {

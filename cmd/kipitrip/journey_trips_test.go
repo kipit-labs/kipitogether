@@ -12,7 +12,7 @@ import (
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // add makes something and returns its id.
@@ -154,7 +154,7 @@ func TestJourneyTripDeleted(t *testing.T) {
 func TestJourneyTripAlone(t *testing.T) {
 	app := newTestApp(t)
 	admin := app.setUp(t)
-	ana := app.join(t, admin, "ana@kipitogether.test", "Ana")
+	ana := app.join(t, admin, "ana@kipitrip.test", "Ana")
 	trip := newTrip(t, ana, map[string]any{"name": "Vercors", "starts": "2027-06-11", "ends": "2027-06-13"})
 	want(t, "someone else's", admin.do("GET", trip, nil, nil), http.StatusNotFound)
 	want(t, "someone else's to delete", admin.do("DELETE", trip, nil, nil), http.StatusNotFound)

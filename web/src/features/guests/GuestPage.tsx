@@ -134,7 +134,7 @@ function Trip({ view, token }: { view: GuestView; token: string }) {
     <>
       <header className="flex items-center gap-2 border-b px-4 py-3">
         <img src="/icon.svg" alt="" className="size-6" />
-        <span className="flex-1 font-heading font-semibold">kipitogether</span>
+        <span className="flex-1 font-heading font-semibold">kipitrip</span>
         <span className="truncate text-sm text-muted-foreground">{t("guests.as", { name: view.name })}</span>
       </header>
       <main className="mx-auto w-full max-w-5xl space-y-4 p-4 md:p-6">

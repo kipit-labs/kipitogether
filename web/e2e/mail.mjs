@@ -1,4 +1,4 @@
-// A mail server just enough for kipitogether on this machine (no TLS, no sign-in): keeps the last email to each address
+// A mail server just enough for kipitrip on this machine (no TLS, no sign-in): keeps the last email to each address
 // as a file of that name (email.e2e.ts reads its link there).
 // Usage: node e2e/mail.mjs <port> <directory>
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";

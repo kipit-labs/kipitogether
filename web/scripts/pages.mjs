@@ -1,4 +1,4 @@
-// Writes the website, web/pages/, published at https://kipit-labs.github.io/kipitogether/ (.github/workflows/pages.yml):
+// Writes the website, web/pages/, published at https://kipit-labs.github.io/kipitrip/ (.github/workflows/pages.yml):
 // English at its root, French in fr/. Run by pnpm pages, after its two Vite builds and before the demo's, which goes in demo/ (src/demo, vite.demo.config.ts).
 import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 

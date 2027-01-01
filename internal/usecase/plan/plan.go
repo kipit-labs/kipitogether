@@ -11,10 +11,10 @@ import (
 
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/ids"
-	"github.com/kipit-labs/kipitogether/internal/usecase/push"
-	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/ids"
+	"github.com/kipit-labs/kipitrip/internal/usecase/push"
+	"github.com/kipit-labs/kipitrip/internal/usecase/trips"
 )
 
 const (

@@ -7,7 +7,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/accounts/smtp/smtptest"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/config"
 )
 
 // Bo moves to another address: the link mailed there makes the change, only signed in to the account that asked; the
@@ -15,19 +15,19 @@ import (
 func TestJourneyChangeEmailByLink(t *testing.T) {
 	srv := smtptest.NewServer(t)
 	app := newTestAppWith(t, func(c *config.Config) {
-		c.SMTPHost, c.SMTPPort, c.SMTPSecurity, c.SMTPFrom = "127.0.0.1", srv.Port, "none", "kipitogether <spend@kipitogether.test>"
+		c.SMTPHost, c.SMTPPort, c.SMTPSecurity, c.SMTPFrom = "127.0.0.1", srv.Port, "none", "kipitrip <spend@kipitrip.test>"
 	})
 	admin := app.setUp(t)
-	bo := app.join(t, admin, "bo@kipitogether.test", "Bo")
-	want(t, "wrong password", changeEmail(bo, "new@kipitogether.test", "a guess"), http.StatusBadRequest, "wrong_password")
-	want(t, "taken", changeEmail(bo, "admin@kipitogether.test", password), http.StatusConflict, "email_taken")
-	want(t, "ask", changeEmail(bo, "New@kipitogether.test", password), http.StatusAccepted)
+	bo := app.join(t, admin, "bo@kipitrip.test", "Bo")
+	want(t, "wrong password", changeEmail(bo, "new@kipitrip.test", "a guess"), http.StatusBadRequest, "wrong_password")
+	want(t, "taken", changeEmail(bo, "admin@kipitrip.test", password), http.StatusConflict, "email_taken")
+	want(t, "ask", changeEmail(bo, "New@kipitrip.test", password), http.StatusAccepted)
 	to, subject, body := text(t, <-srv.Messages)
 	link, token, _ := strings.Cut(linkIn(t, body), "#token=")
-	if to != "<new@kipitogether.test>" || subject != "Confirm your new email for kipitogether" || link != "http://kipitogether.test/confirm-email" {
+	if to != "<new@kipitrip.test>" || subject != "Confirm your new email for kipitrip" || link != "http://kipitrip.test/confirm-email" {
 		t.Fatalf("link emailed to %q: %q %q", to, subject, body)
 	}
-	if got := emailOf(t, bo); got != "bo@kipitogether.test" {
+	if got := emailOf(t, bo); got != "bo@kipitrip.test" {
 		t.Errorf("before the link is opened: %q", got)
 	}
 
@@ -39,22 +39,22 @@ func TestJourneyChangeEmailByLink(t *testing.T) {
 	want(t, "confirm", confirm(bo), http.StatusOK)
 	want(t, "link used", confirm(bo), http.StatusBadRequest, "invalid_email_change")
 	app.wait()
-	if to, subject, _ := text(t, <-srv.Messages); to != "<bo@kipitogether.test>" || subject != "Your kipitogether email was changed" {
+	if to, subject, _ := text(t, <-srv.Messages); to != "<bo@kipitrip.test>" || subject != "Your kipitrip email was changed" {
 		t.Errorf("notice to %q: %q", to, subject)
 	}
-	signsInOnlyWith(t, app, "new@kipitogether.test", "bo@kipitogether.test")
+	signsInOnlyWith(t, app, "new@kipitrip.test", "bo@kipitrip.test")
 }
 
 // Without a mail server the change is made at once.
 func TestJourneyChangeEmailWithoutMail(t *testing.T) {
 	app := newTestApp(t)
-	bo := app.join(t, app.setUp(t), "bo@kipitogether.test", "Bo")
-	want(t, "wrong password", changeEmail(bo, "new@kipitogether.test", "a guess"), http.StatusBadRequest, "wrong_password")
-	want(t, "change", changeEmail(bo, "new@kipitogether.test", password), http.StatusOK)
-	if got := emailOf(t, bo); got != "new@kipitogether.test" {
+	bo := app.join(t, app.setUp(t), "bo@kipitrip.test", "Bo")
+	want(t, "wrong password", changeEmail(bo, "new@kipitrip.test", "a guess"), http.StatusBadRequest, "wrong_password")
+	want(t, "change", changeEmail(bo, "new@kipitrip.test", password), http.StatusOK)
+	if got := emailOf(t, bo); got != "new@kipitrip.test" {
 		t.Errorf("email = %q", got)
 	}
-	signsInOnlyWith(t, app, "new@kipitogether.test", "bo@kipitogether.test")
+	signsInOnlyWith(t, app, "new@kipitrip.test", "bo@kipitrip.test")
 }
 
 func changeEmail(c *client, email, password string) response {

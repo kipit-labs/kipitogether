@@ -9,8 +9,8 @@ import (
 
 	"github.com/kipit-labs/kipitid/accounts"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/ids"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/ids"
 )
 
 // SetTOTP stores the authenticator app's secret, sealed by the use case, and its recovery codes' hashes; "" turns it

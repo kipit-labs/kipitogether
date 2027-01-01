@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 // No service worker: it would answer the request page.route changes.
 test.use({ serviceWorkers: "block" });
 
-// The theme kipitid's admin has kipitogether take reaches every page, in both themes, signed out too; the tests' provider
+// The theme kipitid's admin has kipitrip take reaches every page, in both themes, signed out too; the tests' provider
 // has none to give, so the state says it here.
 test("the app wears kipitid's theme", async ({ page }) => {
   const button = page.getByRole("button", { name: "Sign in", exact: true });

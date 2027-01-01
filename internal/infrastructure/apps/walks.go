@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 func (a *Apps) Walks(ctx context.Context, as domain.Asker, from, to time.Time) ([]domain.Walk, error) {

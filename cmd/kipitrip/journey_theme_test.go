@@ -7,8 +7,8 @@ import (
 	kipitid "github.com/kipit-labs/kipitid/client"
 )
 
-// Connected, kipitogether wears the theme kipitid's admin has it take, sign-in page included, from the next sync on. With
-// none, or alone, the state has no theme: kipitogether's own colours.
+// Connected, kipitrip wears the theme kipitid's admin has it take, sign-in page included, from the next sync on. With
+// none, or alone, the state has no theme: kipitrip's own colours.
 func TestJourneyTheme(t *testing.T) {
 	theme := func(app *testApp) *kipitid.Theme {
 		t.Helper()

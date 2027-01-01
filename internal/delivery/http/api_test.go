@@ -22,16 +22,16 @@ import (
 	"github.com/kipit-labs/kipitid/accounts/security"
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/ids"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/sqlite"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/webpush"
-	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
-	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
-	"github.com/kipit-labs/kipitogether/internal/usecase/push"
-	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
-	"github.com/kipit-labs/kipitogether/internal/usecase/users"
+	"github.com/kipit-labs/kipitrip/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/ids"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/sqlite"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/webpush"
+	"github.com/kipit-labs/kipitrip/internal/usecase/calendar"
+	"github.com/kipit-labs/kipitrip/internal/usecase/plan"
+	"github.com/kipit-labs/kipitrip/internal/usecase/push"
+	"github.com/kipit-labs/kipitrip/internal/usecase/trips"
+	"github.com/kipit-labs/kipitrip/internal/usecase/users"
 )
 
 func newAPI(t *testing.T) *API {
@@ -50,7 +50,7 @@ var apis sync.Map // *API → wired
 // newAPIWith is newAPI with set changing the config.
 func newAPIWith(t *testing.T, set func(*config.Config)) *API {
 	t.Helper()
-	st, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "kipitogether.db"))
+	st, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "kipitrip.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,12 +58,12 @@ func newAPIWith(t *testing.T, set func(*config.Config)) *API {
 	cfg := config.Config{SetupToken: "setup", AppURL: "http://example.com"}
 	set(&cfg)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	pk, err := passkeys.New(cfg.AppURL, "kipitogether")
+	pk, err := passkeys.New(cfg.AppURL, "kipitrip")
 	if err != nil {
 		t.Fatal(err)
 	}
 	opts := accounts.Options[domain.User]{Account: func(u *domain.User) *accounts.Account { return &u.Account },
-		Hasher: security.NewBcryptHasher(4), Log: log, NewID: ids.New, Name: "kipitogether", SetupToken: cfg.SetupToken,
+		Hasher: security.NewBcryptHasher(4), Log: log, NewID: ids.New, Name: "kipitrip", SetupToken: cfg.SetupToken,
 		AppURL: cfg.AppURL, Registration: cfg.RegistrationEnabled, LocalOff: cfg.LocalLoginOff, Passkeys: pk}
 	if cfg.OIDCIssuer != "" {
 		opts.Home = &accounts.Provider{Name: "kipitid", Issuer: cfg.OIDCIssuer}
@@ -197,7 +197,7 @@ func spaceCodes() []string {
 	return out
 }
 
-// TestErrorCodesTranslated checks every error code of kipitogether's own has a message in each web catalog. The accounts module's (accounts.Codes, accountshttp.Codes) and the provider's sign-in's (client.Codes) are
+// TestErrorCodesTranslated checks every error code of kipitrip's own has a message in each web catalog. The accounts module's (accounts.Codes, accountshttp.Codes) and the provider's sign-in's (client.Codes) are
 // the @kipit-labs/accounts package's to translate.
 func TestErrorCodesTranslated(t *testing.T) {
 	for _, lang := range []string{"en", "fr"} {

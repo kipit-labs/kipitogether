@@ -11,7 +11,7 @@ import (
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // linked makes an account linked to subject at idp, with no password.
@@ -47,7 +47,7 @@ func bySubject(s *Store, subject string) (domain.User, error) {
 }
 
 // kipitid's people land as users with no email until they sign in here, keyed by issuer and subject; kipitid's
-// fields of a user who signed in follow kipitid's. A language kipitogether doesn't know follows the browser.
+// fields of a user who signed in follow kipitid's. A language kipitrip doesn't know follows the browser.
 func TestPeopleUpsert(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
@@ -70,7 +70,7 @@ func TestPeopleUpsert(t *testing.T) {
 		t.Errorf("bo = %+v, %v", bo, err)
 	}
 	if n, _ := s.CountUsers(ctx); n != 1 {
-		t.Errorf("CountUsers = %d: only those on kipitogether count", n)
+		t.Errorf("CountUsers = %d: only those on kipitrip count", n)
 	}
 	if us, _ := s.ListUsers(ctx); len(us) != 1 {
 		t.Errorf("ListUsers = %+v", us)
@@ -257,7 +257,7 @@ func TestHandOver(t *testing.T) {
 	}
 }
 
-// Leaving kipitogether takes everything of the user's but what kipitid owns: their row, back to not on kipitogether yet,
+// Leaving kipitrip takes everything of the user's but what kipitid owns: their row, back to not on kipitrip yet,
 // with their identity. An account not linked is deleted.
 func TestLeaveUser(t *testing.T) {
 	ctx := context.Background()

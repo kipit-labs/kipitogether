@@ -15,19 +15,19 @@ import (
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/config"
 )
 
 // oidcServer serves the API signing in at a fake provider; localOff turns passwords off, set changes the config more.
 func oidcServer(t *testing.T, localOff bool, set ...func(*config.Config)) (*httptest.Server, *API, *clienttest.Provider) {
 	t.Helper()
-	idp := clienttest.New(t, "kipitogether", "share-secret")
+	idp := clienttest.New(t, "kipitrip", "share-secret")
 	var a *API
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { a.ServeHTTP(w, r) }))
 	t.Cleanup(srv.Close)
 	srv.URL = strings.Replace(srv.URL, "127.0.0.1", "localhost", 1) // a host name, for passkeys
 	a = newAPIWith(t, func(c *config.Config) {
-		c.AppURL, c.OIDCIssuer, c.OIDCClientID, c.OIDCClientSecret, c.LocalLoginOff = srv.URL, idp.URL, "kipitogether", "share-secret", localOff
+		c.AppURL, c.OIDCIssuer, c.OIDCClientID, c.OIDCClientSecret, c.LocalLoginOff = srv.URL, idp.URL, "kipitrip", "share-secret", localOff
 		for _, f := range set {
 			f(c)
 		}
@@ -70,7 +70,7 @@ func call(t *testing.T, b *http.Client, method, u, body string) (int, string) {
 // The provider's sign-in starts a session, admin by its groups; signing out answers where to sign out there too.
 func TestOIDCSignIn(t *testing.T) {
 	srv, _, idp := oidcServer(t, false)
-	idp.SignIn(&clienttest.User{Subject: "sub-ana", Email: "ana@b.c", Name: "Ana", Groups: []string{"kipitogether:admin"}})
+	idp.SignIn(&clienttest.User{Subject: "sub-ana", Email: "ana@b.c", Name: "Ana", Groups: []string{"kipitrip:admin"}})
 	b := newBrowser()
 	if at := browse(t, b, srv.URL+client.StartPath+"?next=/history"); at.Path != "/history" {
 		t.Fatalf("landed on %s", at)

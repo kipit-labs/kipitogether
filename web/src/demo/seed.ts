@@ -1,5 +1,5 @@
 // The demo's made-up trips, added through the app's own requests. The others in them never sign in: they, and what they
-// say, go straight in the database (cmd/kipitogether/demo_js.go).
+// say, go straight in the database (cmd/kipitrip/demo_js.go).
 import i18n, { isLanguage } from "@/i18n";
 import { type Answer, api, request } from "@/lib/api";
 import { addDays, whereItIs } from "@/lib/dates";

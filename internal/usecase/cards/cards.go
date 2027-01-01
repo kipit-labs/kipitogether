@@ -9,7 +9,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/social/spaces"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // outlinePoints is how many points a hike's outline has at most, or about: a small picture shows no more.

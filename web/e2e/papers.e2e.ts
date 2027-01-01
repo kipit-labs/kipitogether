@@ -4,7 +4,7 @@ import { dayName } from "../src/lib/dates";
 import { expect, inDays, newTrip, test } from "./fixtures";
 import { pick } from "./friends";
 
-// kipitdocs's and kipitspend's answers stand in: cmd/kipitogether's journeys test the server asking them. No service
+// kipitdocs's and kipitspend's answers stand in: cmd/kipitrip's journeys test the server asking them. No service
 // worker: it would answer the requests page.route changes.
 test.use({ serviceWorkers: "block" });
 test.afterEach(async ({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));

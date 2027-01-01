@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // What each notification says, in English or French: the recipient's language, not the sender's.

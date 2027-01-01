@@ -25,7 +25,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // Sender sends pushes through Client (http.DefaultClient when nil).

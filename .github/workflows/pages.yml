@@ -1,4 +1,4 @@
-# Publishes the public page, https://kipit-labs.github.io/kipitogether/, when the web app changes on main
+# Publishes the public page, https://kipit-labs.github.io/kipitrip/, when the web app changes on main
 # (web/src/home, web/scripts/pages.mjs), its demo with it (make demo).
 name: pages
 

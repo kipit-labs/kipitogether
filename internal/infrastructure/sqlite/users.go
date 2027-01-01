@@ -10,13 +10,13 @@ import (
 	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/uptrace/bun"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/ids"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/ids"
 )
 
-// The accounts module's storage of accounts, and kipitogether's own profile on them.
+// The accounts module's storage of accounts, and kipitrip's own profile on them.
 
-// CountUsers counts the accounts on kipitogether: not the people a provider's sync made who never signed in here.
+// CountUsers counts the accounts on kipitrip: not the people a provider's sync made who never signed in here.
 func (s *Store) CountUsers(ctx context.Context) (int, error) {
 	n, err := s.db.NewSelect().Model((*userRow)(nil)).Where("email IS NOT NULL").Count(ctx)
 	return n, mapErr(err)
@@ -139,14 +139,14 @@ func (s *Store) SetEmail(ctx context.Context, id, email string, verifiedAt *time
 	})
 }
 
-// keepsAdmin holds when taking user ? out of the admins leaves one: one of kipitogether's own admins needs another own
+// keepsAdmin holds when taking user ? out of the admins leaves one: one of kipitrip's own admins needs another own
 // one left (kipitid can take its admins away at any time), one kipitid made (by_provider) any other admin. It is the
 // condition inside the statement that takes them out, so it holds whatever runs at the same time.
 const keepsAdmin = `NOT EXISTS (SELECT 1 FROM user_groups AS g WHERE g.user_id = ? AND g.name = 'admin'
 	AND NOT EXISTS (SELECT 1 FROM user_groups AS o WHERE o.name = 'admin' AND o.user_id != g.user_id
 		AND (g.by_provider = 1 OR o.by_provider = 0)))`
 
-// SetGroup adds user id to group or takes them out; added, an admin kipitid made becomes one of kipitogether's own.
+// SetGroup adds user id to group or takes them out; added, an admin kipitid made becomes one of kipitrip's own.
 // ErrConflict when that would make a banned account a member, or leave no admin (keepsAdmin).
 func (s *Store) SetGroup(ctx context.Context, id, group string, member bool) error {
 	if member {

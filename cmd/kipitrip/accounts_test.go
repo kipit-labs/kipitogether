@@ -9,18 +9,18 @@ import (
 	"github.com/kipit-labs/kipitid/accounts/accountstest"
 	kipitidclient "github.com/kipit-labs/kipitid/client"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/kipitid"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/sqlite"
-	"github.com/kipit-labs/kipitogether/internal/usecase/users"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/kipitid"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/sqlite"
+	"github.com/kipit-labs/kipitrip/internal/usecase/users"
 )
 
 // The Repo wire hands the accounts module connected to kipitid passes the module's contract for an app whose home
-// provider is kipitid: deleting a linked account leaves kipitogether, and the last admin stays, linked or not.
+// provider is kipitid: deleting a linked account leaves kipitrip, and the last admin stays, linked or not.
 func TestAccountsKipitidContract(t *testing.T) {
 	const issuer = "https://id.example.com"
 	accountstest.RunKipitid(t, func(t *testing.T) accountstest.KipitidFixture[domain.User] {
-		st, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "kipitogether.db"))
+		st, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "kipitrip.db"))
 		if err != nil {
 			t.Fatal(err)
 		}

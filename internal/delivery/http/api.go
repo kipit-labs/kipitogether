@@ -16,19 +16,19 @@ import (
 	"github.com/kipit-labs/kipitid/social"
 	"github.com/kipit-labs/kipitid/social/socialhttp"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
-	"github.com/kipit-labs/kipitogether/internal/usecase/cards"
-	"github.com/kipit-labs/kipitogether/internal/usecase/guests"
-	"github.com/kipit-labs/kipitogether/internal/usecase/hikes"
-	"github.com/kipit-labs/kipitogether/internal/usecase/money"
-	"github.com/kipit-labs/kipitogether/internal/usecase/papers"
-	"github.com/kipit-labs/kipitogether/internal/usecase/photos"
-	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
-	"github.com/kipit-labs/kipitogether/internal/usecase/push"
-	"github.com/kipit-labs/kipitogether/internal/usecase/trips"
-	"github.com/kipit-labs/kipitogether/internal/usecase/users"
+	"github.com/kipit-labs/kipitrip/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/usecase/calendar"
+	"github.com/kipit-labs/kipitrip/internal/usecase/cards"
+	"github.com/kipit-labs/kipitrip/internal/usecase/guests"
+	"github.com/kipit-labs/kipitrip/internal/usecase/hikes"
+	"github.com/kipit-labs/kipitrip/internal/usecase/money"
+	"github.com/kipit-labs/kipitrip/internal/usecase/papers"
+	"github.com/kipit-labs/kipitrip/internal/usecase/photos"
+	"github.com/kipit-labs/kipitrip/internal/usecase/plan"
+	"github.com/kipit-labs/kipitrip/internal/usecase/push"
+	"github.com/kipit-labs/kipitrip/internal/usecase/trips"
+	"github.com/kipit-labs/kipitrip/internal/usecase/users"
 )
 
 // Codes the API itself answers with, next to domain.Codes, accounts.Codes and accountshttp.Codes; each needs a
@@ -39,7 +39,7 @@ const codeKipitidAway = "kipitid_unavailable"
 
 // Services are the use cases the API serves.
 type Services struct {
-	// Accounts is the accounts module's service; Users kipitogether's own of the accounts.
+	// Accounts is the accounts module's service; Users kipitrip's own of the accounts.
 	Accounts *accounts.Service[domain.User]
 	Users    *users.Service
 	Trips    *trips.Service
@@ -158,7 +158,7 @@ func fail(log *slog.Logger, w http.ResponseWriter, err error) {
 	}
 }
 
-// status is the HTTP status of a coded error's kind, kipitogether's or the accounts module's.
+// status is the HTTP status of a coded error's kind, kipitrip's or the accounts module's.
 func status(kind error) int {
 	switch {
 	case domain.IsKind(kind, domain.ErrUnauthorized):

@@ -22,7 +22,7 @@ type User struct {
 	AvatarID string `json:"avatarId,omitempty"`
 }
 
-// UserRepository keeps what is kipitogether's own of the accounts; the rest is the accounts module's Repo.
+// UserRepository keeps what is kipitrip's own of the accounts; the rest is the accounts module's Repo.
 type UserRepository interface {
 	// GetUser is account id; the accounts module's Repo has it too.
 	GetUser(ctx context.Context, id string) (User, error)
@@ -31,12 +31,12 @@ type UserRepository interface {
 	// ListIdentities are the user's identities at the sign-in provider.
 	ListIdentities(ctx context.Context, userID string) ([]accounts.ExternalIdentity, error)
 	// LeaveUser deletes everything of the user's as deleting the account does, but what kipitid owns: their user
-	// stays, not on kipitogether anymore, with their name and identity. An account with no identity is deleted.
+	// stays, not on kipitrip anymore, with their name and identity. An account with no identity is deleted.
 	// ErrConflict for the last admin, as DeleteUser.
 	LeaveUser(ctx context.Context, id string) error
 }
 
-// AccountRepository is the store whole: the accounts module's Repo and kipitogether's own of the accounts.
+// AccountRepository is the store whole: the accounts module's Repo and kipitrip's own of the accounts.
 type AccountRepository interface {
 	accounts.Repo[User]
 	UserRepository

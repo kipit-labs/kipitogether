@@ -9,7 +9,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/accounts"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 type fakeSubs struct{ list []domain.PushSubscription }

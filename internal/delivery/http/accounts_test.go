@@ -12,8 +12,8 @@ import (
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // A provider's sign-in with the email of an account made here waits on the link page; the account's password hands
@@ -50,7 +50,7 @@ func TestOIDCLink(t *testing.T) {
 	}
 }
 
-// Errors answer with their kind's status, the accounts module's kinds as kipitogether's own.
+// Errors answer with their kind's status, the accounts module's kinds as kipitrip's own.
 func TestFailStatus(t *testing.T) {
 	a := newAPI(t)
 	for err, want := range map[error]int{

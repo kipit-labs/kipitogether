@@ -10,7 +10,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/accounts/smtp/smtptest"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/config"
 )
 
 // text is the decoded body of a message the SMTP server received.
@@ -27,7 +27,7 @@ func text(t *testing.T, m smtptest.Received) (to, subject, body string) {
 // linkIn is the first URL in an email's text.
 func linkIn(t *testing.T, body string) string {
 	t.Helper()
-	i := strings.Index(body, "http://kipitogether.test/")
+	i := strings.Index(body, "http://kipitrip.test/")
 	if i < 0 {
 		t.Fatalf("no link in %q", body)
 	}
@@ -39,7 +39,7 @@ func linkIn(t *testing.T, body string) string {
 func TestJourneyMail(t *testing.T) {
 	srv := smtptest.NewServer(t)
 	app := newTestAppWith(t, func(c *config.Config) {
-		c.SMTPHost, c.SMTPPort, c.SMTPSecurity, c.SMTPFrom = "127.0.0.1", srv.Port, "none", "kipitogether <spend@kipitogether.test>"
+		c.SMTPHost, c.SMTPPort, c.SMTPSecurity, c.SMTPFrom = "127.0.0.1", srv.Port, "none", "kipitrip <spend@kipitrip.test>"
 		c.RegistrationEnabled = true
 	})
 	admin := app.setUp(t)
@@ -53,9 +53,9 @@ func TestJourneyMail(t *testing.T) {
 		Link      string
 		EmailSent bool
 	}
-	want(t, "invite", admin.do("POST", "/api/admin/invites", map[string]any{"email": "bo@kipitogether.test", "send": true}, &inv), http.StatusCreated)
+	want(t, "invite", admin.do("POST", "/api/admin/invites", map[string]any{"email": "bo@kipitrip.test", "send": true}, &inv), http.StatusCreated)
 	to, subject, body := text(t, <-srv.Messages)
-	if !inv.EmailSent || to != "<bo@kipitogether.test>" || subject != "You're invited to kipitogether" || linkIn(t, body) != inv.Link {
+	if !inv.EmailSent || to != "<bo@kipitrip.test>" || subject != "You're invited to kipitrip" || linkIn(t, body) != inv.Link {
 		t.Fatalf("invite %+v emailed to %q: %q %q", inv, to, subject, body)
 	}
 	_, token, _ := strings.Cut(inv.Link, "token=")
@@ -64,25 +64,25 @@ func TestJourneyMail(t *testing.T) {
 
 	// A sign-up waits for its email to be verified.
 	zoe := app.client(t)
-	want(t, "sign up", zoe.do("POST", "/api/auth/register", map[string]string{"email": "zoe@kipitogether.test", "name": "Zoé", "password": password}, nil),
+	want(t, "sign up", zoe.do("POST", "/api/auth/register", map[string]string{"email": "zoe@kipitrip.test", "name": "Zoé", "password": password}, nil),
 		http.StatusAccepted)
 	app.wait()
 	_, _, body = text(t, <-srv.Messages)
 	verify := linkIn(t, body)
-	if !strings.HasPrefix(verify, "http://kipitogether.test/verify-email#token=") {
+	if !strings.HasPrefix(verify, "http://kipitrip.test/verify-email#token=") {
 		t.Fatalf("sign-up email: %q", body)
 	}
 	_, token, _ = strings.Cut(verify, "token=")
-	want(t, "not yet", zoe.do("POST", "/api/auth/login", map[string]string{"email": "zoe@kipitogether.test", "password": password}, nil), http.StatusUnauthorized)
+	want(t, "not yet", zoe.do("POST", "/api/auth/login", map[string]string{"email": "zoe@kipitrip.test", "password": password}, nil), http.StatusUnauthorized)
 	want(t, "verify", zoe.do("POST", "/api/auth/register/verify", map[string]string{"token": token}, nil), http.StatusCreated)
 	want(t, "zoé signed in", zoe.do("GET", "/api/me", nil, nil), http.StatusOK)
 
 	phone := app.client(t)
-	want(t, "forgot", phone.do("POST", "/api/auth/password/forgot", map[string]string{"email": "bo@kipitogether.test"}, nil), http.StatusNoContent)
+	want(t, "forgot", phone.do("POST", "/api/auth/password/forgot", map[string]string{"email": "bo@kipitrip.test"}, nil), http.StatusNoContent)
 	app.wait()
 	_, subject, body = text(t, <-srv.Messages)
 	reset := linkIn(t, body)
-	if subject != "Reset your password" || !strings.HasPrefix(reset, "http://kipitogether.test/reset-password#token=") {
+	if subject != "Reset your password" || !strings.HasPrefix(reset, "http://kipitrip.test/reset-password#token=") {
 		t.Fatalf("reset email: %q %q", subject, body)
 	}
 	_, token, _ = strings.Cut(reset, "token=")

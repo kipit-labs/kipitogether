@@ -1,4 +1,4 @@
-// Package users holds what kipitogether adds to the accounts module's accounts: the profile a person edits, and what an
+// Package users holds what kipitrip adds to the accounts module's accounts: the profile a person edits, and what an
 // account of kipitid's world does on leaving.
 package users
 
@@ -10,7 +10,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/accounts"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 var (
@@ -62,8 +62,8 @@ func (s *Service) UpdateMe(ctx context.Context, me domain.User, p Profile) (doma
 }
 
 // Repo is the store as the accounts module's repository. Connected to kipitid, deleting an account linked to it
-// leaves kipitogether instead (LeaveUser, which tells in its transaction): the person stays, as kipitid's, not on
-// kipitogether anymore.
+// leaves kipitrip instead (LeaveUser, which tells in its transaction): the person stays, as kipitid's, not on
+// kipitrip anymore.
 type Repo struct {
 	domain.AccountRepository
 	Connected bool

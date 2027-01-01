@@ -22,9 +22,9 @@ import (
 
 	"github.com/kipit-labs/kipitid/accounts"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
-	"github.com/kipit-labs/kipitogether/internal/domain"
-	"github.com/kipit-labs/kipitogether/internal/infrastructure/sqlite"
+	"github.com/kipit-labs/kipitrip/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/infrastructure/sqlite"
 )
 
 const setupToken = "setup-token"
@@ -110,7 +110,7 @@ func newTestApp(t *testing.T) *testApp {
 // newTestAppWith is newTestApp with set changing the config.
 func newTestAppWith(t *testing.T, set func(*config.Config)) *testApp {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "kipitogether.db")
+	path := filepath.Join(t.TempDir(), "kipitrip.db")
 	st, err := sqlite.Open(context.Background(), path)
 	if err != nil {
 		t.Fatal(err)
@@ -129,7 +129,7 @@ func (a *testApp) restarted(t *testing.T, set func(*config.Config)) *testApp {
 
 func serveStore(t *testing.T, st *sqlite.Store, set func(*config.Config)) *testApp {
 	t.Helper()
-	cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitogether.test", SecretKey: "journey secret key", DataDir: t.TempDir()}
+	cfg := config.Config{SetupToken: setupToken, AppURL: "http://kipitrip.test", SecretKey: "journey secret key", DataDir: t.TempDir()}
 	set(&cfg)
 	clock, pushes := &fakeClock{}, &fakePush{}
 	w, err := wire(t.Context(), cfg, st, pushes, clock, slog.New(slog.NewTextHandler(io.Discard, nil)))
@@ -152,12 +152,12 @@ type client struct {
 
 func (a *testApp) client(t *testing.T) *client {
 	jar, _ := cookiejar.New(nil)
-	// Links to the app's own URL (http://kipitogether.test), where a sign-in provider sends the browser back, reach the
+	// Links to the app's own URL (http://kipitrip.test), where a sign-in provider sends the browser back, reach the
 	// test server too.
 	addr := strings.TrimPrefix(a.url, "http://")
 	return &client{t: t, base: a.url, http: &http.Client{Jar: jar, Transport: &http.Transport{
 		DialContext: func(ctx context.Context, network, to string) (net.Conn, error) {
-			if to == "kipitogether.test:80" {
+			if to == "kipitrip.test:80" {
 				to = addr
 			}
 			return (&net.Dialer{}).DialContext(ctx, network, to)
@@ -236,7 +236,7 @@ func (a *testApp) setUp(t *testing.T) *client {
 	t.Helper()
 	admin := a.client(t)
 	want(t, "setup", admin.do("POST", "/api/auth/setup",
-		map[string]string{"setupToken": setupToken, "email": "admin@kipitogether.test", "name": "Admin", "password": password}, nil), http.StatusCreated)
+		map[string]string{"setupToken": setupToken, "email": "admin@kipitrip.test", "name": "Admin", "password": password}, nil), http.StatusCreated)
 	secondFactor(t, admin)
 	return admin
 }
@@ -259,7 +259,7 @@ func invite(t *testing.T, admin *client, email string) (id, token string) {
 	var inv struct{ ID, Link string }
 	want(t, "invite", admin.do("POST", "/api/admin/invites", map[string]string{"email": email}, &inv), http.StatusCreated)
 	_, token, ok := strings.Cut(inv.Link, "token=")
-	if !ok || !strings.HasPrefix(inv.Link, "http://kipitogether.test/") {
+	if !ok || !strings.HasPrefix(inv.Link, "http://kipitrip.test/") {
 		t.Fatalf("invite link %q", inv.Link)
 	}
 	return inv.ID, token
@@ -297,18 +297,18 @@ func TestJourneyAccounts(t *testing.T) {
 		t.Fatalf("fresh state = %+v", state)
 	}
 	want(t, "setup with a wrong token", anon.do("POST", "/api/auth/setup",
-		map[string]string{"setupToken": "guess", "email": "x@kipitogether.test", "name": "X", "password": password}, nil), http.StatusUnauthorized, "wrong_setup_token")
+		map[string]string{"setupToken": "guess", "email": "x@kipitrip.test", "name": "X", "password": password}, nil), http.StatusUnauthorized, "wrong_setup_token")
 
 	admin := app.setUp(t)
 	want(t, "second setup", anon.do("POST", "/api/auth/setup",
-		map[string]string{"setupToken": setupToken, "email": "x@kipitogether.test", "name": "X", "password": password}, nil), http.StatusBadRequest, "setup_done")
+		map[string]string{"setupToken": setupToken, "email": "x@kipitrip.test", "name": "X", "password": password}, nil), http.StatusBadRequest, "setup_done")
 	admin.do("GET", "/api/auth/state", nil, &state)
 	if state.SetupRequired || state.User == nil || !state.User.admin() {
 		t.Fatalf("admin state = %+v", state)
 	}
 
 	// An invite works once.
-	_, token := invite(t, admin, "ana@kipitogether.test")
+	_, token := invite(t, admin, "ana@kipitrip.test")
 	ana := app.client(t)
 	want(t, "short password", ana.do("POST", "/api/invites/accept", map[string]string{"token": token, "name": "Ana", "password": "short"}, nil),
 		http.StatusBadRequest, "password_too_short")
@@ -318,19 +318,19 @@ func TestJourneyAccounts(t *testing.T) {
 
 	var me user
 	ana.do("GET", "/api/me", nil, &me)
-	if me.Email != "ana@kipitogether.test" || me.Name != "Ana" || me.admin() {
+	if me.Email != "ana@kipitrip.test" || me.Name != "Ana" || me.admin() {
 		t.Fatalf("me = %+v", me)
 	}
 	want(t, "profile", ana.do("PATCH", "/api/me", map[string]string{"name": "Ana B", "language": "fr"}, &me), http.StatusOK)
 	if me.Name != "Ana B" || me.Language != "fr" {
 		t.Errorf("profile = %+v", me)
 	}
-	want(t, "a language kipitogether doesn't speak", ana.do("PATCH", "/api/me", map[string]string{"language": "de"}, nil),
+	want(t, "a language kipitrip doesn't speak", ana.do("PATCH", "/api/me", map[string]string{"language": "de"}, nil),
 		http.StatusBadRequest, "invalid_language")
-	want(t, "invite as a member", ana.do("POST", "/api/admin/invites", map[string]string{"email": "bo@kipitogether.test"}, nil), http.StatusForbidden, "admin_only")
+	want(t, "invite as a member", ana.do("POST", "/api/admin/invites", map[string]string{"email": "bo@kipitrip.test"}, nil), http.StatusForbidden, "admin_only")
 
 	// A revoked invite no longer lets anyone in.
-	id, token := invite(t, admin, "bo@kipitogether.test")
+	id, token := invite(t, admin, "bo@kipitrip.test")
 	var pending []struct{ ID, Email string }
 	admin.do("GET", "/api/admin/invites", nil, &pending)
 	if len(pending) != 1 || pending[0].ID != id {
@@ -343,9 +343,9 @@ func TestJourneyAccounts(t *testing.T) {
 	// Sign out, then back in.
 	want(t, "logout", ana.do("POST", "/api/auth/logout", nil, nil), http.StatusNoContent)
 	want(t, "me signed out", ana.do("GET", "/api/me", nil, nil), http.StatusUnauthorized, "signed_out")
-	want(t, "wrong password", ana.do("POST", "/api/auth/login", map[string]string{"email": "ana@kipitogether.test", "password": "not the password"}, nil),
+	want(t, "wrong password", ana.do("POST", "/api/auth/login", map[string]string{"email": "ana@kipitrip.test", "password": "not the password"}, nil),
 		http.StatusUnauthorized, "invalid_credentials")
-	want(t, "login", ana.do("POST", "/api/auth/login", map[string]string{"email": "ANA@kipitogether.test", "password": password}, nil), http.StatusOK)
+	want(t, "login", ana.do("POST", "/api/auth/login", map[string]string{"email": "ANA@kipitrip.test", "password": password}, nil), http.StatusOK)
 	want(t, "me", ana.do("GET", "/api/me", nil, &me), http.StatusOK)
 	if me.Language != "fr" {
 		t.Errorf("profile lost across sessions: %+v", me)
@@ -355,7 +355,7 @@ func TestJourneyAccounts(t *testing.T) {
 // Sign-up is by invite only unless the hoster turns registration on; then
 // anyone signs up once the admin exists, and invites still work.
 func TestJourneyRegistration(t *testing.T) {
-	body := map[string]string{"email": "zoe@kipitogether.test", "name": "Zoé", "password": password}
+	body := map[string]string{"email": "zoe@kipitrip.test", "name": "Zoé", "password": password}
 	var state struct{ RegistrationOpen bool }
 
 	closed := newTestApp(t)
@@ -378,9 +378,9 @@ func TestJourneyRegistration(t *testing.T) {
 	want(t, "register", zoe.do("POST", "/api/auth/register", body, nil), http.StatusCreated)
 	var me user
 	want(t, "me", zoe.do("GET", "/api/me", nil, &me), http.StatusOK)
-	if me.Email != "zoe@kipitogether.test" || me.Name != "Zoé" || me.admin() {
+	if me.Email != "zoe@kipitrip.test" || me.Name != "Zoé" || me.admin() {
 		t.Errorf("me = %+v", me)
 	}
 	want(t, "register twice", open.client(t).do("POST", "/api/auth/register", body, nil), http.StatusConflict, "email_taken")
-	open.join(t, admin, "ana@kipitogether.test", "Ana")
+	open.join(t, admin, "ana@kipitrip.test", "Ana")
 }

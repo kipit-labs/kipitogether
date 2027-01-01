@@ -33,7 +33,7 @@
     "photos": "Photos"
   },
   "install": {
-    "title": "Installer kipitogether",
+    "title": "Installer kipitrip",
     "description": "Ouvrez-le depuis votre écran d'accueil ou votre dock, comme une app.",
     "ios": "Dans Safari, touchez Partager, puis Sur l'écran d'accueil.",
     "install": "Installer",
@@ -306,7 +306,7 @@
     "noFriends": "Vous n'avez pas encore d'amis ici : envoyez-leur d'abord votre lien.",
     "allIn": "Tous vos amis sont du voyage.",
     "makeFriends": "Trouver des amis",
-    "needKipitid": "Pour ajouter des amis, ce kipitogether doit être relié à kipitid. Demandez à son administrateur."
+    "needKipitid": "Pour ajouter des amis, ce kipitrip doit être relié à kipitid. Demandez à son administrateur."
   },
   "guests": {
     "title": "Invités",
@@ -380,7 +380,7 @@
     "description": "Quand quelqu'un change une heure et le signale, pose une question ou vous relance, et la veille d'un voyage ou d'une tâche.",
     "thisDevice": "Sur cet appareil",
     "failed": "Les notifications n'ont pas pu être modifiées",
-    "needsInstall": "Sur iPhone et iPad, ajoutez d'abord kipitogether à l'écran d'accueil, puis activez-les depuis là.",
+    "needsInstall": "Sur iPhone et iPad, ajoutez d'abord kipitrip à l'écran d'accueil, puis activez-les depuis là.",
     "unsupported": "Ce navigateur ne propose pas de notifications ici.",
     "blocked": "Les notifications sont bloquées pour ce site : autorisez-les dans les réglages du navigateur."
   },
@@ -418,7 +418,7 @@
   },
   "demo": {
     "banner": "Démo avec un voyage inventé. Tout tourne dans cet onglet, et recharger la page repart de zéro.",
-    "install": "Installer kipitogether",
+    "install": "Installer kipitrip",
     "starting": "La démo se prépare…",
     "failed": "La démo n'a pas pu démarrer : {{error}}",
     "unsupported": "cette fenêtre n'autorise pas les service workers. Essayez hors navigation privée.",
@@ -429,7 +429,7 @@
   "errors": {
     "generic": "Une erreur est survenue",
     "network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
-    "offline": "Vous êtes hors ligne. kipitogether s'ouvre dès que la connexion revient.",
+    "offline": "Vous êtes hors ligne. kipitrip s'ouvre dès que la connexion revient.",
     "offlineStale": "Pas de réseau : ce que vous voyez n'est peut-être plus à jour.",
     "offlineSince": "Pas de réseau. Voici ce qui a été enregistré le {{time}}.",
     "invalid_language": "Choisissez l'anglais ou le français.",

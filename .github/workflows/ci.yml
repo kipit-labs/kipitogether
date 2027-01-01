@@ -31,7 +31,7 @@ jobs:
         with:
           version: v2.15.0
 
-      # Unit tests and the end-to-end journeys (cmd/kipitogether), under the coverage floor.
+      # Unit tests and the end-to-end journeys (cmd/kipitrip), under the coverage floor.
       - run: make cover
 
   web:

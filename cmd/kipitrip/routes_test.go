@@ -12,8 +12,8 @@ import (
 	"github.com/kipit-labs/kipitid/client/clienttest"
 	"github.com/kipit-labs/kipitid/social/socialhttp"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 type access int
@@ -26,7 +26,7 @@ const (
 	agent
 )
 
-// routeAccess is every API route and who may call it: kipitogether's own, and the accounts module's as accountshttp
+// routeAccess is every API route and who may call it: kipitrip's own, and the accounts module's as accountshttp
 // declares them (public, or under /api/admin for admins, else members).
 var routeAccess = func() map[string]access {
 	m := map[string]access{}
@@ -47,7 +47,7 @@ var routeAccess = func() map[string]access {
 	return m
 }()
 
-// accountsRoutes are the accounts module's routes as kipitogether mounts them connected to a provider: no outside
+// accountsRoutes are the accounts module's routes as kipitrip mounts them connected to a provider: no outside
 // providers, its home provider's link step.
 func accountsRoutes() []string {
 	return accountshttp.Options[domain.User]{ProvidersOff: true, Home: noHome{},
@@ -64,7 +64,7 @@ func (noHome) Drop(http.ResponseWriter, *http.Request) {}
 
 func (noHome) SignOutURL(context.Context, string) (string, error) { return "", nil }
 
-// ownRoutes are kipitogether's own API routes and who may call them.
+// ownRoutes are kipitrip's own API routes and who may call them.
 var ownRoutes = map[string]access{
 	"GET /api/health":                                   public,
 	"GET /api/auth/oidc/start":                          public,
@@ -175,11 +175,11 @@ func path(pattern string) string {
 func TestRoutesRefuseWhoMayNotCallThem(t *testing.T) {
 	srv := smtptest.NewServer(t)
 	app := newTestAppWith(t, func(c *config.Config) {
-		withOIDC(clienttest.NewKipitid(t, "kipitogether", oidcSecret).Provider, false)(c)
-		c.SMTPHost, c.SMTPPort, c.SMTPSecurity, c.SMTPFrom = "127.0.0.1", srv.Port, "none", "spend@kipitogether.test"
+		withOIDC(clienttest.NewKipitid(t, "kipitrip", oidcSecret).Provider, false)(c)
+		c.SMTPHost, c.SMTPPort, c.SMTPSecurity, c.SMTPFrom = "127.0.0.1", srv.Port, "none", "spend@kipitrip.test"
 	})
 	adm := app.setUp(t)
-	mem := app.join(t, adm, "member@kipitogether.test", "Member")
+	mem := app.join(t, adm, "member@kipitrip.test", "Member")
 	anon := app.client(t)
 	for route, who := range routeAccess {
 		method, pattern := split(route)
@@ -209,7 +209,7 @@ func TestRoutesRefuseWhoMayNotCallThem(t *testing.T) {
 func TestCrossSiteAndHeaders(t *testing.T) {
 	app := newTestApp(t)
 	adm := app.setUp(t)
-	req, _ := http.NewRequest("POST", app.url+"/api/admin/invites", strings.NewReader(`{"email":"x@kipitogether.test"}`))
+	req, _ := http.NewRequest("POST", app.url+"/api/admin/invites", strings.NewReader(`{"email":"x@kipitrip.test"}`))
 	req.Header.Set("Origin", "https://evil.example")
 	res, err := adm.http.Do(req)
 	if err != nil {

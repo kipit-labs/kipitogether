@@ -16,10 +16,10 @@ type signedIn struct {
 func TestJourneySessions(t *testing.T) {
 	app := newTestApp(t)
 	admin := app.setUp(t)
-	laptop := app.join(t, admin, "ana@kipitogether.test", "Ana")
+	laptop := app.join(t, admin, "ana@kipitrip.test", "Ana")
 	want(t, "laptop in use", laptop.do("GET", "/api/me", nil, nil), http.StatusOK)
 	phone := app.client(t)
-	want(t, "sign in", phone.do("POST", "/api/auth/login", map[string]string{"email": "ana@kipitogether.test", "password": password}, nil), http.StatusOK)
+	want(t, "sign in", phone.do("POST", "/api/auth/login", map[string]string{"email": "ana@kipitrip.test", "password": password}, nil), http.StatusOK)
 
 	var list []signedIn
 	want(t, "sessions", phone.do("GET", "/api/me/sessions", nil, &list), http.StatusOK)
@@ -30,7 +30,7 @@ func TestJourneySessions(t *testing.T) {
 	want(t, "laptop signed out", laptop.do("GET", "/api/me", nil, nil), http.StatusUnauthorized)
 	want(t, "phone still in", phone.do("GET", "/api/me", nil, nil), http.StatusOK)
 
-	want(t, "laptop back", laptop.do("POST", "/api/auth/login", map[string]string{"email": "ana@kipitogether.test", "password": password}, nil), http.StatusOK)
+	want(t, "laptop back", laptop.do("POST", "/api/auth/login", map[string]string{"email": "ana@kipitrip.test", "password": password}, nil), http.StatusOK)
 	want(t, "everywhere else", phone.do("DELETE", "/api/me/sessions", nil, nil), http.StatusNoContent)
 	want(t, "laptop out again", laptop.do("GET", "/api/me", nil, nil), http.StatusUnauthorized)
 	want(t, "admin untouched", admin.do("GET", "/api/me", nil, nil), http.StatusOK)

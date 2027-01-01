@@ -1,4 +1,4 @@
-// kipitogether's service worker, as kipitfit's: the app opens with no signal, and says so.
+// kipitrip's service worker, as kipitfit's: the app opens with no signal, and says so.
 // - Pages: the network first, else the last index.html (the app shell, nothing of an account in it), also when the
 //   network answers a server error or takes over WAIT_MS.
 // - /assets (hashed names): from the cache, else the network, kept; a new release's index.html drops what it doesn't name.
@@ -81,7 +81,7 @@ self.addEventListener("push", (e) => {
     m = e.data?.json() ?? {};
   } catch {}
   e.waitUntil(
-    self.registration.showNotification(m.title || "kipitogether", {
+    self.registration.showNotification(m.title || "kipitrip", {
       body: m.body,
       icon: "/icon-192.png",
       badge: "/icon-192.png",

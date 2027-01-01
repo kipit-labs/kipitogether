@@ -2,7 +2,7 @@ import type { Page, Route } from "@playwright/test";
 
 import { add, expect, home, inDays, navTo, newTrip, openSettings, test } from "./fixtures";
 
-const card = (page: Page) => page.getByRole("region", { name: "Install kipitogether" });
+const card = (page: Page) => page.getByRole("region", { name: "Install kipitrip" });
 
 /** What Chrome fires when the app can be installed, faked: it records the prompt, and the user accepts. */
 async function offerInstall(page: Page) {
@@ -104,7 +104,7 @@ test("with nothing saved, the app says it is offline", async ({ page, context, a
   await page.evaluate(() => localStorage.clear());
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole("status").getByText("You're offline. kipitogether opens when the connection is back.")).toBeVisible();
+  await expect(page.getByRole("status").getByText("You're offline. kipitrip opens when the connection is back.")).toBeVisible();
   await context.setOffline(false);
   await expect(home(page)).toBeVisible();
 });

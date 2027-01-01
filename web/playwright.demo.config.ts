@@ -9,7 +9,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: "list",
-  use: { baseURL: `http://localhost:${port}/kipitogether/demo/`, trace: "retain-on-failure" },
+  use: { baseURL: `http://localhost:${port}/kipitrip/demo/`, trace: "retain-on-failure" },
   projects: [
     { name: "iphone", use: { ...devices["iPhone 13"] } },
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
@@ -17,7 +17,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `exec node_modules/.bin/vite preview --config vite.pages.config.ts --port ${port} --strictPort`,
-    url: `http://localhost:${port}/kipitogether/demo/`,
+    url: `http://localhost:${port}/kipitrip/demo/`,
     reuseExistingServer: false,
   },
 });

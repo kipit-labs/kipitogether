@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-// kipitrek's answers stand in, and the hikes the server would keep: cmd/kipitogether's journeys test both. So does the
+// kipitrek's answers stand in, and the hikes the server would keep: cmd/kipitrip's journeys test both. So does the
 // map's style, which is another site's.
 
 export const TREK = "https://trek.example.com";

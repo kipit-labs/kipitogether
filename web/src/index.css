@@ -3,7 +3,7 @@
 @import "@kipit-labs/accounts/accounts.css";
 @import "@kipit-labs/social/social.css";
 
-/* Light grey (#e5e5ea), kipitogether's slot among the kipit-labs dots. Too light on white: light mode has the icon's near
+/* Light grey (#e5e5ea), kipitrip's slot among the kipit-labs dots. Too light on white: light mode has the icon's near
    black, dark mode the grey with dark text. */
 :root {
   --hike: #e0492a;

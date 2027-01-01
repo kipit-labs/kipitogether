@@ -14,7 +14,7 @@ import (
 
 	"github.com/kipit-labs/kipitid/client"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 // A request the client gave up on is no server error: it isn't logged as one.

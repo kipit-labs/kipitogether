@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 var afterTrip = time.Date(2027, 6, 20, 0, 0, 0, 0, time.UTC)

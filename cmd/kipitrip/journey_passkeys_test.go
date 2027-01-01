@@ -30,11 +30,11 @@ func passkeySignIn(t *testing.T, c *client, key *passkeystest.Authenticator) res
 func TestJourneyPasskeys(t *testing.T) {
 	app := newTestApp(t)
 	admin := app.setUp(t)
-	ana := app.join(t, admin, "ana@kipitogether.test", "Ana")
+	ana := app.join(t, admin, "ana@kipitrip.test", "Ana")
 
 	var p passkeyPrompt
 	want(t, "begin", ana.do("POST", "/api/me/passkeys/options", map[string]string{"password": password}, &p), http.StatusOK)
-	key := &passkeystest.Authenticator{Origin: "http://kipitogether.test"}
+	key := &passkeystest.Authenticator{Origin: "http://kipitrip.test"}
 	answer, err := key.Create(p.Options)
 	if err != nil {
 		t.Fatal(err)
@@ -45,7 +45,7 @@ func TestJourneyPasskeys(t *testing.T) {
 
 	fresh := app.client(t)
 	var me user
-	if r := passkeySignIn(t, fresh, key); r.status != http.StatusOK || json.Unmarshal(r.body, &me) != nil || me.Email != "ana@kipitogether.test" {
+	if r := passkeySignIn(t, fresh, key); r.status != http.StatusOK || json.Unmarshal(r.body, &me) != nil || me.Email != "ana@kipitrip.test" {
 		t.Fatalf("passkey sign-in: %d %s", r.status, r)
 	}
 	var sessions []signedIn

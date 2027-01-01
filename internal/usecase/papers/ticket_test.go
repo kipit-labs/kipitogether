@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 var newYear = time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)

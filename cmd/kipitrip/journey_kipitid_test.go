@@ -14,8 +14,8 @@ import (
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
 type world struct {
@@ -27,7 +27,7 @@ type world struct {
 // connected serves the app signing in at a fake kipitid with an empty world.
 func connected(t *testing.T) *world {
 	t.Helper()
-	k := clienttest.NewKipitid(t, "kipitogether", oidcSecret)
+	k := clienttest.NewKipitid(t, "kipitrip", oidcSecret)
 	return connectTo(t, k, newTestAppWith(t, withOIDC(k.Provider, false)))
 }
 
@@ -40,18 +40,18 @@ func connectTo(t *testing.T, k *clienttest.Kipitid, app *testApp) *world {
 	return &world{t: t, k: k, app: app}
 }
 
-// signIn makes someone of the world, who signs in to kipitogether in a new browser.
+// signIn makes someone of the world, who signs in to kipitrip in a new browser.
 func (w *world) signIn(subject, name string) *client {
 	w.t.Helper()
 	w.k.SetUser(kipitid.User{Subject: subject, Name: name})
 	return w.signInFrom(&clienttest.User{Subject: subject})
 }
 
-// signInFrom signs u in to kipitogether in a new browser, from their kipitid session u.SID ("" for one kipitid never
+// signInFrom signs u in to kipitrip in a new browser, from their kipitid session u.SID ("" for one kipitid never
 // named).
 func (w *world) signInFrom(u *clienttest.User) *client {
 	w.t.Helper()
-	u.Email, u.Name = u.Subject+"@kipitogether.test", u.Subject
+	u.Email, u.Name = u.Subject+"@kipitrip.test", u.Subject
 	w.k.SignIn(u)
 	b := w.app.browser(w.t)
 	if at := b.visit(kipitid.StartPath); at.String() != appURL+"/" {
@@ -96,14 +96,14 @@ func me(t *testing.T, c *client) user {
 	return u
 }
 
-// The profile kipitid holds is edited on its account page and comes only from the sync: kipitogether refuses it.
+// The profile kipitid holds is edited on its account page and comes only from the sync: kipitrip refuses it.
 func TestJourneyKipitidProfile(t *testing.T) {
 	w := connected(t)
 	ana := w.signIn("sub-ana", "Ana")
 	w.signIn("sub-bo", "Bo")
 	var st struct{ Account string }
 	want(t, "state", ana.do("GET", "/api/auth/state", nil, &st), http.StatusOK)
-	if st.Account != w.k.URL+"/account?from=kipitogether" {
+	if st.Account != w.k.URL+"/account?from=kipitrip" {
 		t.Errorf("account page = %q", st.Account)
 	}
 	for _, field := range []map[string]any{{"name": "Ana B"}, {"language": "fr"}} {
@@ -116,13 +116,13 @@ func TestJourneyKipitidProfile(t *testing.T) {
 	}
 }
 
-// An avatar is drawn from the person's id at kipitid, for those synced before kipitogether kept it too: a restart fills it
-// in. An account of kipitogether's own has none, nor one of a provider that isn't kipitid.
+// An avatar is drawn from the person's id at kipitid, for those synced before kipitrip kept it too: a restart fills it
+// in. An account of kipitrip's own has none, nor one of a provider that isn't kipitid.
 func TestJourneyKipitidAvatar(t *testing.T) {
 	alone := newTestApp(t)
 	admin := alone.setUp(t)
-	bo := alone.join(t, admin, "bo@kipitogether.test", "Bo")
-	k := clienttest.NewKipitid(t, "kipitogether", oidcSecret)
+	bo := alone.join(t, admin, "bo@kipitrip.test", "Bo")
+	k := clienttest.NewKipitid(t, "kipitrip", oidcSecret)
 	if _, err := alone.st.LinkIdentity(t.Context(), accounts.ExternalIdentity{UserID: me(t, bo).ID, Issuer: k.URL, Subject: "sub-bo"}); err != nil {
 		t.Fatal(err)
 	}
@@ -138,9 +138,9 @@ func TestJourneyKipitidAvatar(t *testing.T) {
 		t.Errorf("the admin, not on kipitid = %+v", got)
 	}
 
-	idp := clienttest.New(t, "kipitogether", oidcSecret)
+	idp := clienttest.New(t, "kipitrip", oidcSecret)
 	app := newTestAppWith(t, withOIDC(idp, false))
-	idp.SignIn(&clienttest.User{Subject: "cy@kipitogether.test", Email: "cy@kipitogether.test", Name: "Cy"})
+	idp.SignIn(&clienttest.User{Subject: "cy@kipitrip.test", Email: "cy@kipitrip.test", Name: "Cy"})
 	cy := app.browser(t)
 	cy.visit(kipitid.StartPath)
 	if got := me(t, cy); got.Name != "Cy" || got.AvatarID != "" {
@@ -184,7 +184,7 @@ func TestJourneyKipitidSignOutsAndDeletion(t *testing.T) {
 }
 
 // Signing out of one kipitid session (one browser, or another app there) ends only the sessions signed in from it,
-// and those from before kipitogether kept which: the others stay.
+// and those from before kipitrip kept which: the others stay.
 func TestJourneyKipitidSignOutOneSession(t *testing.T) {
 	w := connected(t)
 	w.k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana"})
@@ -200,7 +200,7 @@ func TestJourneyKipitidSignOutOneSession(t *testing.T) {
 	want(t, "the laptop", laptop.do("GET", "/api/me", nil, nil), http.StatusOK)
 }
 
-// Connected, deleting the account leaves kipitogether: the person stays, kipitid's, and comes back as the same one.
+// Connected, deleting the account leaves kipitrip: the person stays, kipitid's, and comes back as the same one.
 func TestJourneyKipitidLeave(t *testing.T) {
 	w := connected(t)
 	ana := w.signIn("sub-ana", "Ana")
@@ -215,20 +215,20 @@ func TestJourneyKipitidLeave(t *testing.T) {
 	}
 }
 
-// An account made before kipitogether knew kipitid links on a sign-in there with its password, taking kipitid's profile;
+// An account made before kipitrip knew kipitid links on a sign-in there with its password, taking kipitid's profile;
 // one held while kipitid signs the person out everywhere links nothing.
 func TestJourneyKipitidLink(t *testing.T) {
 	alone := newTestApp(t)
 	admin := alone.setUp(t)
-	cyID := me(t, alone.join(t, admin, "cy@kipitogether.test", "Cy")).ID
-	k := clienttest.NewKipitid(t, "kipitogether", oidcSecret)
+	cyID := me(t, alone.join(t, admin, "cy@kipitrip.test", "Cy")).ID
+	k := clienttest.NewKipitid(t, "kipitrip", oidcSecret)
 	k.SetUser(kipitid.User{Subject: "sub-cy", Name: "Cy K"})
 	w := connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))
 	w.pull()
 
 	// at is when Cy signed in at kipitid; zero for kipitid not saying.
 	held := func(at time.Time) *client {
-		k.SignIn(&clienttest.User{Subject: "sub-cy", Email: "cy@kipitogether.test", Name: "Cy", AuthTime: at})
+		k.SignIn(&clienttest.User{Subject: "sub-cy", Email: "cy@kipitrip.test", Name: "Cy", AuthTime: at})
 		b := w.app.browser(t)
 		if at := b.visit(kipitid.StartPath); at.String() != appURL+"/link-account" {
 			t.Fatalf("cy landed on %s", at)
@@ -256,12 +256,12 @@ func TestJourneyKipitidLink(t *testing.T) {
 }
 
 // A database kipitid's sync wrote runs connected to kipitid only: without it, its bans and deletions would stop
-// reaching kipitogether.
+// reaching kipitrip.
 func TestKipitidDatabaseNeedsKipitid(t *testing.T) {
 	w := connected(t)
 	w.signIn("sub-ana", "Ana")
 	w.pull()
-	other := clienttest.New(t, "kipitogether", oidcSecret)
+	other := clienttest.New(t, "kipitrip", oidcSecret)
 	for name, set := range map[string]func(*config.Config){"no provider": func(*config.Config) {}, "another provider": withOIDC(other, false)} {
 		cfg := config.Config{SetupToken: setupToken, AppURL: appURL}
 		set(&cfg)

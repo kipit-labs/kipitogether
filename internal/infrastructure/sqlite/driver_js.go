@@ -10,7 +10,7 @@ import (
 	_ "github.com/ncruces/go-sqlite3/vfs/memdb"
 )
 
-// The demo's database (cmd/kipitogether/demo_js.go), in the browser tab's memory: modernc.org/sqlite doesn't build there.
+// The demo's database (cmd/kipitrip/demo_js.go), in the browser tab's memory: modernc.org/sqlite doesn't build there.
 
 const driver = "sqlite3"
 

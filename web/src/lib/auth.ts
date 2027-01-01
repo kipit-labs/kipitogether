@@ -4,7 +4,7 @@ import { useMe as useAccount } from "@kipit-labs/accounts";
 import { api, type User } from "./api";
 import { kept } from "./kept";
 
-/** The sign-in state with kipitogether's own fields; the accounts package reads the same query. */
+/** The sign-in state with kipitrip's own fields; the accounts package reads the same query. */
 export const authQuery = { queryKey: ["auth"], queryFn: () => kept("auth", api.authState, (state) => !!state.user), staleTime: Infinity } as const;
 
 /** Pages only for the signed out: App shows them instead of the router's. */

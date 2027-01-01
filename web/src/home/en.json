@@ -1,5 +1,5 @@
 {
-  "title": "kipitogether: plan a trip with friends in one place",
+  "title": "kipitrip: plan a trip with friends in one place",
   "description": "Find the dates, plan the days, share out the to-dos and see what is next once you are there. On your own server.",
   "nav": "Language and links",
   "demo": "Try the demo",
@@ -162,7 +162,7 @@
   },
   "closing": {
     "title": "Where to next?",
-    "text": "kipitogether is open source and runs on your own server, in one Docker container."
+    "text": "kipitrip is open source and runs on your own server, in one Docker container."
   },
   "github": "Source code on GitHub"
 }

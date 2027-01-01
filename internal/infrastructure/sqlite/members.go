@@ -66,7 +66,7 @@ func (s *Store) SettleLink(ctx context.Context, id string) error {
 }
 
 // LeaveUser deletes the user, which every table with a user column cascades, and makes them again as kipitid's
-// person, with their identity, friendships, blocks and places in kipitid's spaces, kipitid's too: what they had on kipitogether goes. An account with no
+// person, with their identity, friendships, blocks and places in kipitid's spaces, kipitid's too: what they had on kipitrip goes. An account with no
 // identity, or only one kept from a kipitid the app left, is only deleted. One transaction reads the identities and
 // decides, so a link at the same time can't turn a leave into a deletion. ErrConflict for the last admin
 // (keepsAdmin).

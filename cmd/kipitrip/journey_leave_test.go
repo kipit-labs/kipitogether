@@ -1,6 +1,6 @@
 package main
 
-// Leaving kipitid: kipitogether keeps its people and their trips, runs without kipitid, and knows
+// Leaving kipitid: kipitrip keeps its people and their trips, runs without kipitid, and knows
 // everyone again when it connects to it later.
 
 import (
@@ -18,7 +18,7 @@ import (
 	kipitid "github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/client/clienttest"
 
-	"github.com/kipit-labs/kipitogether/internal/config"
+	"github.com/kipit-labs/kipitrip/internal/config"
 )
 
 // A leave refused or interrupted changes nothing, in any table.
@@ -26,11 +26,11 @@ func TestJourneyLeaveKipitidAllOrNothing(t *testing.T) {
 	l := newLeaving(t)
 	before := tables(t, l.path)
 	for what, c := range map[string][2]string{
-		"no one's email":            {"nobody@kipitogether.test", l.k.URL},
+		"no one's email":            {"nobody@kipitrip.test", l.k.URL},
 		"not an email":              {"sub-ana", l.k.URL},
-		"someone banned at kipitid": {"sub-eve@kipitogether.test", l.k.URL},
-		"another kipitid's address": {"sub-ana@kipitogether.test", "https://id.example.com"},
-		"no address":                {"sub-ana@kipitogether.test", ""},
+		"someone banned at kipitid": {"sub-eve@kipitrip.test", l.k.URL},
+		"another kipitid's address": {"sub-ana@kipitrip.test", "https://id.example.com"},
+		"no address":                {"sub-ana@kipitrip.test", ""},
 	} {
 		if out, err := l.leave(c[0], c[1]); err == nil || out != "" {
 			t.Errorf("%s: left, %q", what, out)
@@ -41,7 +41,7 @@ func TestJourneyLeaveKipitidAllOrNothing(t *testing.T) {
 	}
 	// Its last write fails, all the others done.
 	l.exec(`CREATE TRIGGER stop BEFORE UPDATE OF issuer ON identities BEGIN SELECT RAISE(ABORT, 'stopped'); END`)
-	if out, err := l.leave("sub-ana@kipitogether.test", l.k.URL); err == nil || !strings.Contains(err.Error(), "stopped") || out != "" {
+	if out, err := l.leave("sub-ana@kipitrip.test", l.k.URL); err == nil || !strings.Contains(err.Error(), "stopped") || out != "" {
 		t.Errorf("interrupted: %q, %v", out, err)
 	}
 	if ts := differ(before, tables(t, l.path)); len(ts) != 0 {
@@ -55,7 +55,7 @@ func TestJourneyLeaveKipitid(t *testing.T) {
 	ana, bo := l.asAdmin("sub-ana"), l.signInFrom(&clienttest.User{Subject: "sub-bo"})
 	reads := map[string]map[string]string{"sub-ana": l.reads(ana), "sub-bo": l.reads(bo)}
 	before := tables(t, l.path)
-	out, err := l.leave("sub-ana@kipitogether.test", l.k.URL)
+	out, err := l.leave("sub-ana@kipitrip.test", l.k.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestJourneyLeaveKipitid(t *testing.T) {
 	if err := l.app.sync(context.Background()); err == nil || !strings.Contains(err.Error(), accounts.ErrLeftKipitid.Error()) {
 		t.Errorf("synced after leaving: %v", err)
 	}
-	l.k.SignIn(&clienttest.User{Subject: "sub-bo", Email: "sub-bo@kipitogether.test"})
+	l.k.SignIn(&clienttest.User{Subject: "sub-bo", Email: "sub-bo@kipitrip.test"})
 	b := l.app.browser(t)
 	b.visit(kipitid.StartPath)
 	want(t, "signed in at the kipitid left", b.do("GET", "/api/me", nil, nil), http.StatusUnauthorized)
@@ -155,8 +155,8 @@ func (l *leaving) withoutKipitid(app *testApp, out string, reads map[string]map[
 	same(t, "bo", reads["sub-bo"], l.reads(bo))
 	want(t, "bo's profile, his own now", bo.do("PATCH", "/api/me", map[string]any{"name": "Bobby"}, nil), http.StatusOK)
 	// Cy never signed in.
-	cy := choose(t, app, passwordLink("sub-cy"), "sub-cy@kipitogether.test")
-	if u := me(t, cy); u.ID != l.ids["sub-cy"] || u.Email != "sub-cy@kipitogether.test" {
+	cy := choose(t, app, passwordLink("sub-cy"), "sub-cy@kipitrip.test")
+	if u := me(t, cy); u.ID != l.ids["sub-cy"] || u.Email != "sub-cy@kipitrip.test" {
 		t.Errorf("cy is %+v", u)
 	}
 	eve := "/api/admin/users/" + l.ids["sub-eve"]
@@ -165,16 +165,16 @@ func (l *leaving) withoutKipitid(app *testApp, out string, reads map[string]map[
 	want(t, "eve, back in", choose(t, app, passwordLink("sub-eve"), "").do("GET", "/api/trips", nil, nil), http.StatusOK)
 
 	// Run again with kipitid out of the settings, the command gives a new link.
-	t.Setenv("KIPITOGETHER_DATA_DIR", filepath.Dir(l.path))
-	t.Setenv("KIPITOGETHER_APP_URL", appURL)
-	if err := leaveCmd([]string{"sub-ana@kipitogether.test"}); err != nil {
+	t.Setenv("KIPITRIP_DATA_DIR", filepath.Dir(l.path))
+	t.Setenv("KIPITRIP_APP_URL", appURL)
+	if err := leaveCmd([]string{"sub-ana@kipitrip.test"}); err != nil {
 		t.Errorf("run again: %v", err)
 	}
 	want(t, "ana, still in", ana.do("GET", "/api/admin/users", nil, nil), http.StatusOK)
 	return code
 }
 
-// back connects kipitogether to the kipitid it left: the same people, each once, with the same trips.
+// back connects kipitrip to the kipitid it left: the same people, each once, with the same trips.
 func (l *leaving) back(code string) {
 	t := l.t
 	was := tables(t, l.path)
@@ -205,7 +205,7 @@ func (l *leaving) back(code string) {
 		t.Errorf("bo's profile isn't kipitid's again: %+v", u)
 	}
 	now := tables(t, l.path)
-	// kipitogether's own admin, the seven, New, who came to kipitid since, and kipitid's Eve until hers is linked.
+	// kipitrip's own admin, the seven, New, who came to kipitid since, and kipitid's Eve until hers is linked.
 	if us := now["users"]; len(us) != 10 {
 		t.Errorf("%d people: %v", len(us), us)
 	}
@@ -218,13 +218,13 @@ func (l *leaving) back(code string) {
 	}
 }
 
-// A sign-in from kipitid waiting for its second factor when kipitogether leaves lets no one in after: Gil, linked without
+// A sign-in from kipitid waiting for its second factor when kipitrip leaves lets no one in after: Gil, linked without
 // the link step (which removes it), still has his.
 func TestJourneyLeaveKipitidMidSignIn(t *testing.T) {
 	alone := newTestApp(t)
-	gil := alone.join(t, alone.setUp(t), "sub-gil@kipitogether.test", "Gil")
+	gil := alone.join(t, alone.setUp(t), "sub-gil@kipitrip.test", "Gil")
 	code := secondFactor(t, gil)
-	k := clienttest.NewKipitid(t, "kipitogether", oidcSecret)
+	k := clienttest.NewKipitid(t, "kipitrip", oidcSecret)
 	if _, err := alone.st.LinkOwedIdentity(t.Context(), accounts.ExternalIdentity{UserID: userID(t, gil), Issuer: k.URL, Subject: "sub-gil"}); err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestJourneyLeaveKipitidMidSignIn(t *testing.T) {
 	l := &leaving{path: alone.path, world: connectTo(t, k, alone.restarted(t, withOIDC(k.Provider, false)))}
 	l.signIn("sub-ana", "Ana")
 	l.pull()
-	k.SignIn(&clienttest.User{Subject: "sub-gil", Email: "sub-gil@kipitogether.test", Name: "Gil", Groups: []string{"kipitogether:admin"}})
+	k.SignIn(&clienttest.User{Subject: "sub-gil", Email: "sub-gil@kipitrip.test", Name: "Gil", Groups: []string{"kipitrip:admin"}})
 	b := l.app.browser(t)
 	b.visit(kipitid.StartPath)
 	var state struct{ MFA []string }
@@ -240,28 +240,28 @@ func TestJourneyLeaveKipitidMidSignIn(t *testing.T) {
 	if len(state.MFA) == 0 {
 		t.Fatal("gil isn't asked for his second factor")
 	}
-	if _, err := l.leave("sub-ana@kipitogether.test", k.URL); err != nil {
+	if _, err := l.leave("sub-ana@kipitrip.test", k.URL); err != nil {
 		t.Fatal(err)
 	}
 	if r := b.do("POST", "/api/auth/mfa", map[string]string{"code": code}, nil); r.status < 400 {
 		t.Errorf("the second factor, after leaving: %d %s", r.status, r)
 	}
 	want(t, "signed in from the kipitid left", b.do("GET", "/api/me", nil, nil), http.StatusUnauthorized)
-	if u, err := l.app.st.GetUserByEmail(t.Context(), "sub-gil@kipitogether.test"); err != nil || u.IsAdmin() {
+	if u, err := l.app.st.GetUserByEmail(t.Context(), "sub-gil@kipitrip.test"); err != nil || u.IsAdmin() {
 		t.Errorf("gil = %+v, %v", u, err)
 	}
 }
 
 // Whoever signs in at kipitid gets no password link, recovery link or admin right here; a ban and a sign-out here stay.
 func TestJourneyKipitidMembersActions(t *testing.T) {
-	k, srv := clienttest.NewKipitid(t, "kipitogether", oidcSecret), smtptest.NewServer(t)
+	k, srv := clienttest.NewKipitid(t, "kipitrip", oidcSecret), smtptest.NewServer(t)
 	w := connectTo(t, k, newTestAppWith(t, func(c *config.Config) {
 		withOIDC(k.Provider, false)(c)
 		// Recovery links go by email only.
-		c.SMTPHost, c.SMTPPort, c.SMTPSecurity, c.SMTPFrom = "127.0.0.1", srv.Port, "none", "kipitogether <spend@kipitogether.test>"
+		c.SMTPHost, c.SMTPPort, c.SMTPSecurity, c.SMTPFrom = "127.0.0.1", srv.Port, "none", "kipitrip <spend@kipitrip.test>"
 	}))
 	k.SetUser(kipitid.User{Subject: "sub-ana", Name: "Ana"})
-	ana := w.signInFrom(&clienttest.User{Subject: "sub-ana", Groups: []string{"kipitogether:admin"}, AMR: []string{"pwd", "mfa"}})
+	ana := w.signInFrom(&clienttest.User{Subject: "sub-ana", Groups: []string{"kipitrip:admin"}, AMR: []string{"pwd", "mfa"}})
 	bo := w.signIn("sub-bo", "Bo")
 	path := "/api/admin/users/" + userID(t, bo)
 	want(t, "password link", ana.do("POST", path+"/password-link", map[string]string{}, nil), http.StatusForbidden, "at_provider")
@@ -277,12 +277,12 @@ func TestLeaveKeepsTheAuditLog(t *testing.T) {
 		w := connected(t)
 		w.signIn("sub-ana", "Ana")
 		w.pull()
-		old := accounts.AuditEvent{At: time.Now().AddDate(-2, 0, 0), Kind: accounts.AuditSignIn, Email: "old@kipitogether.test"}
+		old := accounts.AuditEvent{At: time.Now().AddDate(-2, 0, 0), Kind: accounts.AuditSignIn, Email: "old@kipitrip.test"}
 		if err := w.app.st.Record(t.Context(), old); err != nil {
 			t.Fatal(err)
 		}
 		cfg := config.Config{AppURL: appURL, OIDCIssuer: w.k.URL, AuditRetention: keep}
-		if err := leaveKipitid(t.Context(), cfg, w.app.st, "sub-ana@kipitogether.test", io.Discard, quiet); err != nil {
+		if err := leaveKipitid(t.Context(), cfg, w.app.st, "sub-ana@kipitrip.test", io.Discard, quiet); err != nil {
 			t.Fatal(err)
 		}
 		got, err := w.app.st.ListAudit(t.Context(), accounts.AuditFilter{Email: old.Email}, "", 10)
@@ -295,7 +295,7 @@ func TestLeaveKeepsTheAuditLog(t *testing.T) {
 // The command says how it's used, and makes no database where there is none.
 func TestLeaveCommand(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("KIPITOGETHER_DATA_DIR", dir)
+	t.Setenv("KIPITRIP_DATA_DIR", dir)
 	for _, args := range [][]string{nil, {"--help"}, {"a@b.c", "d@e.f"}, {"a@b.c"}} {
 		if err := leaveCmd(args); err == nil {
 			t.Errorf("%v: done", args)

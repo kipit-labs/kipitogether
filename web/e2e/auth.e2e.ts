@@ -68,13 +68,13 @@ test.describe("with kipitid holding the profile", () => {
       const state = await res.json();
       await route.fulfill({
         response: res,
-        json: { ...state, atProvider: true, atKipitid: true, account: "https://id.example.com/account?from=kipitogether" },
+        json: { ...state, atProvider: true, atKipitid: true, account: "https://id.example.com/account?from=kipitrip" },
       });
     });
     await page.reload();
     await openSettings(page);
     await expect(page.getByRole("group", { name: "Name" })).toContainText(account.name);
     await expect(page.getByLabel("Name").and(page.getByRole("textbox"))).toHaveCount(0);
-    await expect(page.locator('a[href="https://id.example.com/account?from=kipitogether"]').first()).toBeVisible();
+    await expect(page.locator('a[href="https://id.example.com/account?from=kipitrip"]').first()).toBeVisible();
   });
 });

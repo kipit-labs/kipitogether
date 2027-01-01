@@ -10,10 +10,10 @@ import (
 	"github.com/kipit-labs/kipitid/client"
 	"github.com/kipit-labs/kipitid/social"
 
-	"github.com/kipit-labs/kipitogether/internal/domain"
+	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
-// accountstest.RunKipitid is the contract of Leave, Left and Rejoin (cmd/kipitogether); these are kipitogether's own.
+// accountstest.RunKipitid is the contract of Leave, Left and Rejoin (cmd/kipitrip); these are kipitrip's own.
 
 // Once the app left kipitid, no write of its sync gets in.
 func TestSyncAfterLeaving(t *testing.T) {

@@ -6,7 +6,7 @@ export function DemoBanner() {
   return (
     <p className="shrink-0 bg-primary px-4 py-1.5 text-center text-sm text-primary-foreground">
       {t("demo.banner")}{" "}
-      <a href="https://github.com/kipit-labs/kipitogether#quick-start" className="font-medium underline underline-offset-4">
+      <a href="https://github.com/kipit-labs/kipitrip#quick-start" className="font-medium underline underline-offset-4">
         {t("demo.install")}
       </a>
     </p>

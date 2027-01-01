@@ -1,5 +1,5 @@
 {
-  "title": "kipitogether : préparer un voyage entre amis au même endroit",
+  "title": "kipitrip : préparer un voyage entre amis au même endroit",
   "description": "Trouvez les dates, préparez les journées, partagez les tâches et voyez la suite une fois sur place. Sur votre propre serveur.",
   "nav": "Langue et liens",
   "demo": "Essayer la démo",
@@ -162,7 +162,7 @@
   },
   "closing": {
     "title": "On part où, la prochaine fois ?",
-    "text": "kipitogether est open source et tourne sur votre propre serveur, dans un seul conteneur Docker."
+    "text": "kipitrip est open source et tourne sur votre propre serveur, dans un seul conteneur Docker."
   },
   "github": "Code source sur GitHub"
 }

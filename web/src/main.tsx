@@ -98,7 +98,7 @@ const router = createBrowserRouter([
   },
 ], { basename: import.meta.env.BASE_URL.replace(/\/$/, "") || undefined }); // the demo's is a folder
 
-setPageTitle({ app: "kipitogether" });
+setPageTitle({ app: "kipitrip" });
 
 listenForInstall(); // the browser's install prompt can come before the card mounts
 

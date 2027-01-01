@@ -76,7 +76,7 @@ func TestHandOverFriendships(t *testing.T) {
 	}
 }
 
-// Leaving kipitogether keeps the friendships, blocks and picture: they are kipitid's, and the person stays in its world.
+// Leaving kipitrip keeps the friendships, blocks and picture: they are kipitid's, and the person stays in its world.
 func TestLeaveUserKeepsFriendships(t *testing.T) {
 	ctx := t.Context()
 	s := newStore(t)

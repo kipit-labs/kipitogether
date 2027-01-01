@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { inDays } from "./fixtures";
 
-// A hike recorded in kipitrek and photos in kipitdocs, as the server would answer: cmd/kipitogether's journeys test it. So
+// A hike recorded in kipitrek and photos in kipitdocs, as the server would answer: cmd/kipitrip's journeys test it. So
 // is the map's style, which is another site's.
 
 /** Eight hours around a lake, from 9:00 where the trip is, Paris. */

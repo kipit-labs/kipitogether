@@ -11,9 +11,9 @@ export type Texts = typeof en;
 // Its own texts, not the app's catalogs: the app doesn't carry them. The type refuses a key one language misses.
 const texts: Record<Language, Texts> = { en, fr };
 
-const base = "/kipitogether/";
+const base = "/kipitrip/";
 const site = `https://kipit-labs.github.io${base}`;
-const repo = "https://github.com/kipit-labs/kipitogether";
+const repo = "https://github.com/kipit-labs/kipitrip";
 const pathOf = (lang: Language) => (lang === "en" ? "" : `${lang}/`);
 const demo = (lang: Language) => `${base}demo/?lang=${lang}`;
 
@@ -36,7 +36,7 @@ export function HomePage({ lang, css }: { lang: Language; css: string }) {
         <meta name="theme-color" content="#e5e5ea" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#26262b" media="(prefers-color-scheme: dark)" />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="kipitogether" />
+        <meta property="og:site_name" content="kipitrip" />
         <meta property="og:title" content={t.title} />
         <meta property="og:description" content={t.description} />
         <meta property="og:url" content={site + pathOf(lang)} />
@@ -70,7 +70,7 @@ export function HomePage({ lang, css }: { lang: Language; css: string }) {
         <footer className={`${container} flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-soft`}>
           <span className="flex items-center gap-2">
             <Logo size={20} />
-            kipitogether
+            kipitrip
           </span>
           <a href={repo} className="rounded py-1 underline underline-offset-4 hover:text-ink">
             {t.github}
@@ -96,7 +96,7 @@ function Header({ t, lang }: { t: Texts; lang: Language }) {
       <div className={`${container} flex items-center justify-between gap-3 py-4`}>
         <a href={base + pathOf(lang)} className="flex items-center gap-2 rounded-md font-display text-lg font-bold tracking-tight">
           <Logo size={28} />
-          <span className="max-[23rem]:sr-only">kipitogether</span>
+          <span className="max-[23rem]:sr-only">kipitrip</span>
         </a>
         <nav aria-label={t.nav} className="flex items-center gap-1 text-sm font-medium">
           {languageOptions.map(({ value, label, flag: Flag }) => (
