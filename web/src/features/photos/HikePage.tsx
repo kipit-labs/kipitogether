@@ -37,7 +37,7 @@ export function HikePage() {
       <TopBar crumbs={[{ label: name, link: <Link to={base} /> }, { label: t("nav.photos"), link: <Link to={`${base}/photos`} /> }, { label: hike.data?.name ?? t("hikes.hike") }]} />
       <PageBody>
         {hike.data && !photos.isPending ? (
-          <OnTheHike walk={hike.data} photos={photos.data?.photos ?? []} canLike={!!photos.data?.canLike} />
+          <OnTheHike walk={hike.data} photos={(photos.data?.photos ?? []).filter((p) => !p.video)} canLike={!!photos.data?.canLike} />
         ) : hike.error ? (
           <p role="alert">{errorMessage(hike.error)}</p>
         ) : (

@@ -36,6 +36,8 @@ const (
 	maxBody = 4 << 20
 	// uploadFor is how long a file may take to go through, on a phone's connection.
 	uploadFor = 10 * time.Minute
+	// watchFor is how long one may be read: a video paused goes on, a large one is downloaded.
+	watchFor = 6 * time.Hour
 )
 
 // errNone is nothing to show: no such app here, or none the person may use.
@@ -106,7 +108,9 @@ type call struct {
 	in           io.Reader    // nil for none
 	out          any          // where a 2xx answer goes, nil for nowhere
 	file         *domain.File // where it goes as it comes: closing it ends the call
+	part         string       // the Range asked of it
 	within       time.Duration
+	busy         error // what a 409 is, when not refused
 	refused      error // what a 400 or a 409 is
 }
 
@@ -152,6 +156,8 @@ func (a *Apps) askIt(ctx context.Context, name string, as domain.Asker, c call) 
 		return app, errNone
 	case status == http.StatusForbidden:
 		return app, spaces.ErrRole
+	case status == http.StatusConflict && c.busy != nil:
+		return app, c.busy
 	case (status == http.StatusBadRequest || status == http.StatusConflict) && c.refused != nil:
 		return app, c.refused
 	default:
@@ -257,6 +263,9 @@ func (a *Apps) send(ctx context.Context, to, token string, c call) (int, error) 
 	if c.in != nil {
 		r.Header.Set("Content-Type", c.kind)
 	}
+	if c.part != "" {
+		r.Header.Set("Range", c.part)
+	}
 	if token != "" {
 		r.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -265,7 +274,7 @@ func (a *Apps) send(ctx context.Context, to, token string, c call) (int, error) 
 		return 0, err
 	}
 	if c.file != nil && res.StatusCode < 300 {
-		*c.file = domain.File{ReadCloser: res.Body, Type: res.Header.Get("Content-Type"), Size: res.ContentLength}
+		*c.file = domain.File{ReadCloser: res.Body, Type: res.Header.Get("Content-Type"), Size: res.ContentLength, Range: res.Header.Get("Content-Range")}
 		return res.StatusCode, nil
 	}
 	defer res.Body.Close()

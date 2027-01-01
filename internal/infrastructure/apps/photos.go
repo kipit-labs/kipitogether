@@ -27,6 +27,9 @@ func (a *Apps) Photos(ctx context.Context, as domain.Asker, space string) (*doma
 	for i := range p.Photos {
 		p.Photos[i].CanDelete = p.Photos[i].CanDelete && app.Write
 	}
+	if !p.CanAdd {
+		p.Uploads = nil
+	}
 	return &p, nil
 }
 
@@ -44,13 +47,13 @@ func (a *Apps) PaperPhoto(ctx context.Context, as domain.Asker, space, paper str
 	return p, err
 }
 
-func (a *Apps) PhotoFile(ctx context.Context, as domain.Asker, space, id string, small bool) (domain.File, error) {
+func (a *Apps) PhotoFile(ctx context.Context, as domain.Asker, space, id string, small bool, part string) (domain.File, error) {
 	what := "/file"
 	if small {
 		what = "/thumb"
 	}
 	var f domain.File
-	err := a.photo(ctx, as, call{method: http.MethodGet, path: photoOf(space, id) + what, file: &f, within: uploadFor})
+	err := a.photo(ctx, as, call{method: http.MethodGet, path: photoOf(space, id) + what, file: &f, part: part, within: watchFor})
 	return f, err
 }
 
