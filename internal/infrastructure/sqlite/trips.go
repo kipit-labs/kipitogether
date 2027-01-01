@@ -218,11 +218,12 @@ func unlinkSpaces(ctx context.Context, tx bun.Tx, where string, args ...any) err
 	return nil
 }
 
-// moveTrips gives account the trips and to-dos of person from, in the transaction deleting them.
+// moveTrips gives account the trips, to-dos and shown walks of person from, in the transaction deleting them.
 func moveTrips(ctx context.Context, tx bun.Tx, from, to string) error {
 	for _, q := range []string{
 		"INSERT OR IGNORE INTO trip_members SELECT trip_id, ?0, role, position FROM trip_members WHERE user_id = ?1",
 		"UPDATE todos SET person_id = ?0 WHERE person_id = ?1",
+		"UPDATE trip_walks SET owner_id = ?0 WHERE owner_id = ?1",
 	} {
 		if _, err := tx.NewRaw(q, to, from).Exec(ctx); err != nil {
 			return mapErr(err)

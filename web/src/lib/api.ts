@@ -204,6 +204,8 @@ export type Photo = {
   by?: { kipitid: string; name: string };
   /** What the camera's clock said, 2027-06-12T12:48:00, "" when it didn't. */
   takenAt: string;
+  /** The minutes takenAt was moved by, for a camera whose clock was wrong. */
+  shift: number;
   addedAt: string;
   width: number;
   height: number;
@@ -213,6 +215,20 @@ export type Photo = {
 };
 
 export type Photos = { canAdd: boolean; canLike: boolean; photos: Photo[]; /** Whether the first added are left out. */ more: boolean };
+
+/** A hike someone recorded in kipitrek, by its id there. */
+export type Walk = {
+  id: string;
+  /** Whose it is, "" in the person's own ones to show. */
+  owner: string;
+  name: string;
+  startedAt: string;
+  durationS: number;
+  distanceM: number;
+  elevationGainM: number;
+  /** Segments of [lon, lat, seconds since startedAt, meters from the start], only in one asked for by itself. */
+  track?: [number, number, number, number][][];
+};
 
 export type NewTrip = Pick<Trip, "name" | "starts" | "ends" | "timeZone">;
 
@@ -268,6 +284,15 @@ export const api = {
   photoURL: (trip: string, photo: string, what: "file" | "thumb") => `/api/trips/${trip}/photos/${photo}/${what}`,
   likePhoto: (trip: string, photo: string, like: boolean) => send(like ? "PUT" : "DELETE", `/trips/${trip}/photos/${photo}/like`),
   deletePhoto: (trip: string, photo: string) => send("DELETE", `/trips/${trip}/photos/${photo}`),
+  /** Moves the times of someone's photos by minutes from what their camera said; kipitid is their id there. */
+  setClock: (trip: string, kipitid: string, minutes: number) => send("PUT", `/trips/${trip}/photo-clocks/${encodeURIComponent(kipitid)}`, { minutes }),
+  /** The recorded hikes shown to the trip, without their tracks. */
+  walks: (trip: string, signal?: AbortSignal) => request<Walk[]>(`/trips/${trip}/walks`, { signal }),
+  walk: (trip: string, walk: string, signal?: AbortSignal) => request<Walk>(`/trips/${trip}/walks/${walk}`, { signal }),
+  /** The person's own of the trip's days; null without a kipitrek they may use, or dates. */
+  myWalks: (trip: string, signal?: AbortSignal) => request<Walk[] | null>(`/trips/${trip}/my-walks`, { signal }),
+  showWalk: (trip: string, walk: string) => send("PUT", `/trips/${trip}/walks/${walk}`),
+  hideWalk: (trip: string, walk: string) => send("DELETE", `/trips/${trip}/walks/${walk}`),
   /** The person's own planned hikes, url being where they plan another; null without a kipitrek they may use. */
   hikes: (trip: string, signal?: AbortSignal) => request<{ url: string; hikes: Hike[] } | null>(`/trips/${trip}/hikes`, { signal }),
   addHike: (trip: string, hike: { hike: string; day: number; starts: string; ends: string }) => send<Made>("POST", `/trips/${trip}/hikes`, hike),

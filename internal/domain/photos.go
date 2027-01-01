@@ -26,7 +26,9 @@ type Photo struct {
 	// By is who added it, nil once they are gone.
 	By *PhotoBy `json:"by,omitempty"`
 	// TakenAt is what the camera's clock said, 2027-06-12T12:48:00, "" when it didn't.
-	TakenAt string    `json:"takenAt"`
+	TakenAt string `json:"takenAt"`
+	// Shift is the minutes TakenAt was moved by, for a camera whose clock was wrong.
+	Shift   int       `json:"shift"`
 	AddedAt time.Time `json:"addedAt"`
 	// Width and Height are as it is seen.
 	Width     int  `json:"width"`
@@ -64,4 +66,11 @@ type PhotosApp interface {
 	LikePhoto(ctx context.Context, as Asker, space, id string, like bool) error
 	// DeletePhoto is ErrRole for who neither added it nor owns the trip.
 	DeletePhoto(ctx context.Context, as Asker, space, id string) error
+}
+
+// ClockRepository holds how far off people's cameras were on a trip, in minutes to add, by their id at kipitid.
+type ClockRepository interface {
+	PhotoClocks(ctx context.Context, trip string) (map[string]int, error)
+	// SetPhotoClock forgets it for 0.
+	SetPhotoClock(ctx context.Context, trip, kipitid string, minutes int) error
 }

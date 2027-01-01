@@ -209,6 +209,30 @@ func (a *API) mountHikes(mux *http.ServeMux, hs *hikes.Service) {
 	})
 }
 
+// mountWalks serves the hikes a trip's members recorded and show it, and the person's own there to show.
+func (a *API) mountWalks(mux *http.ServeMux, hs *hikes.Service) {
+	const all, one = "/api/trips/{trip}/walks", "/api/trips/{trip}/walks/{id}"
+	mux.HandleFunc("GET "+all, func(w http.ResponseWriter, r *http.Request) {
+		ws, err := hs.Walks(r.Context(), a.me(r).ID, r.PathValue("trip"))
+		a.reply(w, http.StatusOK, ws, err)
+	})
+	// null when there is no kipitrek for them
+	mux.HandleFunc("GET /api/trips/{trip}/my-walks", func(w http.ResponseWriter, r *http.Request) {
+		ws, err := hs.Mine(r.Context(), a.asker(r), r.PathValue("trip"))
+		a.reply(w, http.StatusOK, ws, err)
+	})
+	mux.HandleFunc("GET "+one, func(w http.ResponseWriter, r *http.Request) {
+		h, err := hs.Walk(r.Context(), a.me(r).ID, r.PathValue("trip"), r.PathValue("id"))
+		a.reply(w, http.StatusOK, h, err)
+	})
+	mux.HandleFunc("PUT "+one, without(a, func(r *http.Request) error {
+		return hs.Show(r.Context(), a.asker(r), r.PathValue("trip"), r.PathValue("id"))
+	}))
+	mux.HandleFunc("DELETE "+one, without(a, func(r *http.Request) error {
+		return hs.Hide(r.Context(), a.me(r).ID, r.PathValue("trip"), r.PathValue("id"))
+	}))
+}
+
 // fileName is name without what a file's can't have.
 func fileName(name string) string {
 	return strings.Map(func(r rune) rune {

@@ -263,7 +263,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, sender domai
 	var spend domain.MoneyApp
 	var docs domain.PapersApp
 	var album domain.PhotosApp
-	var trek domain.HikesApp
+	var trek hikes.App
 	if puller != nil {
 		there = puller.Spaces()
 		others := apps.New(newKipitid(cfg), st.People(cfg.OIDCIssuer).Subject, log)
@@ -273,7 +273,7 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, sender domai
 	plans := plan.NewService(st, st, ts, pushes, clock)
 	services := httpdelivery.Services{Accounts: acc, Users: users.NewService(st, puller != nil), PasskeysOff: opts.Passkeys == nil,
 		Trips: ts, Plan: plans, Push: pushes, Calendar: calendar.NewService(st, st, clock),
-		Money: money.NewService(st, spend), Papers: papers.NewService(st, docs, clock), Photos: photos.NewService(st, album), Hikes: hikes.NewService(st, st, trek, plans)}
+		Money: money.NewService(st, spend), Papers: papers.NewService(st, docs, clock), Photos: photos.NewService(st, st, album, st.People(cfg.OIDCIssuer).Subject), Hikes: hikes.NewService(st, st, st, trek, plans)}
 	reminders := push.NewReminders(st, pushes, clock)
 	go reminders.Run(ctx, log)
 	app := wired{remind: reminders.Send, wait: func() { acc.Wait(); pushes.Wait() }}

@@ -11,12 +11,15 @@ import (
 )
 
 type Service struct {
-	trips domain.TripRepository
-	app   domain.PhotosApp // nil: not connected to kipitid
+	trips  domain.TripRepository
+	clocks domain.ClockRepository
+	app    domain.PhotosApp // nil: not connected to kipitid
+	// subject is the kipitid id of a person here.
+	subject func(ctx context.Context, user string) (string, error)
 }
 
-func NewService(trips domain.TripRepository, app domain.PhotosApp) *Service {
-	return &Service{trips: trips, app: app}
+func NewService(trips domain.TripRepository, clocks domain.ClockRepository, app domain.PhotosApp, subject func(ctx context.Context, user string) (string, error)) *Service {
+	return &Service{trips: trips, clocks: clocks, app: app, subject: subject}
 }
 
 // Of are the trip's photos, nil when there are none to show: a trip of this app's own has none.
@@ -26,10 +29,11 @@ func (s *Service) Of(ctx context.Context, as domain.Asker, trip string) (*domain
 		return nil, err
 	}
 	ps, err := s.app.Photos(ctx, as, t.Space)
-	if ps != nil {
-		ps.CanAdd = ps.CanAdd && t.Can(spaces.Editor) == nil
+	if ps == nil || err != nil {
+		return nil, err
 	}
-	return ps, err
+	ps.CanAdd = ps.CanAdd && t.Can(spaces.Editor) == nil
+	return ps, s.setRight(ctx, trip, ps.Photos)
 }
 
 func (s *Service) Add(ctx context.Context, as domain.Asker, trip string, file io.Reader) (domain.Photo, error) {
@@ -37,7 +41,8 @@ func (s *Service) Add(ctx context.Context, as domain.Asker, trip string, file io
 	if err != nil {
 		return domain.Photo{}, err
 	}
-	return s.app.AddPhoto(ctx, as, space, file)
+	p, err := s.app.AddPhoto(ctx, as, space, file)
+	return s.one(ctx, trip, p, err)
 }
 
 // FromPaper makes a paper just added to the trip one of its photos.
@@ -46,7 +51,8 @@ func (s *Service) FromPaper(ctx context.Context, as domain.Asker, trip, paper st
 	if err != nil {
 		return domain.Photo{}, err
 	}
-	return s.app.PaperPhoto(ctx, as, space, paper)
+	p, err := s.app.PaperPhoto(ctx, as, space, paper)
+	return s.one(ctx, trip, p, err)
 }
 
 // File is the photo as it came, or it small.

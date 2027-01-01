@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Heart, Images, Plus } from "lucide-react";
+import { Clock, Heart, Images, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
@@ -14,9 +14,12 @@ import { TopBar } from "@/features/layout/TopBar";
 import { Face } from "@/features/trips/parts";
 import { usePlan } from "@/features/trips/useTrip";
 import { api, type Photo, type Photos } from "@/lib/api";
+import { useMe } from "@/lib/auth";
 import { useDates } from "@/lib/useDates";
 
 import { Adding } from "./Adding";
+import { ClockSheet } from "./ClockSheet";
+import { DayWalks } from "./DayWalks";
 import { addedBy, byDay, peopleOf } from "./album";
 import { addPhotos, clearPhotos, useUploads } from "./uploads";
 import { ACCEPT, putPhoto, usePhotos } from "./usePhotos";
@@ -94,13 +97,16 @@ export function PhotosPage() {
 
 function Album({ data }: { data: Photos }) {
   const { t } = useTranslation();
-  const { members } = usePlan();
+  const { members, owns } = usePlan();
+  const me = useMe();
   const { day } = useDates();
+  const [setting, setSetting] = useState(false);
   const [who, setWho] = useState("");
   const [params, setParams] = useSearchParams();
   const people = peopleOf(data.photos, members);
   // Whoever's last photo went is no choice any more: everyone's then.
-  const chosen = people.some((p) => p.id === who) ? who : "";
+  const person = people.find((p) => p.id === who);
+  const chosen = person?.id ?? "";
   const days = byDay(data.photos.filter((p) => !chosen || addedBy(p, members)?.id === chosen));
   const photos = days.flatMap((d) => d.photos);
   const open = data.photos.find((p) => p.id === params.get("photo"));
@@ -126,9 +132,10 @@ function Album({ data }: { data: Photos }) {
         const title = d.date ? day(d.date) : t("photos.noDate");
         return (
           <section key={d.date} aria-label={title} className="space-y-2">
-            <div className="flex items-baseline justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <h2 className="font-heading text-lg font-semibold">{title}</h2>
-              <span className="text-sm text-muted-foreground tabular-nums">{t("photos.count", { count: d.photos.length })}</span>
+              <span className="flex-1 text-sm text-muted-foreground tabular-nums">{t("photos.count", { count: d.photos.length })}</span>
+              {d.date && <DayWalks date={d.date} />}
             </div>
             <ul className="grid grid-cols-3 gap-1 md:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] md:gap-2">
               {d.photos.map((p) => (
@@ -138,6 +145,13 @@ function Album({ data }: { data: Photos }) {
           </section>
         );
       })}
+      {person && (owns || person.id === me.id) && photos.some((p) => p.takenAt) && (
+        <Button variant="outline" className="self-start" onClick={() => setSetting(true)}>
+          <Clock data-icon="inline-start" aria-hidden />
+          {t("clocks.wrong", { name: person.name })}
+        </Button>
+      )}
+      {person && setting && <ClockSheet person={person} photos={photos} onClose={() => setSetting(false)} />}
       {data.more && <p className="text-sm text-muted-foreground">{t("photos.more", { count: data.photos.length })}</p>}
       {open && <Viewer photo={open} photos={photos} canLike={data.canLike} onShow={show} onClose={() => show()} />}
     </>

@@ -434,5 +434,40 @@
     "when": "{{day}}, {{time}}",
     "whose": "Whose photos",
     "whoSees": "Everyone on the trip can see these photos, and where they were taken if the photo says it."
+  },
+  "walks": {
+    "at": "{{when}}, {{far}} from the start",
+    "hide": "Stop showing it",
+    "hideHint": "It goes for everyone on the trip. The hike stays in kipitrek, and the photos in the album.",
+    "hideTitle": "Stop showing “{{name}}”?",
+    "none": "No photo of the trip was taken during this hike.",
+    "on": "On the hike",
+    "picked": "The photo picked",
+    "see": "See on the hike",
+    "seeOn": "See on the hike: {{name}}",
+    "show": "Show my hike",
+    "showHint": "Everyone on the trip will see the route you recorded, where you were at each time, and the photos along it. You can stop at any time.",
+    "showIt": "Show it",
+    "showOne": "Show my hike: {{name}}",
+    "showTitle": "Show “{{name}}” to the trip?",
+    "theirs": "{{name}} recorded this hike with kipitrek. Each photo sits where its time falls on the track.",
+    "yours": "You recorded this hike with kipitrek. Each photo sits where its time falls on the track."
+  },
+  "clocks": {
+    "by": {
+      "earlier_one": "{{count}} hour earlier",
+      "earlier_other": "{{count}} hours earlier",
+      "later_one": "{{count}} hour later",
+      "later_other": "{{count}} hours later"
+    },
+    "during": "During {{name}}",
+    "earlier": "One hour earlier",
+    "examples": "Two of the photos",
+    "hint": "If the camera had the wrong time, all these photos move together, and those added later too.",
+    "later": "One hour later",
+    "notDuring": "Not during a hike",
+    "same": "As the camera said",
+    "title": "Fix the times of {{name}}'s photos",
+    "wrong": "Are {{name}}'s times wrong?"
   }
 }

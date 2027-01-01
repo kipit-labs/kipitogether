@@ -1,4 +1,5 @@
-// Package hikes puts hikes planned in kipitrek on the days of a trip: a copy, so everyone in the trip has the route.
+// Package hikes puts hikes planned in kipitrek on the days of a trip, and shows it those its members recorded: copies, so
+// everyone in the trip has them.
 package hikes
 
 import (
@@ -11,15 +12,22 @@ import (
 	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
 )
 
+// App is kipitrek.
+type App interface {
+	domain.HikesApp
+	domain.WalksApp
+}
+
 type Service struct {
 	trips domain.TripRepository
 	repo  domain.HikeRepository
-	app   domain.HikesApp // nil: not connected to kipitid
+	walks domain.WalkRepository
+	app   App // nil: not connected to kipitid
 	save  func(ctx context.Context, me, trip, id string, in plan.EventEdit) (string, error)
 }
 
-func NewService(trips domain.TripRepository, repo domain.HikeRepository, app domain.HikesApp, ps *plan.Service) *Service {
-	return &Service{trips: trips, repo: repo, app: app, save: ps.SaveEvent}
+func NewService(trips domain.TripRepository, repo domain.HikeRepository, walks domain.WalkRepository, app App, ps *plan.Service) *Service {
+	return &Service{trips: trips, repo: repo, walks: walks, app: app, save: ps.SaveEvent}
 }
 
 // Planned are the person's own hikes they may put in the trip, nil when there is no kipitrek for them.
