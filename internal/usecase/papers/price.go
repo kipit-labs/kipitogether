@@ -37,17 +37,7 @@ func priceOf(p page) (int64, string, bool) {
 			if c := currencies[f.currency]; c != "" {
 				f.currency = c
 			}
-			s := m[2] + m[3]
-			c := cents.FindString(s)
-			for _, r := range s[:len(s)-len(c)] + strings.TrimLeft(c, ".,") {
-				if r >= '0' && r <= '9' {
-					f.n = f.n*10 + int64(r-'0')
-				}
-			}
-			if c == "" && f.currency != "JPY" {
-				f.n *= 100
-			}
-			if f.n == 0 || len(s) > 14 {
+			if f.n = minor(m[2]+m[3], f.currency); f.n == 0 {
 				continue
 			}
 			all = append(all, f)
@@ -66,4 +56,22 @@ func priceOf(p page) (int64, string, bool) {
 	best := slices.MaxFunc(totals, func(a, b found) int { return int(a.n - b.n) })
 	guess = guess && slices.ContainsFunc(all, func(f found) bool { return f != best })
 	return best.n, best.currency, guess
+}
+
+// minor is the amount s in minor units of currency, 0 for none or too long a number.
+func minor(s, currency string) int64 {
+	if len(s) > 14 {
+		return 0
+	}
+	c := cents.FindString(s)
+	var n int64
+	for _, r := range s[:len(s)-len(c)] + strings.TrimLeft(c, ".,") {
+		if r >= '0' && r <= '9' {
+			n = n*10 + int64(r-'0')
+		}
+	}
+	if c == "" && currency != "JPY" {
+		n *= 100
+	}
+	return n
 }

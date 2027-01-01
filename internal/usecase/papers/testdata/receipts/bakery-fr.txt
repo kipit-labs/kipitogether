@@ -1,0 +1,12 @@
+Boulangerie Petitpain
+
+13-06-2027 07:41
+
+3 croissant 3,60
+2 baguette trad 2,70
+1 tarte myrtille 4,20
+A PAYER 10,50 EUR
+Especes 20,00
+Rendu 9,50
+
+Bonne journee

@@ -38,7 +38,7 @@ func (s *Service) Add(ctx context.Context, as domain.Asker, trip, name string, f
 	return s.app.AddPaper(ctx, as, t.Space, name, file)
 }
 
-// Get is a paper of the trip's, with what it says as a ticket once it is read.
+// Get is a paper of the trip's, with what it seems to be and to say once it is read.
 func (s *Service) Get(ctx context.Context, as domain.Asker, trip, id string) (domain.Paper, error) {
 	t, err := s.trip(ctx, as, trip, spaces.Viewer)
 	if err != nil {
@@ -46,8 +46,8 @@ func (s *Service) Get(ctx context.Context, as domain.Asker, trip, id string) (do
 	}
 	p, err := s.app.Paper(ctx, as, t.Space, id)
 	if err == nil && p.Status == "read" {
-		ticket := ReadTicket(p.Text, t.Starts, t.Ends, s.clock.Now())
-		p.Ticket = &ticket
+		kind, ticket, receipt := Read(p.Text, t.Starts, t.Ends, s.clock.Now())
+		p.Kind, p.Ticket, p.Receipt = kind, &ticket, &receipt
 	}
 	return p, err
 }

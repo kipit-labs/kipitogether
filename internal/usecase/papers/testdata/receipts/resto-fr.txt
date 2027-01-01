@@ -1,0 +1,14 @@
+Auberge du Lac Blanc
+SARL Exemple - SIRET 000 000 000
+Le 13/06/2027 à 21:14
+Table 7 Couverts 3
+
+3 Menu du jour 66,00
+1 Pichet rouge 50cl 9,50
+3 Café 6,00
+Total HT 74,09
+TVA 10% 7,41
+TOTAL TTC 81,50 €
+Carte bancaire 81,50
+
+Service compris

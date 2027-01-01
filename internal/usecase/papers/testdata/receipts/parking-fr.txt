@@ -1,0 +1,8 @@
+PARKING DU GLACIER
+Recu de paiement
+Entree 12/06/2027 08:12
+Sortie 12/06/2027 17:55
+Duree 9h43
+Montant TTC 14,00 €
+dont TVA 20% 2,33 €
+Paiement: CB sans contact
