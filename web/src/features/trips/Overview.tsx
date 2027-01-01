@@ -20,9 +20,10 @@ import { PaperSheet } from "@/features/papers/PaperSheet";
 import { ACCEPT, usePapers } from "@/features/papers/usePapers";
 import { EventSheet } from "@/features/plan/EventSheet";
 import { Ask } from "@/features/polls/Ask";
+import { PickForm } from "@/features/polls/Choices";
 import { Nudge } from "@/features/polls/Nudge";
 import { Waiting } from "@/features/polls/Poll";
-import { count, missing } from "@/features/polls/state";
+import { count, missing, ofChoices } from "@/features/polls/state";
 import { GoAgain, Recap } from "@/features/recap/Recap";
 import { TodoSheet } from "@/features/todos/TodoSheet";
 import { TodoList } from "@/features/todos/Todos";
@@ -208,14 +209,17 @@ function ForYou() {
 function Asked({ poll }: { poll: Poll }) {
   const { t } = useTranslation();
   const { id, base, members } = usePlan();
+  const choices = ofChoices(poll);
   const answer = useChange((a: "yes" | "no") => api.answer(id, poll.id, { [poll.options[0].id]: a }));
   return (
     <li className="space-y-2">
       <div>
         <p className="font-medium break-words">{poll.question}</p>
-        <p className="text-sm text-muted-foreground">{t("polls.askedBy", { name: nameOf(members, poll.by) ?? t("polls.someone") })}</p>
+        <p className="text-sm text-muted-foreground">{t(choices ? "polls.pickAll" : "polls.askedBy", { name: nameOf(members, poll.by) ?? t("polls.someone") })}</p>
       </div>
-      {poll.dates ? (
+      {choices ? (
+        <PickForm poll={poll} />
+      ) : poll.dates ? (
         <Button asChild variant="outline" className="w-full">
           <Link to={`${base}/polls/${poll.id}`}>{t("polls.answer")}</Link>
         </Button>
@@ -238,7 +242,7 @@ function Question({ poll }: { poll: Poll }) {
   const { range } = useDates();
   const [first] = poll.options;
   const chosen = poll.options.find((o) => o.id === poll.chosen);
-  const result = chosen ? range(chosen) : poll.dates ? t("polls.noneChosen") : t("polls.result", { yes: count(first, "yes", people), no: count(first, "no", people) });
+  const result = chosen ? chosen.text || range(chosen) : poll.dates || ofChoices(poll) ? t("polls.noneChosen") : t("polls.result", { yes: count(first, "yes", people), no: count(first, "no", people) });
   return (
     <li className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
       <div className="min-w-0">

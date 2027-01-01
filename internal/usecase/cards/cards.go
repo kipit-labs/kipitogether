@@ -48,7 +48,7 @@ type Trip struct {
 	// Next is what comes next in the plan, nil without dates or once it is over.
 	Next  *Next      `json:"next"`
 	Hikes []HikeName `json:"hikes"`
-	// Polls are those still open.
+	// Polls are those still open, but for those of choices: the apps reading this don't know them yet.
 	Polls []PollName `json:"polls"`
 }
 
@@ -104,6 +104,7 @@ type Poll struct {
 // Option is a poll's: Mine is the person's own answer, "" for none yet.
 type Option struct {
 	ID     string        `json:"id"`
+	Text   string        `json:"text"`
 	Starts string        `json:"starts"`
 	Ends   string        `json:"ends"`
 	Yes    int           `json:"yes"`
@@ -139,7 +140,7 @@ func (s *Service) Trip(ctx context.Context, me, id string) (Trip, error) {
 		}
 	}
 	for _, o := range p.Polls {
-		if !o.Closed {
+		if !o.Closed && !o.Choices() {
 			c.Polls = append(c.Polls, PollName{ID: o.ID, Question: o.Question})
 		}
 	}
@@ -161,13 +162,14 @@ func (s *Service) Hike(ctx context.Context, me, trip, event string) (Hike, error
 	return Hike{}, domain.ErrNotFound
 }
 
+// Poll is ErrNotFound for one of choices too, which an app that doesn't know them would show as the question many times.
 func (s *Service) Poll(ctx context.Context, me, trip, id string) (Poll, error) {
 	p, err := s.trips.GetPlan(ctx, me, trip)
 	if err != nil {
 		return Poll{}, err
 	}
 	for _, o := range p.Polls {
-		if o.ID == id {
+		if o.ID == id && !o.Choices() {
 			return poll(p, o, me), nil
 		}
 	}
@@ -193,7 +195,7 @@ func Options(o domain.Poll, me string) []Option {
 		for _, a := range opt.Answers {
 			said[a]++
 		}
-		out = append(out, Option{ID: opt.ID, Starts: opt.Starts, Ends: opt.Ends,
+		out = append(out, Option{ID: opt.ID, Text: opt.Text, Starts: opt.Starts, Ends: opt.Ends,
 			Yes: said[domain.Yes], Maybe: said[domain.Maybe], No: said[domain.No], Mine: opt.Answers[me]})
 	}
 	return out

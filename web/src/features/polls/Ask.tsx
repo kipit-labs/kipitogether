@@ -14,21 +14,23 @@ import { api } from "@/lib/api";
 import { useDates } from "@/lib/useDates";
 
 const MAX = 10;
+type Kind = "yesNo" | "choices" | "dates";
 
-/** Asks the others: yes or no, or which of some dates they can make. */
+/** Asks the others: yes or no, which of some choices suit them, or which of some dates they can make. */
 export function Ask({ dates: first = false, onClose }: { dates?: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const { id, base } = usePlan();
   const { locale } = useDates();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const [dates, setDates] = useState(first);
+  const [kind, setKind] = useState<Kind>(first ? "dates" : "yesNo");
+  const dates = kind === "dates";
   const [rows, setRows] = useState(2);
   const [missing, setMissing] = useState(false);
   const ask = useChange(
-    ({ question, ranges }: { question: string; ranges: { starts: string; ends: string }[] }) => api.ask(id, question, ranges),
+    ({ question, ...of }: { question: string; dates?: { starts: string; ends: string }[]; choices?: string[] }) => api.ask(id, question, of),
     async (made) => {
-      if (dates) {
+      if (kind !== "yesNo") {
         await client.invalidateQueries({ queryKey: ["trips", id] }); // its page leads back to the trip while the trip hasn't it
         await navigate(`${base}/polls/${made.id}`);
       }
@@ -43,14 +45,26 @@ export function Ask({ dates: first = false, onClose }: { dates?: boolean; onClos
       busy={ask.isPending}
       onClose={onClose}
       onSubmit={({ question, ...fields }) => {
-        const ranges = Array.from({ length: dates ? rows : 0 }, (_, i) => ({ starts: fields[`starts${i}`], ends: fields[`ends${i}`] })).filter((r) => r.ends);
-        if (dates && ranges.length < 2) return setMissing(true);
-        ask.mutate({ question, ranges });
+        const all = <T,>(of: (i: number) => T) => Array.from({ length: rows }, (_, i) => of(i));
+        if (kind === "yesNo") return ask.mutate({ question });
+        const ranges = dates ? all((i) => ({ starts: fields[`starts${i}`], ends: fields[`ends${i}`] })).filter((r) => r.ends) : [];
+        const choices = dates ? [] : all((i) => fields[`choice${i}`].trim()).filter(Boolean);
+        if (ranges.length + choices.length < 2) return setMissing(true);
+        ask.mutate(dates ? { question, dates: ranges } : { question, choices });
       }}
     >
-      <Segmented value={dates ? "dates" : "yesNo"} onValueChange={(v) => setDates(v === "dates")} aria-label={t("polls.kind")} className="w-full">
+      <Segmented
+        value={kind}
+        onValueChange={(v) => {
+          setKind(v as Kind);
+          setMissing(false);
+        }}
+        aria-label={t("polls.kind")} className="w-full">
         <SegmentedItem value="yesNo" className="flex-1">
           {t("polls.yesNo")}
+        </SegmentedItem>
+        <SegmentedItem value="choices" className="flex-1">
+          {t("polls.choices")}
         </SegmentedItem>
         <SegmentedItem value="dates" className="flex-1">
           {t("polls.dates")}
@@ -66,20 +80,25 @@ export function Ask({ dates: first = false, onClose }: { dates?: boolean; onClos
         defaultValue={dates ? t("polls.whichDates") : ""}
         placeholder={t("polls.example")}
       />
-      {dates && (
+      {kind !== "yesNo" && (
         <div className="space-y-3">
-          {Array.from({ length: rows }, (_, i) => (
-            <DateRangeField key={i} label={t("polls.option", { n: i + 1 })} fromName={`starts${i}`} toName={`ends${i}`} locale={locale} />
-          ))}
+          {Array.from({ length: rows }, (_, i) =>
+            dates ? (
+              <DateRangeField key={`dates${i}`} label={t("polls.option", { n: i + 1 })} fromName={`starts${i}`} toName={`ends${i}`} locale={locale} />
+            ) : (
+              <FloatingInput key={`choice${i}`} label={t("polls.choice", { n: i + 1 })} name={`choice${i}`} maxLength={120} autoComplete="off" />
+            ),
+          )}
+          {!dates && <p className="px-1 text-sm text-muted-foreground">{t("polls.severalHint")}</p>}
           {missing && (
             <p role="alert" className="px-1 text-sm text-destructive">
-              {t("errors.invalid_poll_dates")}
+              {t(dates ? "errors.invalid_poll_dates" : "errors.invalid_poll_choices")}
             </p>
           )}
           {rows < MAX && (
-            <Button variant="outline" size="sm" onClick={() => setRows(rows + 1)}>
+            <Button type="button" variant="outline" size="sm" onClick={() => setRows(rows + 1)}>
               <Plus data-icon="inline-start" aria-hidden />
-              {t("polls.addDates")}
+              {t(dates ? "polls.addDates" : "polls.addChoice")}
             </Button>
           )}
         </div>

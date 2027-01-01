@@ -68,6 +68,7 @@ type optionRow struct {
 	Position int
 	Starts   string
 	Ends     string
+	Text     string
 }
 
 // GetPlan reads the trip in one transaction, so its parts agree. Votes, answers and to-dos of someone who left are kept,
@@ -163,7 +164,7 @@ func readPolls(ctx context.Context, tx bun.Tx, p *domain.Plan) error {
 			if o.PollID != r.ID {
 				continue
 			}
-			opt := domain.Option{ID: o.ID, Starts: o.Starts, Ends: o.Ends, Answers: map[string]domain.Answer{}}
+			opt := domain.Option{ID: o.ID, Text: o.Text, Starts: o.Starts, Ends: o.Ends, Answers: map[string]domain.Answer{}}
 			for _, v := range votes {
 				if v.OptionID == o.ID {
 					opt.Answers[v.UserID] = v.Answer
@@ -327,7 +328,7 @@ func (s *Store) AddPoll(ctx context.Context, trip string, p domain.Poll) error {
 			return mapErr(err)
 		}
 		for i, o := range p.Options {
-			if _, err := tx.NewInsert().Model(&optionRow{ID: o.ID, PollID: p.ID, Position: i, Starts: o.Starts, Ends: o.Ends}).Exec(ctx); err != nil {
+			if _, err := tx.NewInsert().Model(&optionRow{ID: o.ID, PollID: p.ID, Position: i, Starts: o.Starts, Ends: o.Ends, Text: o.Text}).Exec(ctx); err != nil {
 				return mapErr(err)
 			}
 		}

@@ -88,7 +88,8 @@ The test: friends use it for one trip without needing an explanation. Everyone h
       from members, and can be removed with their votes
 - [ ] A guest who makes an account keeps their votes
 - [ ] Drawing board in a trip, such as [Excalidraw](https://github.com/excalidraw/excalidraw): one person at a time first, live together after
-- [ ] Choice polls (which hut?)
+- [x] Choice polls (which hut?)
+- [ ] Choice polls answered in kipitchat
 - [ ] Packing lists
 - [ ] Expenses made without signal, sent later
 - [ ] Weather warning before a hike

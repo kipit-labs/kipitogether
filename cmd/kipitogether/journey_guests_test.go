@@ -101,6 +101,11 @@ func TestJourneyGuest(t *testing.T) {
 	}
 
 	option := v.Polls[0].Options[0].ID
+	which := add(t, bo, trip+"/polls", map[string]any{"question": "Which hut?", "choices": []string{"Merle", "Camp"}})
+	if v, _ = see(t, sam); v.Polls[0].ID != which || v.Polls[0].Options[1].Text != "Camp" {
+		t.Errorf("choices = %+v", v.Polls)
+	}
+	want(t, "close it", bo.do("POST", trip+"/polls/"+which+"/close", map[string]string{}, nil), http.StatusNoContent)
 	answer := func(a string) response {
 		return sam.do("PUT", "/api/guest/polls/"+poll+"/answers", map[string]string{option: a}, nil)
 	}

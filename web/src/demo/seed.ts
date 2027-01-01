@@ -33,8 +33,8 @@ export async function seed() {
     await sql(...wanted.map((w): Statement => ["INSERT INTO event_votes (event_id, user_id) VALUES (?, ?)", made.id, id(w)]));
   };
   /** Asks something as someone, with what each says of each option in order. */
-  const poll = async (trip: string, by: string, question: string, dates: { starts: string; ends: string }[], answers: Record<string, Answer[]>) => {
-    const made = await api.ask(trip, question, dates);
+  const poll = async (trip: string, by: string, question: string, of: Parameters<typeof api.ask>[2], answers: Record<string, Answer[]>) => {
+    const made = await api.ask(trip, question, of);
     const { options } = (await api.trip(trip)).polls.find((p) => p.id === made.id)!;
     await sql(
       ["UPDATE polls SET created_by = ? WHERE id = ?", id(by), made.id],
@@ -48,7 +48,7 @@ export async function seed() {
 
   const { id: trip } = await api.addTrip({ name: t.weekend, starts: "", ends: "", timeZone });
   await join(trip, "lea", "tom", "ines");
-  const dates = await poll(trip, "alex", t.whichWeekend, [weekend(-15), weekend(-8), weekend(-1)], {
+  const dates = await poll(trip, "alex", t.whichWeekend, { dates: [weekend(-15), weekend(-8), weekend(-1)] }, {
     alex: ["yes", "yes", "yes"],
     lea: ["no", "yes", "yes"],
     tom: ["yes", "maybe", "yes"],
@@ -61,11 +61,12 @@ export async function seed() {
     const made = await api.addTodo(trip, { text: text as string, person: who ? id(who as string) : "", due: addDays(today, due as number), version: 0 });
     if (done) await api.setTodoDone(trip, made.id, true);
   }
-  await poll(trip, "lea", t.sunrise, [], { lea: ["yes"], tom: ["yes"] });
+  await poll(trip, "lea", t.sunrise, {}, { lea: ["yes"], tom: ["yes"] });
 
   const { id: lisbon } = await api.addTrip({ name: t.lisbon, starts: "", ends: "", timeZone: "Europe/Lisbon" });
   await join(lisbon, "lea", "tom");
   for (const [title, wanted] of t.lisbonIdeas) await idea(lisbon, title as string, wanted as string[]);
   await api.addTodo(lisbon, { text: t.lisbonTodo, person: "tom", due: "", version: 0 });
-  await poll(lisbon, "alex", t.lisbonDates, [weekend(90), weekend(97), weekend(111)], { alex: ["yes", "maybe", "yes"], lea: ["yes", "yes", "yes"] });
+  await poll(lisbon, "alex", t.lisbonDates, { dates: [weekend(90), weekend(97), weekend(111)] }, { alex: ["yes", "maybe", "yes"], lea: ["yes", "yes", "yes"] });
+  await poll(lisbon, "lea", t.lisbonStay, { choices: [...t.lisbonStays] }, { lea: ["yes", "no", "yes"], tom: ["no", "no", "yes"] });
 }

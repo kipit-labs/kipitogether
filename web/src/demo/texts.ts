@@ -33,6 +33,8 @@ const en = {
   whichWeekend: "Which weekend?",
   lisbon: "Lisbon in spring",
   lisbonDates: "When can you make it?",
+  lisbonStay: "Where do we stay?",
+  lisbonStays: ["A flat in Alfama", "A hostel in Baixa", "A guesthouse in Graça"],
   lisbonIdeas: [
     ["Tram 28, early", ["alex", "lea"]],
     ["A day by the sea in Cascais", ["lea"]],
@@ -71,6 +73,8 @@ const fr: DemoTexts = {
   whichWeekend: "Quel week-end ?",
   lisbon: "Lisbonne au printemps",
   lisbonDates: "Quand êtes-vous libres ?",
+  lisbonStay: "Où dort-on ?",
+  lisbonStays: ["Un appartement à Alfama", "Une auberge de jeunesse à Baixa", "Une maison d'hôtes à Graça"],
   lisbonIdeas: [
     ["Le tram 28, tôt le matin", ["alex", "lea"]],
     ["Une journée à la mer, à Cascais", ["lea"]],

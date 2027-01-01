@@ -21,7 +21,7 @@ unless you open registration, English and French.
 **Status: version 1 is built**, and kipitspend's budget, kipitdocs's tickets, receipts and photos and kipitrek's hikes are in the trip, with the photos where they were taken, and a recap once it is over. Next: the recap of the year. See the [roadmap](ROADMAP.md).
 
 - **Trips**, with dates or without them yet. Members are owners, editors or viewers.
-- **Polls**: dates (yes, maybe, no) or a yes / no question. Closing a date poll sets the trip's dates.
+- **Polls**: dates (yes, maybe, no), choices (all those that suit one) or a yes / no question. Closing a date poll sets the trip's dates.
 - **The plan**, day by day, and ideas to vote on and drag onto a day. Move the trip and day 2 stays day 2.
 - **To-dos** with a person and a day.
 - **Today**: what is on now and what is next, readable without signal.
@@ -287,9 +287,9 @@ are `{"error", "code", "params"}`.
 | POST | `/api/trips/{trip}/todos` | editor | Adds a to-do. |
 | PUT DELETE | `/api/trips/{trip}/todos/{id}` | editor | Changes it; deletes it. |
 | PUT | `/api/trips/{trip}/todos/{id}/done` | editor, or its person | Ticks it: `{done}`. |
-| POST | `/api/trips/{trip}/polls` | editor | Asks: a question, or 2 to 10 ranges of days. |
+| POST | `/api/trips/{trip}/polls` | editor | Asks: a `{question}` of yes or no, or with 2 to 10 `dates`, ranges of days, or `choices`, texts. |
 | PUT | `/api/trips/{trip}/polls/{id}/answers` | member | One's answers, by option. |
-| POST | `/api/trips/{trip}/polls/{id}/close` | editor | Closes it; a `{choice}` of dates becomes the trip's. |
+| POST | `/api/trips/{trip}/polls/{id}/close` | editor | Closes it; with the option picked as `{choice}`, if any; dates become the trip's. |
 | POST | `/api/trips/{trip}/polls/{id}/nudge` | editor | Reminds those who haven't answered, once a day. |
 | DELETE | `/api/trips/{trip}/polls/{id}` | editor | Deletes it. |
 | POST | `/api/trips/{trip}/again` | member | Makes the person [another trip](#the-recap) from this one: `{name, timeZone, people, todos, ideas, plan}` → `{id, without}`, `without` being the names of those who couldn't be added. |
@@ -317,9 +317,9 @@ are `{"error", "code", "params"}`.
 | GET | `/api/calendar/{token}.ics` | the link | The trips of whose link it is. |
 | GET | `/api/world/v1/app` | none | `{app: "kipitogether"}`, for an app that knows this one only by its client id. |
 | GET | `/api/world/v1/trips` | [pass](https://github.com/kipit-labs/kipitid#passes) | The trips of whose pass it is, but those archived: `[{id, name, starts, ends, space, canEdit}]`; `space` is its id at kipitid, which the other apps know it by, `""` for one of this app's own. |
-| GET | `/api/world/v1/trips/{trip}` | pass | The trip in a few words: as above, and `{members: [{name, avatarId}], next: {title, date, starts}, hikes: [{id, name, date, distanceM, elevationGainM}], polls: [{id, question}]}`; `polls` are those still open, `next` is `null` without dates or once over, a hike's `id` its event's. |
+| GET | `/api/world/v1/trips/{trip}` | pass | The trip in a few words: as above, and `{members: [{name, avatarId}], next: {title, date, starts}, hikes: [{id, name, date, distanceM, elevationGainM}], polls: [{id, question}]}`; `polls` are those still open, without those of choices, `next` is `null` without dates or once over, a hike's `id` its event's. |
 | GET | `/api/world/v1/trips/{trip}/hikes/{id}` | pass | A hike of the plan: as in `hikes`, with `trip` and `outline`, its track thinned to draw small. |
-| GET | `/api/world/v1/trips/{trip}/polls/{id}` | pass | A poll as that person sees it: `{id, question, trip, dates, options: [{id, starts, ends, yes, maybe, no, mine}], closed, chosen, waiting}`; `waiting` are the names of the others who haven't answered it all. |
+| GET | `/api/world/v1/trips/{trip}/polls/{id}` | pass | A poll as that person sees it: `{id, question, trip, dates, options: [{id, starts, ends, yes, maybe, no, mine}], closed, chosen, waiting}`; `waiting` are the names of the others who haven't answered it all. `404` for a poll of choices. |
 | PUT | `/api/world/v1/trips/{trip}/polls/{id}/answers` | pass to change things | Their answers, `{<option>: "yes" \| "maybe" \| "no" \| ""}`, `""` to take one back. `403 read_only_pass`, `409 poll_closed`. |
 
 ## Development

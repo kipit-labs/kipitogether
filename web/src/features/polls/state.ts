@@ -1,9 +1,18 @@
-import type { Option, Person, Poll } from "@/lib/api";
+import type { Answer, Option, Person, Poll } from "@/lib/api";
 
 type People = { person: Person }[];
 
 /** Those of people who left an option of the poll without an answer. */
 export const missing = (poll: Poll, people: People) => people.filter((m) => poll.options.some((o) => !o.answers[m.person.id])).map((m) => m.person);
+
+/** Whether its options are some to pick from, rather than days or yes and no. */
+export const ofChoices = (poll: { options: Pick<Option, "text">[] }) => !!poll.options[0]?.text;
+
+/** What to send when someone picks the option id, or no more: those they said nothing of don't suit them. */
+export const picking = (options: { id: string; mine?: Answer | "" }[], id: string, on: boolean): Record<string, Answer> => ({
+  ...Object.fromEntries(options.filter((o) => !o.mine).map((o) => [o.id, "no" as const])),
+  [id]: on ? "yes" : "no",
+});
 
 /** How many of them say so; those who left the trip don't count. */
 export const count = (option: Option, answer: string, people: People) => people.filter((m) => option.answers[m.person.id] === answer).length;

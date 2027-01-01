@@ -13,17 +13,18 @@ import (
 )
 
 const (
-	minRanges, maxRanges = 2, 10
+	minOptions, maxOptions = 2, 10
 	// nudgeEvery is how long a poll waits between two nudges.
 	nudgeEvery = 24 * time.Hour
 )
 
 var (
-	ErrRanges = domain.Coded(domain.ErrInvalid, "invalid_poll_dates", "a date poll has 2 to 10 different ranges of days, each with a first and a last day in order")
-	ErrAnswer = domain.Coded(domain.ErrInvalid, "invalid_answer", "an answer is yes or no, or maybe for dates")
-	ErrClosed = domain.Coded(domain.ErrConflict, "poll_closed", "this poll is closed")
-	ErrNudged = domain.Coded(domain.ErrLimited, "nudged_already", "they were nudged in the last 24 hours")
-	ErrChoice = domain.Coded(domain.ErrInvalid, "invalid_choice", "not one of the poll's dates")
+	ErrRanges  = domain.Coded(domain.ErrInvalid, "invalid_poll_dates", "a date poll has 2 to 10 different ranges of days, each with a first and a last day in order")
+	ErrChoices = domain.Coded(domain.ErrInvalid, "invalid_poll_choices", "a poll of choices has 2 to 10 different ones, of 1 to 120 characters")
+	ErrAnswer  = domain.Coded(domain.ErrInvalid, "invalid_answer", "an answer is yes or no, or maybe for dates")
+	ErrClosed  = domain.Coded(domain.ErrConflict, "poll_closed", "this poll is closed")
+	ErrNudged  = domain.Coded(domain.ErrLimited, "nudged_already", "they were nudged in the last 24 hours")
+	ErrChoice  = domain.Coded(domain.ErrInvalid, "invalid_choice", "not one of the poll's dates or choices")
 )
 
 // Range is the first and last day of a date poll's option.
@@ -32,8 +33,9 @@ type Range struct {
 	Ends   string `json:"ends"`
 }
 
-// Ask adds a poll and tells the others: of dates with ranges, a yes / no question without. It returns its id.
-func (s *Service) Ask(ctx context.Context, me domain.User, trip, question string, ranges []Range) (string, error) {
+// Ask adds a poll and tells the others: of dates with ranges, of choices with those, a yes / no question with neither. It
+// returns its id.
+func (s *Service) Ask(ctx context.Context, me domain.User, trip, question string, ranges []Range, choices []string) (string, error) {
 	p, err := s.plan(ctx, me.ID, trip, spaces.Editor)
 	if err != nil {
 		return "", err
@@ -45,22 +47,44 @@ func (s *Service) Ask(ctx context.Context, me domain.User, trip, question string
 	if len(p.Polls) >= maxItems {
 		return "", ErrFull
 	}
-	if !poll.Dates {
-		poll.Options = []domain.Option{{ID: ids.New()}}
-	} else if len(ranges) < minRanges || len(ranges) > maxRanges {
-		return "", ErrRanges
-	}
-	for i, r := range ranges {
-		if !validDate(r.Starts) || !validDate(r.Ends) || r.Ends < r.Starts || slices.Contains(ranges[:i], r) {
-			return "", ErrRanges
-		}
-		poll.Options = append(poll.Options, domain.Option{ID: ids.New(), Starts: r.Starts, Ends: r.Ends})
+	if poll.Options, err = options(ranges, choices); err != nil {
+		return "", err
 	}
 	if err := s.repo.AddPoll(ctx, trip, poll); err != nil {
 		return "", err
 	}
 	s.push.Asked(ctx, me, p.Trip, poll, others(p.Members, me.ID))
 	return poll.ID, nil
+}
+
+func options(ranges []Range, choices []string) ([]domain.Option, error) {
+	if len(ranges)+len(choices) == 0 {
+		return []domain.Option{{ID: ids.New()}}, nil
+	}
+	var out []domain.Option
+	for i, r := range ranges {
+		if !validDate(r.Starts) || !validDate(r.Ends) || r.Ends < r.Starts || slices.Contains(ranges[:i], r) {
+			return nil, ErrRanges
+		}
+		out = append(out, domain.Option{ID: ids.New(), Starts: r.Starts, Ends: r.Ends})
+	}
+	if len(choices) == 0 {
+		if len(out) < minOptions || len(out) > maxOptions {
+			return nil, ErrRanges
+		}
+		return out, nil
+	}
+	for _, c := range choices {
+		text, err := title(c)
+		if err != nil || slices.ContainsFunc(out, func(o domain.Option) bool { return o.Text == text }) {
+			return nil, ErrChoices
+		}
+		out = append(out, domain.Option{ID: ids.New(), Text: text})
+	}
+	if len(ranges) > 0 || len(out) < minOptions || len(out) > maxOptions {
+		return nil, ErrChoices
+	}
+	return out, nil
 }
 
 // open is one of p's polls, when it still takes answers.
@@ -105,7 +129,8 @@ func Answerable(p domain.Plan, id string, answers map[string]domain.Answer) erro
 	return nil
 }
 
-// Close ends the answers. choice, an option of a date poll or "", becomes the trip's dates: its days keep their events.
+// Close ends the answers. choice is the option picked, "" for none: of a date poll, it becomes the trip's dates, whose days
+// keep their events.
 func (s *Service) Close(ctx context.Context, me, trip, id, choice string) error {
 	p, err := s.plan(ctx, me, trip, spaces.Editor)
 	if err != nil {
@@ -117,12 +142,14 @@ func (s *Service) Close(ctx context.Context, me, trip, id, choice string) error 
 	}
 	if choice != "" {
 		i := slices.IndexFunc(poll.Options, func(o domain.Option) bool { return o.ID == choice })
-		if i < 0 || !poll.Dates {
+		if i < 0 || !poll.Dates && !poll.Choices() {
 			return ErrChoice
 		}
-		// First, as kipitid may be away: the poll then stays open, to close again.
-		if err := s.spaces.Edit(ctx, me, trip, trips.Change{Starts: &poll.Options[i].Starts, Ends: &poll.Options[i].Ends}); err != nil {
-			return err
+		if poll.Dates {
+			// First, as kipitid may be away: the poll then stays open, to close again.
+			if err := s.spaces.Edit(ctx, me, trip, trips.Change{Starts: &poll.Options[i].Starts, Ends: &poll.Options[i].Ends}); err != nil {
+				return err
+			}
 		}
 	}
 	return s.repo.ClosePoll(ctx, trip, id, choice)

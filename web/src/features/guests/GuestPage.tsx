@@ -14,6 +14,8 @@ import { cn } from "cn";
 
 import { useHikeFacts } from "@/features/hikes/useHikes";
 import { Place } from "@/features/plan/EventCard";
+import { Choices } from "@/features/polls/Choices";
+import { ofChoices } from "@/features/polls/state";
 import { Face } from "@/features/trips/parts";
 import { type Answer, ApiError, type GuestEvent, type GuestPoll, type GuestTodo, guestApi, type GuestView } from "@/lib/api";
 import { addDays, clock, dayCount } from "@/lib/dates";
@@ -153,7 +155,7 @@ function Trip({ view, token }: { view: GuestView; token: string }) {
                   </ul>
                 )}
                 {polls.map((poll) => (
-                  <Poll key={poll.id} poll={poll} token={token} />
+                  <Poll key={poll.id} poll={poll} token={token} count={people.length} />
                 ))}
               </Section>
             )}
@@ -264,7 +266,7 @@ function Todo({ todo, token, late }: { todo: GuestTodo; token: string; late: boo
   );
 }
 
-function Poll({ poll, token }: { poll: GuestPoll; token: string }) {
+function Poll({ poll, token, count }: { poll: GuestPoll; token: string; count: number }) {
   const { t } = useTranslation();
   const { range } = useDates();
   const answer = useGuestChange(token, (a: Record<string, Answer>) => guestApi(token).answer(poll.id, a));
@@ -272,9 +274,12 @@ function Poll({ poll, token }: { poll: GuestPoll; token: string }) {
     <div className="space-y-2">
       <div>
         <p className="font-medium break-words">{poll.question}</p>
-        <p className="text-sm text-muted-foreground">{t("polls.askedBy", { name: poll.by || t("polls.someone") })}</p>
+        <p className="text-sm text-muted-foreground">{t(ofChoices(poll) ? "polls.pickAll" : "polls.askedBy", { name: poll.by || t("polls.someone") })}</p>
       </div>
-      {poll.options.map((o) => {
+      {ofChoices(poll) && (
+        <Choices label={poll.question} choices={poll.options} count={count} sending={answer.isPending ? answer.variables : undefined} onAnswer={answer.mutate} />
+      )}
+      {!ofChoices(poll) && poll.options.map((o) => {
         const name = poll.dates ? range(o) : poll.question;
         return (
           <div key={o.id} className="space-y-1.5">

@@ -154,9 +154,10 @@ func (a *API) mountPlan(mux *http.ServeMux, ps *plan.Service) {
 	type ask struct {
 		Question string       `json:"question"`
 		Dates    []plan.Range `json:"dates"`
+		Choices  []string     `json:"choices"`
 	}
 	mux.HandleFunc("POST "+trip+"/polls", making(a, func(r *http.Request, in ask) (string, error) {
-		return ps.Ask(r.Context(), a.me(r), r.PathValue("trip"), in.Question, in.Dates)
+		return ps.Ask(r.Context(), a.me(r), r.PathValue("trip"), in.Question, in.Dates, in.Choices)
 	}))
 	mux.HandleFunc("PUT "+trip+"/polls/{id}/answers", with(a, func(r *http.Request, in map[string]domain.Answer) error {
 		me, trip, id := at(r)
