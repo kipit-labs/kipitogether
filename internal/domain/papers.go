@@ -9,7 +9,7 @@ import (
 const MaxFileBytes = 50 << 20
 
 // ErrPaper is a file kipitdocs refused.
-var ErrPaper = Coded(ErrInvalid, "paper_refused", "a ticket is a PDF, JPEG or PNG file of 50 MB at most")
+var ErrPaper = Coded(ErrInvalid, "paper_refused", "a paper is a PDF, JPEG or PNG file of 50 MB at most")
 
 // Papers are a trip's in kipitdocs: asked for as the person, never kept here.
 type Papers struct {

@@ -73,7 +73,7 @@
       "todo": "To-do",
       "poll": "Question",
       "expense": "Expense",
-      "ticket": "Ticket"
+      "paper": "Photo or file"
     },
     "dates": "Dates",
     "datesHint": "When they move, each day keeps its events.",
@@ -205,21 +205,33 @@
   },
   "papers": {
     "title": "Tickets and papers",
-    "empty": "No ticket yet. Add one, and its day and times go in the plan.",
-    "add": "Add a ticket",
-    "drop": "Drop a ticket here",
+    "empty": "Nothing yet. Add a photo of a receipt or a ticket: we read it, you check.",
+    "add": "Add a photo or file",
+    "drop": "Drop a photo or file here",
     "all": "See all",
     "ticket": "Ticket",
     "reading": "Reading it. This can take a few seconds.",
-    "check": "Check the ticket",
+    "check": "What is it?",
     "checkHint": "This is what we read. Correct what is wrong. The file is kept in kipitdocs.",
-    "unread": "We couldn't read this one: write what it says. The file is kept in kipitdocs.",
+    "unread": "We couldn't read this one: choose what it is. The file is kept in kipitdocs.",
     "unsure": "Hard to read, please check",
-    "otherDay": "The ticket says {{date}}, which isn't a day of this trip. Choose one.",
+    "otherDay": "It says {{date}}, which isn't a day of this trip. Choose one.",
     "noDay": "We found no date. Choose the day.",
     "spend": "Add the price to the budget",
     "paid": "The price is in the budget.",
     "save": "Add to the plan",
+    "as": {
+      "expense": "Expense",
+      "event": "Event",
+      "paper": "Just keep it"
+    },
+    "kept": "It is with the trip's papers, in kipitdocs. Everyone on the trip can see it there.",
+    "done": "Done",
+    "photo": "The photo added",
+    "whole": "See the whole photo",
+    "smaller": "Make the photo smaller",
+    "otherMoney": "It says {{amount}}. Write it in {{currency}}.",
+    "noDate": "We found no date. Check the day.",
     "signInHint": "To see the tickets, sign in with kipitid again.",
     "kind": {
       "train": "Train {{from}} → {{to}}",
@@ -381,6 +393,6 @@
     "kipitid_session_over": "Sign in with kipitid again first.",
     "app_away": "{{app}} isn't answering. Try again in a few minutes.",
     "expense_refused": "kipitspend refused this expense. Check the amount and the date.",
-    "paper_refused": "kipitdocs refused this file. A ticket is a PDF, JPEG or PNG file of 50 MB at most."
+    "paper_refused": "kipitdocs refused this file. It takes PDF, JPEG and PNG files of 50 MB at most."
   }
 }

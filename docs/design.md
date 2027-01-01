@@ -190,6 +190,14 @@ A date of the trip counts before any other in the text, and a guess between seve
 It was written against 8 made-up tickets, then tried once on 8 others: 6 were wholly right, and 52 of 56 fields. How
 often it is right on real ones is unknown.
 
+Receipts are read the same way, from the same button (`usecase/papers/receipt.go`). Each kind has its words (a total, VAT, a card,
+a till; or a seat, a booking, nights): a receipt has a total, at least two signs of one and more than of a ticket, and a date
+that isn't to come. The person sees the guess as a choice, and changes it in one tap. Against 11 made-up papers, then once on 11
+others: 11 kinds, 8 of 8 dates, 7 of 8 shops and 7 of 8 totals, the wrong one said to be a guess. Real ones are untested. If
+that isn't enough, a model asked with the operator's own key may be an option, off by default.
+
+One paper makes one expense at most: its key is the same as an expense or as a ticket's price.
+
 The event keeps the id of its paper, which only kipitdocs can open: someone who may not see it there gets no link. The
 price goes in the budget first, with a key, then the event in the plan: trying again adds neither twice.
 

@@ -83,6 +83,14 @@ func TestJourneyPapers(t *testing.T) {
 		got.To != "Grenoble" || got.Price != 2450 || got.Currency != "EUR" || len(got.Unsure) != 0 {
 		t.Errorf("read %+v", got)
 	}
+	if p.Kind != "ticket" {
+		t.Errorf("a %q", p.Kind)
+	}
+	docs.answer = `{"id":"01P","title":"Scan","status":"read","text":"Auberge du Lac\n12/06/2026 21:14\nTVA 10% 7,41\nTOTAL TTC 81,50 €\nCarte bancaire 81,50"}`
+	want(t, "read a receipt", bo.do("GET", trip+"/papers/01P", nil, &p), http.StatusOK)
+	if got := p.Receipt; p.Kind != "receipt" || got == nil || got.Shop != "Auberge du Lac" || got.Date != "2026-06-12" || got.Total != 8150 || got.Currency != "EUR" {
+		t.Errorf("read a %q, %+v", p.Kind, got)
+	}
 	if docs.asked != "GET "+there+"/01P" {
 		t.Errorf("asked %q", docs.asked)
 	}

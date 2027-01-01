@@ -18,7 +18,7 @@
 One Go binary with SQLite and the React app embedded, self-hosted, installed as a PWA on phones and desktops. Invite-only
 unless you open registration, English and French.
 
-**Status: version 1 is built**, and kipitspend's budget, kipitdocs's tickets and kipitrek's planned hikes are in the trip. Next: photos. See the [roadmap](ROADMAP.md).
+**Status: version 1 is built**, and kipitspend's budget, kipitdocs's tickets and receipts and kipitrek's planned hikes are in the trip. Next: photos. See the [roadmap](ROADMAP.md).
 
 - **Trips**, with dates or without them yet. Members are owners, editors or viewers.
 - **Polls**: dates (yes, maybe, no) or a yes / no question. Closing a date poll sets the trip's dates.
@@ -142,11 +142,13 @@ A trip kept at kipitid shows its money in kipitspend, once an admin of kipitid l
 could open in kipitspend, and what is there stays there. Needs a kipitid and a kipitspend that know
 [passes](https://github.com/kipit-labs/kipitid#passes).
 
-### Tickets
+### Tickets and receipts
 
 A trip kept at kipitid shows its papers in kipitdocs the same way: "Use other apps", kipitdocs: *See and change* to add
-tickets too. A ticket (PDF, JPEG or PNG, 50 MB at most) goes through kipitogether to kipitdocs, which keeps it and reads its
-text; kipitogether finds the day, times, places and price in it, and a person checks them before they are in the plan.
+some too. A photo or file (PDF, JPEG or PNG, 50 MB at most) goes through kipitogether to kipitdocs, which keeps it and reads its
+text. kipitogether then tells what it is: a receipt makes an expense of its shop, date and total, a ticket an event of its day,
+times, places and price, and anything else is only kept. A person checks it, or says it is something else, before it counts.
+Expenses need [kipitspend](#the-budget).
 A proxy in front of kipitogether must let bodies of 50 MB through.
 
 ### Hikes
@@ -252,9 +254,9 @@ are `{"error", "code", "params"}`.
 | POST | `/api/trips/{trip}/hikes` | editor | `{hike, day, starts, ends}`: puts one in the plan, for everyone in the trip to see. |
 | GET | `/api/trips/{trip}/events/{id}/hike` | member | An event's hike with its `track`, segments of `[lon, lat, height?]`. Asked by its owner, it is read from kipitrek again first. |
 | GET | `/api/trips/{trip}/events/{id}/hike.gpx` | member | The same, as a GPX file. |
-| GET | `/api/trips/{trip}/papers` | member | Its [papers in kipitdocs](#tickets): `{url, canAdd, documents, more}`, or `null` when there are none to show. Errors as for its money. |
+| GET | `/api/trips/{trip}/papers` | member | Its [papers in kipitdocs](#tickets-and-receipts): `{url, canAdd, documents, more}`, or `null` when there are none to show. Errors as for its money. |
 | POST | `/api/trips/{trip}/papers?name=` | editor | Adds the file in the body there: `{id, title, status}`. A file already there is that same paper. |
-| GET | `/api/trips/{trip}/papers/{id}` | member | One of them, `status` `waiting`, `read` or `failed`; once read, with the `ticket` it seems to be: `{kind, from, to, place, date, starts, ends, price, currency, unsure}`. |
+| GET | `/api/trips/{trip}/papers/{id}` | member | One of them, `status` `waiting`, `read` or `failed`; once read, with the `kind` it seems to be (`receipt`, `ticket`, or none for anything else) and what it says as each: `ticket` `{kind, from, to, place, date, starts, ends, price, currency, unsure}`, `receipt` `{shop, date, total, currency, unsure}`. |
 | GET | `/api/push` | session | The key to subscribe with, and one's browsers. |
 | PUT DELETE | `/api/push/subscription` | session | Turns this browser's notifications on; off. |
 | GET POST DELETE | `/api/me/calendar` | session | One's calendar link; a new one; none. |
