@@ -24,10 +24,11 @@ unless you open registration, English and French.
 - **Polls**: dates (yes, maybe, no), choices (all those that suit one) or a yes / no question. Closing a date poll sets the trip's dates.
 - **The plan**, day by day, and ideas to vote on and drag onto a day. Move the trip and day 2 stays day 2.
 - **To-dos** with a person and a day.
+- **The packing list**: what one brings for the group, with who, and what everyone brings, each ticking their own.
 - **Today**: what is on now and what is next, readable without signal.
 - **The budget**, with [kipitspend](https://github.com/kipit-labs/kipitspend): what is left, what you owe, and an expense added without leaving the trip.
 - **Notifications** for what can't wait only: a changed time, a new poll, a nudge, what is tomorrow.
-- **Guests** without an account, each with a link of their own: they see the plan, vote and answer.
+- **Guests** without an account, each with a link of their own: they see the plan, vote, answer and say what they bring.
 - **A calendar link** for Google Calendar, Apple Calendar and the others.
 
 ## Screenshots
@@ -115,7 +116,7 @@ Only the push services of Apple, Google, Mozilla and Microsoft are accepted. The
 before. A calendar service reads it from its own servers: kipitrip must be reachable from the internet for Google's.
 
 **A guest's link** works without signing in, so whoever has it is that guest: they see the trip's plan, with its places and
-notes, vote, answer, and tick off their own to-dos. Never money, papers, photos, routes, or the members' accounts. An owner
+notes, vote, answer, tick off their own to-dos, and say what they bring and have packed. Never money, papers, photos, routes, or the members' accounts. An owner
 makes one per guest, which ends a week after the trip (30 days after it was made, without dates), when a new one is made,
 or when the guest is removed, with their votes and answers.
 
@@ -191,7 +192,7 @@ shown to it, the most liked photo or video, who did what, and what it cost. A ca
 category needs kipitspend 0.23. "Share a picture" makes one for people outside of the trip, in the browser: the trip's name, who was
 there and the cost are left out until turned on, and the photo's own data, such as where it was taken, never goes with it.
 
-"Plan another trip" starts one from it, with the people, the to-dos and the ideas, and the plan if wanted. Whoever makes it owns
+"Plan another trip" starts one from it, with the people, the to-dos, the packing list and the ideas, and the plan if wanted. Whoever makes it owns
 it and brings their own friends only.
 
 ### Leaving kipitid
@@ -249,7 +250,7 @@ cmd/kipitrip/          composition root: wire(), the HTTP server, leave-kipitid
 internal/
   domain/                  entities, repository ports, coded errors
   usecase/trips/           trips, their members and roles, at kipitid or here
-  usecase/plan/            events, ideas, votes, to-dos, polls
+  usecase/plan/            events, ideas, votes, to-dos, the packing list, polls
   usecase/push/            notifications and the reminders of tomorrow
   usecase/calendar/        each person's calendar link
   usecase/guests/          people on a trip without an account, and what they get of it
@@ -279,7 +280,7 @@ are `{"error", "code", "params"}`.
 | | `/api/auth/…`, `/api/me…`, `/api/admin/…` | | The accounts module's routes (`accountshttp`). |
 | | `/api/social/…` | session | Friends, requests and blocks (`socialhttp`). |
 | GET POST | `/api/trips` | session | One's trips; makes one: `{name, starts, ends, timeZone}`. |
-| GET | `/api/trips/{trip}` | member | The whole trip: members, guests, events, ideas, polls and to-dos. |
+| GET | `/api/trips/{trip}` | member | The whole trip: members, guests, events, ideas, polls, to-dos and packing list. |
 | PATCH | `/api/trips/{trip}` | editor | Changes its dates or time zone; for an owner, its name too, or archives it. |
 | DELETE | `/api/trips/{trip}` | owner | Deletes it for everyone. |
 | PUT DELETE | `/api/trips/{trip}/members/{user}` | owner | Adds a friend or changes a `{role}`; removes a member. Anyone may leave. |
@@ -289,6 +290,7 @@ are `{"error", "code", "params"}`.
 | GET | `/api/guest` | a guest's secret | The trip as that guest sees it. The secret, what follows the `#` in their link, goes as `Authorization: Bearer`. `404 guest_link_over` for any that doesn't work. |
 | PUT DELETE | `/api/guest/events/{id}/vote` | a guest's secret | Votes for an idea; takes the vote back. |
 | PUT | `/api/guest/todos/{id}/done` | a guest's secret | Ticks a to-do of theirs: `{done}`. |
+| PUT | `/api/guest/packing/{id}/mine` `…/packed` | a guest's secret | As a member's, for what they bring. |
 | PUT | `/api/guest/polls/{id}/answers` | a guest's secret | Their answers, by option. |
 | POST | `/api/trips/{trip}/events` | editor | Adds an event, or an idea on day 0; `paper` is the ticket it comes from. |
 | PUT DELETE | `/api/trips/{trip}/events/{id}` | editor | Changes or moves it, telling the others with `tell`; deletes it. |
@@ -296,6 +298,11 @@ are `{"error", "code", "params"}`.
 | POST | `/api/trips/{trip}/todos` | editor | Adds a to-do. |
 | PUT DELETE | `/api/trips/{trip}/todos/{id}` | editor | Changes it; deletes it. |
 | PUT | `/api/trips/{trip}/todos/{id}/done` | editor, or its person | Ticks it: `{done}`. |
+| POST | `/api/trips/{trip}/packing` | editor | Adds something to bring: `{text, shared}`, one for the group when shared, else one each. |
+| DELETE | `/api/trips/{trip}/packing/{id}` | editor | Deletes it. |
+| PUT | `/api/trips/{trip}/packing/{id}/person` | editor | Says who brings what is shared: `{person}`, empty for nobody. It is then in no bag. |
+| PUT | `/api/trips/{trip}/packing/{id}/mine` | member | Brings it oneself, or no more: `{mine}`. `409 thing_taken` when someone else does. |
+| PUT | `/api/trips/{trip}/packing/{id}/packed` | member | Says it is in one's bag: `{packed}`; an editor, in the bag of who brings it. |
 | POST | `/api/trips/{trip}/polls` | editor | Asks: a `{question}` of yes or no, or with 2 to 10 `dates`, ranges of days, or `choices`, texts. |
 | PUT | `/api/trips/{trip}/polls/{id}/answers` | member | One's answers, by option. |
 | POST | `/api/trips/{trip}/polls/{id}/close` | editor | Closes it; with the option picked as `{choice}`, if any; dates become the trip's. |

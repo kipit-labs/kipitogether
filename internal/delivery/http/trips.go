@@ -142,6 +142,31 @@ func (a *API) mountPlan(mux *http.ServeMux, ps *plan.Service) {
 		return ps.DeleteTodo(r.Context(), me, trip, id)
 	}))
 
+	type newThing struct {
+		Text   string `json:"text"`
+		Shared bool   `json:"shared"`
+	}
+	mux.HandleFunc("POST "+trip+"/packing", making(a, func(r *http.Request, in newThing) (string, error) {
+		me, trip, _ := at(r)
+		return ps.AddThing(r.Context(), me, trip, in.Text, in.Shared)
+	}))
+	mux.HandleFunc("DELETE "+trip+"/packing/{id}", without(a, func(r *http.Request) error {
+		me, trip, id := at(r)
+		return ps.DeleteThing(r.Context(), me, trip, id)
+	}))
+	mux.HandleFunc("PUT "+trip+"/packing/{id}/person", with(a, func(r *http.Request, in struct{ Person string }) error {
+		me, trip, id := at(r)
+		return ps.GiveThing(r.Context(), me, trip, id, in.Person)
+	}))
+	mux.HandleFunc("PUT "+trip+"/packing/{id}/mine", with(a, func(r *http.Request, in struct{ Mine bool }) error {
+		me, trip, id := at(r)
+		return ps.BringThing(r.Context(), me, trip, id, in.Mine)
+	}))
+	mux.HandleFunc("PUT "+trip+"/packing/{id}/packed", with(a, func(r *http.Request, in struct{ Packed bool }) error {
+		me, trip, id := at(r)
+		return ps.PackThing(r.Context(), me, trip, id, in.Packed)
+	}))
+
 	mux.HandleFunc("POST "+trip+"/again", func(w http.ResponseWriter, r *http.Request) {
 		in, err := body[plan.Again](w, r)
 		var made plan.Made

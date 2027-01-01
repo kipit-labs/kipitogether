@@ -100,6 +100,7 @@ release.
 | `photo_clocks` | what to add to the times of a person's photos |
 | `polls`, `poll_options`, `poll_votes` | polls of dates, of choices, and yes / no questions |
 | `todos` | text, person, due day, done |
+| `packing`, `packed`, `guest_packed` | what to bring: one for the group, and who brings it, or one each; who has it in their bag |
 | `push_subscriptions` | for notifications, as kipitfit and kipitchat |
 | `calendar_links` | the secret in each person's calendar link |
 | `guests`, `guest_event_votes`, `guest_poll_votes`, `guest_todos` | people without an account: their name, the hash of their link's secret, what they want, answer and do |
@@ -115,7 +116,7 @@ release.
 - **Links to the other apps** hold an id, never a copy, but for a [hike](#hikes). The title and amount are asked for when shown. If
   the thing is gone or not visible to the reader, the link says so without its title.
 - Events of a day go by time; one without a time stays where people put it. New ones go last.
-- Roles: a viewer reads, votes and ticks their own to-dos, an editor changes the plan, an owner runs the trip.
+- Roles: a viewer reads, votes and ticks their own to-dos and says what they bring, an editor changes the plan, an owner runs the trip.
 - Deleting a trip deletes its space at kipitid and its plan here. One deleted in another app stays here, as a trip of
   kipitrip's own, with the members it had.
 
@@ -158,9 +159,9 @@ Someone without an account is on a trip through a secret link, made by an owner.
 - **It ends a week after the trip**, wherever its dates go, or 30 days after it was made without dates. There is no setting.
   Every link that doesn't work gets the same answer, whatever the reason.
 - **What they get is a list** (`guests.View`): days, events with their places and notes, ideas, open polls with how many say
-  what, their own to-dos, everyone's name. Not money, papers, photos or routes, nor who the members are elsewhere.
+  what, their own to-dos, what to bring and who brings it, everyone's name. Not money, papers, photos or routes, nor who the members are elsewhere.
 - **They aren't accounts**, and have tables of their own beside the members': no account page, sync or admin list knows
-  them, and removing one takes their votes and answers along. Their to-dos stay, nobody's.
+  them, and removing one takes their votes and answers along. Their to-dos and what they bring stay, nobody's.
 - They get no notification, and a nudge doesn't reach them.
 
 ### The calendar link

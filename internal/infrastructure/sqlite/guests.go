@@ -77,3 +77,9 @@ func (s *Store) GuestVoteEvent(ctx context.Context, trip, id, guest string, want
 func (s *Store) GuestAnswerPoll(ctx context.Context, trip, id, guest string, answers map[string]domain.Answer) error {
 	return s.answerPoll(ctx, guestVoters, trip, id, guest, answers)
 }
+
+// isGuest is whether who is a guest of the trip, not a member.
+func isGuest(ctx context.Context, tx bun.Tx, trip, who string) (bool, error) {
+	there, err := tx.NewSelect().Model((*guestRow)(nil)).Where("id = ? AND trip_id = ?", who, trip).Exists(ctx)
+	return there, mapErr(err)
+}

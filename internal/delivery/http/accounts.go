@@ -27,6 +27,8 @@ var publicRoutes = []string{
 	guestWant,
 	guestUnwant,
 	guestDone,
+	guestBring,
+	guestPack,
 	guestAnswer,
 	worldApp,
 	// A pass is the credential: asPerson checks it.

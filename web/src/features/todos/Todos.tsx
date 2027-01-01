@@ -10,6 +10,7 @@ import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 import { cn } from "cn";
 
 import { TopBar } from "@/features/layout/TopBar";
+import { TodoTabs } from "@/features/packing/Packing";
 import { Face } from "@/features/trips/parts";
 import { useChange, usePlan } from "@/features/trips/useTrip";
 import { api, type Todo } from "@/lib/api";
@@ -34,6 +35,7 @@ export function Todos() {
     <>
       <TopBar crumbs={[{ label: plan.name, link: <Link to={plan.base} /> }, { label: t("nav.todos") }]} actions={plan.todos.length > 0 && add} />
       <PageBody className="max-w-3xl">
+        <TodoTabs on="todos" />
         {plan.todos.length === 0 ? (
           <EmptyState icon={ListChecks} title={t("todos.empty")} description={t("todos.emptyHint")} action={add} />
         ) : (

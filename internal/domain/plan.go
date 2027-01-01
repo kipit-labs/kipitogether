@@ -118,7 +118,7 @@ func (p Poll) Missing(members []Member) []Member {
 // trip is ErrNotFound.
 type PlanRepository interface {
 	// AddPlan adds them all or none to a trip with nothing in it yet, each day's events in their order.
-	AddPlan(ctx context.Context, trip string, es []Event, ts []Todo) error
+	AddPlan(ctx context.Context, trip string, es []Event, ts []Todo, things []Thing) error
 	// SaveEvent adds e when its Version is 0, else changes it (ErrChangedSince over a newer one), and puts it in its day
 	// as Arrange says.
 	SaveEvent(ctx context.Context, trip string, e Event, before *string) error

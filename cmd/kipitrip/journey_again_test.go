@@ -28,8 +28,13 @@ func TestJourneyAgain(t *testing.T) {
 	todo := add(t, ana, trip+"/todos", map[string]any{"text": "Book the hut", "person": w.idOf("sub-bo"), "due": "2027-05-01"})
 	want(t, "done", ana.do("PUT", trip+"/todos/"+todo+"/done", map[string]any{"done": true}, nil), http.StatusNoContent)
 
+	tent := add(t, ana, trip+"/packing", map[string]any{"text": "Tent", "shared": true})
+	want(t, "ana brings it", ana.do("PUT", trip+"/packing/"+tent+"/mine", map[string]any{"mine": true}, nil), http.StatusNoContent)
+	want(t, "packed", ana.do("PUT", trip+"/packing/"+tent+"/packed", map[string]any{"packed": true}, nil), http.StatusNoContent)
+	add(t, ana, trip+"/packing", map[string]any{"text": "Head torch"})
+
 	var made madeJSON
-	all := map[string]any{"name": "Vercors", "timeZone": "Europe/Paris", "people": true, "todos": true, "ideas": true, "plan": true}
+	all := map[string]any{"packing": true, "name": "Vercors", "timeZone": "Europe/Paris", "people": true, "todos": true, "ideas": true, "plan": true}
 	want(t, "again", ana.do("POST", trip+"/again", all, &made), http.StatusCreated)
 	p := read(t, ana, "/api/trips/"+made.ID)
 	if p.Name != "Vercors" || p.Starts != "" || p.TimeZone != "Europe/Paris" || p.Role != spaces.Owner || len(made.Without) != 0 || len(p.Members) != 3 {
@@ -46,6 +51,9 @@ func TestJourneyAgain(t *testing.T) {
 	if len(p.Todos) != 1 || p.Todos[0].Done || p.Todos[0].Due != "" || p.Todos[0].Person != w.idOf("sub-bo") {
 		t.Errorf("to-dos %+v", p.Todos)
 	}
+	if len(p.Packing) != 2 || p.Packing[0].Text != "Tent" || !p.Packing[0].Shared || p.Packing[0].Person != "" || len(p.Packing[0].Packed) != 0 || p.Packing[1].Shared {
+		t.Errorf("packing %+v", p.Packing)
+	}
 	if old := read(t, ana, trip); len(old.Events) != 3 || !old.Todos[0].Done {
 		t.Errorf("the first one changed: %+v", old)
 	}
@@ -53,7 +61,7 @@ func TestJourneyAgain(t *testing.T) {
 	// Who only sees a trip makes their own of it, with their own friends: its owner can edit there, no more.
 	want(t, "by a viewer", bo.do("POST", trip+"/again", map[string]any{"name": "Mine", "people": true, "todos": true}, &made), http.StatusCreated)
 	p = read(t, bo, "/api/trips/"+made.ID)
-	if !slices.Equal(made.Without, []string{"Cy"}) || len(p.Members) != 2 || p.Role != spaces.Owner || len(p.Events) != 0 {
+	if !slices.Equal(made.Without, []string{"Cy"}) || len(p.Members) != 2 || p.Role != spaces.Owner || len(p.Events) != 0 || len(p.Packing) != 0 {
 		t.Errorf("made %+v: %+v", made, p)
 	}
 	if got := read(t, ana, "/api/trips/"+made.ID); got.Role != spaces.Editor {

@@ -109,6 +109,10 @@ export type Hike = {
 export type EventEdit = Omit<TripEvent, "id" | "votes" | "paper" | "hike"> & { paper?: string; before?: string; tell?: boolean };
 
 /** person is who does it, "" for nobody yet; due is YYYY-MM-DD, "" for none. */
+/** Something to bring: one for the group when shared, by person ("" for nobody yet), else one each. packed is who has it in
+ * their bag. */
+export type Thing = { id: string; text: string; shared: boolean; person: string; packed: string[] };
+
 export type Todo = { id: string; text: string; person: string; due: string; done: boolean; version: number };
 
 export type Answer = "yes" | "maybe" | "no";
@@ -146,6 +150,7 @@ export type GuestView = {
   people: { name: string; guest: boolean }[];
   events: GuestEvent[];
   todos: GuestTodo[];
+  packing: GuestThing[];
   polls: GuestPoll[];
 };
 export type GuestEvent = Pick<TripEvent, "id" | "day" | "title" | "note" | "place" | "starts" | "ends"> & {
@@ -154,12 +159,14 @@ export type GuestEvent = Pick<TripEvent, "id" | "day" | "title" | "note" | "plac
   mine: boolean;
 };
 export type GuestTodo = Pick<Todo, "id" | "text" | "due" | "done">;
+/** by is the name of who brings what is shared, "" for nobody yet; count is how many have theirs packed. */
+export type GuestThing = Pick<Thing, "id" | "text" | "shared"> & { by: string; mine: boolean; packed: boolean; count: number };
 export type GuestPoll = Pick<Poll, "id" | "question" | "by" | "dates"> & {
   options: (Pick<Option, "id" | "text" | "starts" | "ends"> & { yes: number; maybe: number; no: number; mine: Answer | "" })[];
 };
 
 /** A trip whole. */
-export type Plan = Trip & { members: Member[]; guests: Guest[]; events: TripEvent[]; todos: Todo[]; polls: Poll[] };
+export type Plan = Trip & { members: Member[]; guests: Guest[]; events: TripEvent[]; todos: Todo[]; packing: Thing[]; polls: Poll[] };
 
 /** A trip's money in kipitspend: amounts are in minor units of currency, budget 0 for none. */
 export type Money = {
@@ -277,7 +284,7 @@ export type Walk = {
 export type NewTrip = Pick<Trip, "name" | "starts" | "ends" | "timeZone">;
 
 /** A trip made from another: what comes along. */
-export type Again = Pick<Trip, "name" | "timeZone"> & { people: boolean; todos: boolean; ideas: boolean; plan: boolean };
+export type Again = Pick<Trip, "name" | "timeZone"> & { people: boolean; todos: boolean; ideas: boolean; packing: boolean; plan: boolean };
 
 export type PushDevice = { endpoint: string; name: string };
 
@@ -311,6 +318,11 @@ export const api = {
   editTodo: (trip: string, id: string, todo: Omit<Todo, "id" | "done">) => send("PUT", `/trips/${trip}/todos/${id}`, todo),
   setTodoDone: (trip: string, id: string, done: boolean) => send("PUT", `/trips/${trip}/todos/${id}/done`, { done }),
   deleteTodo: (trip: string, id: string) => send("DELETE", `/trips/${trip}/todos/${id}`),
+  addThing: (trip: string, thing: Pick<Thing, "text" | "shared">) => send<Made>("POST", `/trips/${trip}/packing`, thing),
+  giveThing: (trip: string, id: string, person: string) => send("PUT", `/trips/${trip}/packing/${id}/person`, { person }),
+  bringThing: (trip: string, id: string, mine: boolean) => send("PUT", `/trips/${trip}/packing/${id}/mine`, { mine }),
+  packThing: (trip: string, id: string, packed: boolean) => send("PUT", `/trips/${trip}/packing/${id}/packed`, { packed }),
+  deleteThing: (trip: string, id: string) => send("DELETE", `/trips/${trip}/packing/${id}`),
   /** A yes / no question without dates. */
   /** Of dates or of choices, else of yes or no. */
   ask: (trip: string, question: string, of: { dates?: { starts: string; ends: string }[]; choices?: string[] } = {}) => send<Made>("POST", `/trips/${trip}/polls`, { question, ...of }),
@@ -377,6 +389,8 @@ export const guestApi = (token: string) => {
     see: (signal?: AbortSignal) => ask<GuestView>("GET", "", undefined, signal),
     want: (event: string, want: boolean) => ask(want ? "PUT" : "DELETE", `/events/${event}/vote`),
     setDone: (todo: string, done: boolean) => ask("PUT", `/todos/${todo}/done`, { done }),
+    bring: (thing: string, mine: boolean) => ask("PUT", `/packing/${thing}/mine`, { mine }),
+    pack: (thing: string, packed: boolean) => ask("PUT", `/packing/${thing}/packed`, { packed }),
     answer: (poll: string, answers: Record<string, Answer>) => ask("PUT", `/polls/${poll}/answers`, answers),
   };
 };

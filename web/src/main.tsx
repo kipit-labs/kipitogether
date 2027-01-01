@@ -20,6 +20,7 @@ import { Friends } from "./features/friends/Friends";
 import { Theme } from "./features/layout/Theme";
 import { Me } from "./features/me/Me";
 import { HikePage } from "./features/photos/HikePage";
+import { Packing } from "@/features/packing/Packing";
 import { PhotosPage } from "./features/photos/PhotosPage";
 import { Plan } from "./features/plan/Plan";
 import { Today } from "./features/plan/Today";
@@ -75,6 +76,7 @@ const router = createBrowserRouter([
           { path: "today", element: <Today /> },
           { path: "plan", element: <Plan /> },
           { path: "to-dos", element: <Todos /> },
+          { path: "to-dos/packing", element: <Packing /> },
           { path: "polls/:poll", element: <PollPage /> },
           { path: "photos", element: <PhotosPage /> },
           { path: "photos/hike/:walk", element: <HikePage /> },

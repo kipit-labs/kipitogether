@@ -15,6 +15,7 @@ import { TopBar } from "@/features/layout/TopBar";
 import { Budget } from "@/features/money/Budget";
 import { ExpenseSheet } from "@/features/money/ExpenseSheet";
 import { useMoney } from "@/features/money/useMoney";
+import { ToBring } from "@/features/packing/Packing";
 import { Papers } from "@/features/papers/Papers";
 import { PaperSheet } from "@/features/papers/PaperSheet";
 import { ACCEPT, usePapers } from "@/features/papers/usePapers";
@@ -143,6 +144,7 @@ export function Overview() {
             )}
           </Section>
           <div className="space-y-4">
+            {!over && <ToBring />}
             <NextHike />
             <Budget onAdd={() => setAdding("expense")} />
             {over && <GoAgain />}

@@ -70,6 +70,7 @@ type Plan struct {
 	Guests  []Guest  `json:"guests"`
 	Events  []Event  `json:"events"`
 	Todos   []Todo   `json:"todos"`
+	Packing []Thing  `json:"packing"`
 	Polls   []Poll   `json:"polls"`
 }
 

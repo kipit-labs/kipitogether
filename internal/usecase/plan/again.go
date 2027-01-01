@@ -17,6 +17,8 @@ type Again struct {
 	People   bool   `json:"people"`
 	Todos    bool   `json:"todos"`
 	Ideas    bool   `json:"ideas"`
+	// Packing is what to bring, in no bag and brought by nobody yet.
+	Packing bool `json:"packing"`
 	// Plan is the days: their events without their tickets and routes, which are the other trip's.
 	Plan bool `json:"plan"`
 }
@@ -49,11 +51,17 @@ func (s *Service) Again(ctx context.Context, me, from string, in Again) (Made, e
 			ts = append(ts, domain.Todo{ID: ids.New(), Text: t.Text, Person: t.Person})
 		}
 	}
+	var things []domain.Thing
+	if in.Packing {
+		for _, t := range p.Packing {
+			things = append(things, domain.Thing{ID: ids.New(), Text: t.Text, Shared: t.Shared})
+		}
+	}
 	t, err := s.spaces.Create(ctx, me, trips.New{Name: in.Name, TimeZone: in.TimeZone})
 	if err != nil {
 		return Made{}, err
 	}
-	if err := s.repo.AddPlan(ctx, t.ID, es, ts); err != nil {
+	if err := s.repo.AddPlan(ctx, t.ID, es, ts, things); err != nil {
 		_ = s.spaces.Delete(ctx, me, t.ID) // else trying again leaves an empty one each time
 		return Made{}, err
 	}

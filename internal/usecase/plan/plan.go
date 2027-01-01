@@ -1,5 +1,5 @@
-// Package plan holds what is in a trip: the days and ideas, the to-dos and the polls. A viewer reads, votes and ticks off
-// their own to-dos; an editor changes the rest.
+// Package plan holds what is in a trip: the days and ideas, the to-dos, what to bring and the polls. A viewer
+// reads, votes, ticks off their own to-dos and says what they bring; an editor changes the rest.
 package plan
 
 import (
@@ -37,15 +37,16 @@ var (
 )
 
 type Service struct {
-	trips  domain.TripRepository
-	repo   domain.PlanRepository
-	spaces *trips.Service
-	push   *push.Service
-	clock  domain.Clock
+	trips   domain.TripRepository
+	repo    domain.PlanRepository
+	packing domain.PackingRepository
+	spaces  *trips.Service
+	push    *push.Service
+	clock   domain.Clock
 }
 
-func NewService(repo domain.TripRepository, plan domain.PlanRepository, ts *trips.Service, ps *push.Service, clock domain.Clock) *Service {
-	return &Service{trips: repo, repo: plan, spaces: ts, push: ps, clock: clock}
+func NewService(repo domain.TripRepository, plan domain.PlanRepository, packing domain.PackingRepository, ts *trips.Service, ps *push.Service, clock domain.Clock) *Service {
+	return &Service{trips: repo, repo: plan, packing: packing, spaces: ts, push: ps, clock: clock}
 }
 
 // plan is the trip whole, when me may do there what needs at least least.
@@ -174,7 +175,7 @@ func (s *Service) SaveTodo(ctx context.Context, me, trip string, t domain.Todo) 
 	if t.Due != "" && !validDate(t.Due) {
 		return "", ErrDue
 	}
-	if t.Person != "" && !slices.ContainsFunc(p.Members, func(m domain.Member) bool { return m.Person.ID == t.Person }) && !isGuest(p, t.Person) {
+	if t.Person != "" && !isMember(p, t.Person) && !isGuest(p, t.Person) {
 		return "", ErrPerson
 	}
 	if t.ID == "" {
@@ -207,6 +208,10 @@ func (s *Service) DeleteTodo(ctx context.Context, me, trip, id string) error {
 		return err
 	}
 	return s.repo.DeleteTodo(ctx, trip, id)
+}
+
+func isMember(p domain.Plan, id string) bool {
+	return slices.ContainsFunc(p.Members, func(m domain.Member) bool { return m.Person.ID == id })
 }
 
 func isGuest(p domain.Plan, id string) bool {
