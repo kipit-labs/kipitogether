@@ -1,4 +1,4 @@
-// Package cards says a trip, or a hike of its plan, in a few words: what another kipit app shows of it where people
+// Package cards says a trip, or a hike or a poll of it, in a few words: what another kipit app shows of it where people
 // talk about it. Only to someone in the trip, as anything of it.
 package cards
 
@@ -38,6 +38,8 @@ type Trip struct {
 	// Next is what comes next in the plan, nil without dates or once it is over.
 	Next  *Next      `json:"next"`
 	Hikes []HikeName `json:"hikes"`
+	// Polls are those still open.
+	Polls []PollName `json:"polls"`
 }
 
 // Member is someone in the trip; AvatarID is their id at kipitid, "" for an account that isn't there.
@@ -69,6 +71,37 @@ type Hike struct {
 	Outline [][][2]float64 `json:"outline"`
 }
 
+// PollName is a poll in a list.
+type PollName struct {
+	ID       string `json:"id"`
+	Question string `json:"question"`
+}
+
+// Poll is a poll's card, as the person asking sees it.
+type Poll struct {
+	PollName
+	Trip Name `json:"trip"`
+	// Dates is whether its options are days; without, its only option is the question.
+	Dates   bool     `json:"dates"`
+	Options []Option `json:"options"`
+	Closed  bool     `json:"closed"`
+	// Chosen is the option picked when it was closed, "" for none.
+	Chosen string `json:"chosen"`
+	// Waiting are the names of the others who haven't answered it all.
+	Waiting []string `json:"waiting"`
+}
+
+// Option is a poll's: Mine is the person's own answer, "" for none yet.
+type Option struct {
+	ID     string        `json:"id"`
+	Starts string        `json:"starts"`
+	Ends   string        `json:"ends"`
+	Yes    int           `json:"yes"`
+	Maybe  int           `json:"maybe"`
+	No     int           `json:"no"`
+	Mine   domain.Answer `json:"mine"`
+}
+
 // List are the trips me is in, in their own order, those archived left out.
 func (s *Service) List(ctx context.Context, me string) ([]Name, error) {
 	list, err := s.trips.ListTrips(ctx, me)
@@ -86,13 +119,18 @@ func (s *Service) Trip(ctx context.Context, me, id string) (Trip, error) {
 	if err != nil {
 		return Trip{}, err
 	}
-	c := Trip{Name: nameOf(p.Trip), Members: []Member{}, Next: next(p, s.clock.Now()), Hikes: []HikeName{}}
+	c := Trip{Name: nameOf(p.Trip), Members: []Member{}, Next: next(p, s.clock.Now()), Hikes: []HikeName{}, Polls: []PollName{}}
 	for _, m := range p.Members {
 		c.Members = append(c.Members, Member{Name: m.Person.Name, AvatarID: m.Person.AvatarID})
 	}
 	for _, e := range p.Events {
 		if e.Hike != nil {
 			c.Hikes = append(c.Hikes, hikeName(p.Trip, e))
+		}
+	}
+	for _, o := range p.Polls {
+		if !o.Closed {
+			c.Polls = append(c.Polls, PollName{ID: o.ID, Question: o.Question})
 		}
 	}
 	return c, nil
@@ -111,6 +149,38 @@ func (s *Service) Hike(ctx context.Context, me, trip, event string) (Hike, error
 		}
 	}
 	return Hike{}, domain.ErrNotFound
+}
+
+func (s *Service) Poll(ctx context.Context, me, trip, id string) (Poll, error) {
+	p, err := s.trips.GetPlan(ctx, me, trip)
+	if err != nil {
+		return Poll{}, err
+	}
+	for _, o := range p.Polls {
+		if o.ID == id {
+			return poll(p, o, me), nil
+		}
+	}
+	return Poll{}, domain.ErrNotFound
+}
+
+func poll(p domain.Plan, o domain.Poll, me string) Poll {
+	c := Poll{PollName: PollName{ID: o.ID, Question: o.Question}, Trip: nameOf(p.Trip), Dates: o.Dates, Options: []Option{},
+		Closed: o.Closed, Chosen: o.Chosen, Waiting: []string{}}
+	for _, opt := range o.Options {
+		said := map[domain.Answer]int{}
+		for _, a := range opt.Answers {
+			said[a]++
+		}
+		c.Options = append(c.Options, Option{ID: opt.ID, Starts: opt.Starts, Ends: opt.Ends,
+			Yes: said[domain.Yes], Maybe: said[domain.Maybe], No: said[domain.No], Mine: opt.Answers[me]})
+	}
+	for _, m := range o.Missing(p.Members) {
+		if m.Person.ID != me {
+			c.Waiting = append(c.Waiting, m.Person.Name)
+		}
+	}
+	return c
 }
 
 func nameOf(t domain.Trip) Name { return Name{ID: t.ID, Name: t.Name, Starts: t.Starts, Ends: t.Ends} }

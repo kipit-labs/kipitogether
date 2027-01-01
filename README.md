@@ -295,8 +295,10 @@ are `{"error", "code", "params"}`.
 | GET | `/api/calendar/{token}.ics` | the link | The trips of whose link it is. |
 | GET | `/api/world/v1/app` | none | `{app: "kipitogether"}`, for an app that knows this one only by its client id. |
 | GET | `/api/world/v1/trips` | [pass](https://github.com/kipit-labs/kipitid#passes) | The trips of whose pass it is, but those archived: `[{id, name, starts, ends}]`. |
-| GET | `/api/world/v1/trips/{trip}` | pass | The trip in a few words: as above, and `{members: [{name, avatarId}], next: {title, date, starts}, hikes: [{id, name, date, distanceM, elevationGainM}]}`; `next` is `null` without dates or once over, a hike's `id` its event's. |
+| GET | `/api/world/v1/trips/{trip}` | pass | The trip in a few words: as above, and `{members: [{name, avatarId}], next: {title, date, starts}, hikes: [{id, name, date, distanceM, elevationGainM}], polls: [{id, question}]}`; `polls` are those still open, `next` is `null` without dates or once over, a hike's `id` its event's. |
 | GET | `/api/world/v1/trips/{trip}/hikes/{id}` | pass | A hike of the plan: as in `hikes`, with `trip` and `outline`, its track thinned to draw small. |
+| GET | `/api/world/v1/trips/{trip}/polls/{id}` | pass | A poll as that person sees it: `{id, question, trip, dates, options: [{id, starts, ends, yes, maybe, no, mine}], closed, chosen, waiting}`; `waiting` are the names of the others who haven't answered it all. |
+| PUT | `/api/world/v1/trips/{trip}/polls/{id}/answers` | pass to change things | Their answers, `{<option>: "yes" \| "maybe" \| "no" \| ""}`, `""` to take one back. `403 read_only_pass`, `409 poll_closed`. |
 
 ## Development
 

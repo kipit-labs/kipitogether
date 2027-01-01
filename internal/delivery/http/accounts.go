@@ -27,6 +27,8 @@ var publicRoutes = []string{
 	worldTrips,
 	worldTrip,
 	worldHike,
+	worldPoll,
+	worldAnswer,
 }
 
 // mountAccounts serves the accounts module's routes (sign-in, sign-up, account, sessions, passkeys, second factors,
