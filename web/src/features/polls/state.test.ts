@@ -1,3 +1,4 @@
+import { ofChoices, picking } from "./state";
 import { expect, test } from "vitest";
 
 import { contextOf } from "@/features/trips/useTrip";
@@ -31,4 +32,10 @@ test("a nudge a day", () => {
   expect(canNudge(p, Date.parse("2027-06-02T09:59:00Z"))).toBe(false);
   expect(canNudge(p, Date.parse("2027-06-02T10:00:00Z"))).toBe(true);
   expect(canNudge({} as Poll)).toBe(true);
+});
+
+test("a choice picked is a yes, and a no to those not answered yet", () => {
+  expect(picking([{ id: "a" }, { id: "b", mine: "" }, { id: "c", mine: "yes" }], "a", true)).toEqual({ a: "yes", b: "no" });
+  expect(picking([{ id: "a", mine: "yes" }, { id: "b", mine: "no" }], "a", false)).toEqual({ a: "no" });
+  expect([ofChoices({ options: [{ text: "Camp" }] }), ofChoices({ options: [{ text: "" }] }), ofChoices({ options: [] })]).toEqual([true, false, false]);
 });

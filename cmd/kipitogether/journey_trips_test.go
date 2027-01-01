@@ -363,6 +363,28 @@ func TestJourneyPolls(t *testing.T) {
 		t.Errorf("at kipitid = %+v", there)
 	}
 
+	// A poll of choices: the one picked is said, and the trip's dates stay.
+	hut := map[string]any{"question": "Which hut?", "choices": []string{"Refuge du Merle", " Camp by the lake "}}
+	want(t, "cy asks for choices", cy.do("POST", trip+"/polls", hut, nil), http.StatusForbidden, "forbidden_role")
+	for what, choices := range map[string][]string{"one": {"A"}, "twice the same": {"A", " A"}, "an empty one": {"A", " "}, "a long one": {"A", strings.Repeat("b", 121)},
+		"eleven": strings.Split("abcdefghijk", "")} {
+		want(t, what, ana.do("POST", trip+"/polls", map[string]any{"question": "Which?", "choices": choices}, nil), http.StatusBadRequest, "invalid_poll_choices")
+	}
+	want(t, "both", ana.do("POST", trip+"/polls", map[string]any{"question": "Which?", "dates": []any{may, june}, "choices": []string{"A", "B"}}, nil), http.StatusBadRequest, "invalid_poll_choices")
+	hutID := add(t, bo, trip+"/polls", hut)
+	which := read(t, cy, trip).Polls[0]
+	if which.Dates || len(which.Options) != 2 || which.Options[0].Text != "Refuge du Merle" || which.Options[1].Text != "Camp by the lake" {
+		t.Fatalf("choices = %+v", which)
+	}
+	merle, camp := which.Options[0].ID, which.Options[1].ID
+	want(t, "maybe a hut", cy.do("PUT", trip+"/polls/"+hutID+"/answers", map[string]string{merle: "maybe"}, nil), http.StatusBadRequest, "invalid_answer")
+	want(t, "a hut", cy.do("PUT", trip+"/polls/"+hutID+"/answers", map[string]string{merle: "yes", camp: "no"}, nil), http.StatusNoContent)
+	want(t, "choose it", bo.do("POST", trip+"/polls/"+hutID+"/close", map[string]string{"choice": merle}, nil), http.StatusNoContent)
+	if p := read(t, ana, trip); p.Starts != "2027-06-11" || !p.Polls[0].Closed || p.Polls[0].Chosen != merle || p.Polls[0].Options[0].Answers[w.idOf("sub-cy")] != domain.Yes {
+		t.Errorf("hut chosen = %+v", p)
+	}
+	want(t, "hut deleted", bo.do("DELETE", trip+"/polls/"+hutID, nil, nil), http.StatusNoContent)
+
 	// A yes / no question.
 	sunrise := trip + "/polls/" + add(t, bo, trip+"/polls", map[string]any{"question": "Up at 5:00?"})
 	q := read(t, cy, trip).Polls[0]
@@ -371,6 +393,7 @@ func TestJourneyPolls(t *testing.T) {
 	}
 	want(t, "maybe", cy.do("PUT", sunrise+"/answers", map[string]string{q.Options[0].ID: "maybe"}, nil), http.StatusBadRequest, "invalid_answer")
 	want(t, "yes", cy.do("PUT", sunrise+"/answers", map[string]string{q.Options[0].ID: "yes"}, nil), http.StatusNoContent)
+	want(t, "a choice of none", ana.do("POST", sunrise+"/close", map[string]string{"choice": q.Options[0].ID}, nil), http.StatusBadRequest, "invalid_choice")
 	want(t, "closed", ana.do("POST", sunrise+"/close", map[string]string{}, nil), http.StatusNoContent)
 	want(t, "deleted", ana.do("DELETE", sunrise, nil, nil), http.StatusNoContent)
 	if p := read(t, ana, trip); len(p.Polls) != 1 {

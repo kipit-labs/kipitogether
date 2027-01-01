@@ -177,6 +177,52 @@ test("a question of yes or no, closed", async ({ page, account: _ }) => {
   await expect(page.getByText("1 yes, 0 no")).toBeVisible();
 });
 
+test("a question with choices: several suit, one is chosen and goes in the plan", async ({ page, account: _, phone }) => {
+  const trip = await newTrip(page, { starts: "2030-06-11", ends: "2030-06-13" });
+  await page.goto(`/trips/${trip}`);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Question" }).click();
+  await page.getByRole("radio", { name: "Choices" }).click();
+  await page.getByRole("textbox", { name: "Question" }).fill("Which hut?");
+  await page.getByRole("textbox", { name: "Choice 1" }).fill("Refuge du Merle");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Write 2 to 10 different choices");
+  await page.getByRole("textbox", { name: "Choice 2" }).fill("Refuge des Lacs");
+  await page.getByRole("button", { name: "More choices" }).click();
+  await page.getByRole("textbox", { name: "Choice 3" }).fill("Camp by the lake");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+
+  const list = page.getByRole("list", { name: "Which hut?" });
+  await expect(list.getByRole("checkbox")).toHaveCount(3);
+  await expect(page.getByText("Waiting for Ana")).toBeVisible();
+  await page.goto(`/trips/${trip}`);
+  const form = page.getByRole("form", { name: "Which hut?" });
+  await form.getByRole("checkbox", { name: "Refuge du Merle" }).click();
+  await form.getByRole("checkbox", { name: "Refuge des Lacs" }).click();
+  await form.getByRole("button", { name: "Answer" }).click();
+  await expect(page.getByText("For you")).toBeHidden();
+
+  await page.getByRole("link", { name: "Which hut?" }).click();
+  await expect(page.getByText("Everyone answered")).toBeVisible();
+  await expect(list.getByRole("checkbox", { name: "Refuge du Merle" })).toBeChecked();
+  await list.getByRole("checkbox", { name: "Refuge du Merle" }).click();
+  await expect(list.getByRole("listitem", { name: "Refuge du Merle" })).toContainText("0 of 1");
+  if (phone) expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "fits the screen").toBe(true);
+  await page.getByRole("button", { name: "Choose Refuge des Lacs" }).click();
+  await expect(list.getByText("Chosen")).toBeVisible();
+  await expect(list.getByRole("checkbox", { name: "Camp by the lake" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "Add to the plan" }).click();
+  await expect(page.getByLabel("What", { exact: true })).toHaveValue("Refuge des Lacs");
+  await page.getByRole("combobox", { name: "Day" }).click();
+  await page.getByRole("option", { name: /12 June/ }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("link", { name: "See the plan" }).click();
+  await expect(page.getByRole("region", { name: /12 June/ })).toContainText("Refuge des Lacs");
+  await navTo(page, "Overview");
+  await expect(page.getByText("Refuge des Lacs").first()).toBeVisible();
+});
+
 test("a calendar app follows a secret link, until it is removed", async ({ page, account: _, request }) => {
   const trip = await newTrip(page, { starts: "2030-06-11", ends: "2030-06-13" });
   await add(page, trip, "events", { day: 2, title: "Hike", starts: "09:00", ends: "15:00" });

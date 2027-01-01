@@ -113,8 +113,9 @@ export type Todo = { id: string; text: string; person: string; due: string; done
 
 export type Answer = "yes" | "maybe" | "no";
 
-/** A range of days of a date poll, or a yes / no question's only option; answers are by the members' and guests' ids. */
-export type Option = { id: string; starts: string; ends: string; answers: Record<string, Answer> };
+/** A range of days of a date poll, a text of one of choices, or a yes / no question's only option; answers are by the
+ * members' and guests' ids. */
+export type Option = { id: string; text: string; starts: string; ends: string; answers: Record<string, Answer> };
 
 export type Poll = {
   id: string;
@@ -123,7 +124,7 @@ export type Poll = {
   by: string;
   options: Option[];
   closed: boolean;
-  /** The option a date poll was closed with, "" for none. */
+  /** The option a poll of dates or choices was closed with, "" for none. */
   chosen: string;
   nudgedAt?: string;
 };
@@ -154,7 +155,7 @@ export type GuestEvent = Pick<TripEvent, "id" | "day" | "title" | "note" | "plac
 };
 export type GuestTodo = Pick<Todo, "id" | "text" | "due" | "done">;
 export type GuestPoll = Pick<Poll, "id" | "question" | "by" | "dates"> & {
-  options: (Pick<Option, "id" | "starts" | "ends"> & { yes: number; maybe: number; no: number; mine: Answer | "" })[];
+  options: (Pick<Option, "id" | "text" | "starts" | "ends"> & { yes: number; maybe: number; no: number; mine: Answer | "" })[];
 };
 
 /** A trip whole. */
@@ -311,9 +312,10 @@ export const api = {
   setTodoDone: (trip: string, id: string, done: boolean) => send("PUT", `/trips/${trip}/todos/${id}/done`, { done }),
   deleteTodo: (trip: string, id: string) => send("DELETE", `/trips/${trip}/todos/${id}`),
   /** A yes / no question without dates. */
-  ask: (trip: string, question: string, dates: { starts: string; ends: string }[]) => send<Made>("POST", `/trips/${trip}/polls`, { question, dates }),
+  /** Of dates or of choices, else of yes or no. */
+  ask: (trip: string, question: string, of: { dates?: { starts: string; ends: string }[]; choices?: string[] } = {}) => send<Made>("POST", `/trips/${trip}/polls`, { question, ...of }),
   answer: (trip: string, poll: string, answers: Record<string, Answer>) => send("PUT", `/trips/${trip}/polls/${poll}/answers`, answers),
-  /** choice is the option that becomes the trip's dates, "" for none. */
+  /** choice is the option picked, "" for none: dates become the trip's. */
   closePoll: (trip: string, poll: string, choice: string) => send("POST", `/trips/${trip}/polls/${poll}/close`, { choice }),
   nudge: (trip: string, poll: string) => send("POST", `/trips/${trip}/polls/${poll}/nudge`),
   deletePoll: (trip: string, poll: string) => send("DELETE", `/trips/${trip}/polls/${poll}`),

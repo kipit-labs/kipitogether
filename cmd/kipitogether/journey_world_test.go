@@ -102,6 +102,7 @@ func TestJourneyWorldPolls(t *testing.T) {
 	w.join(ana, trip, "bo", spaces.Viewer)
 	poll := add(t, ana, trip+"/polls", map[string]any{"question": "When?", "dates": []map[string]string{
 		{"starts": "2099-06-11", "ends": "2099-06-13"}, {"starts": "2099-06-18", "ends": "2099-06-20"}}})
+	hut := add(t, ana, trip+"/polls", map[string]any{"question": "Which hut?", "choices": []string{"A", "B"}})
 	card := "/api/world/v1/trips/" + trip[len("/api/trips/"):]
 	path := card + "/polls/" + poll
 	writing := func(who string) *client { return w.with(w.k.PassFrom("kipitchat", who, true)) }
@@ -132,6 +133,7 @@ func TestJourneyWorldPolls(t *testing.T) {
 	}
 	yes := map[string]string{first: "yes"}
 	want(t, "no such answer", writing("sub-bo").do("PUT", path+"/answers", map[string]string{first: "perhaps"}, nil), http.StatusBadRequest, "invalid_answer")
+	want(t, "one of choices", w.asking("sub-bo").do("GET", card+"/polls/"+hut, nil, nil), http.StatusNotFound, "not_found")
 	want(t, "no such poll", w.asking("sub-bo").do("GET", card+"/polls/nope", nil, nil), http.StatusNotFound, "not_found")
 
 	// Only someone in it, from an app let change things.

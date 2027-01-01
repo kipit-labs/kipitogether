@@ -15,8 +15,8 @@ import { dayCount } from "@/lib/dates";
 
 import { useDayName } from "./useDayName";
 
-/** What the sheet is for: an event to change, or a new one on a day; day 0 is an idea. */
-export type Editing = TripEvent | { day: number };
+/** What the sheet is for: an event to change, or a new one on a day, named already or not; day 0 is an idea. */
+export type Editing = TripEvent | { day: number; title?: string };
 
 /** Adds an event or an idea, or changes one: from an idea to an event by giving it a day. */
 export function EventSheet({ editing, onClose }: { editing: Editing; onClose: () => void }) {
@@ -59,7 +59,7 @@ export function EventSheet({ editing, onClose }: { editing: Editing; onClose: ()
         )
       }
     >
-      <FloatingInput label={t("plan.what")} name="title" required autoFocus={!was} maxLength={120} defaultValue={was?.title} autoComplete="off" />
+      <FloatingInput label={t("plan.what")} name="title" required autoFocus={!was} maxLength={120} defaultValue={editing.title} autoComplete="off" />
       <FloatingSelect
         label={t("plan.day")}
         value={String(day)}

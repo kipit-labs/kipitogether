@@ -6,6 +6,7 @@ test("a guest votes from their link, until they are removed", async ({ page, acc
   await add(page, trip, "events", { title: "Swim in the lake" });
   await add(page, trip, "events", { day: 1, title: "Train to Grenoble", starts: "17:10", place: "Gare de Lyon", note: "Coach 7" });
   await add(page, trip, "polls", { question: "Up at 5:00?" });
+  await add(page, trip, "polls", { question: "Which hut?", choices: ["Merle", "Camp"] });
   await page.goto(`/trips/${trip}/members`);
   await page.getByRole("button", { name: "Invite a guest" }).click();
   const sheet = page.getByRole("dialog");
@@ -39,6 +40,10 @@ test("a guest votes from their link, until they are removed", async ({ page, acc
   await expect(sam.getByText("1 of 2")).toBeVisible();
   await sam.getByRole("radio", { name: "Yes" }).click();
   await expect(sam.getByText("1 yes, 0 no")).toBeVisible();
+  const hut = sam.getByRole("list", { name: "Which hut?" });
+  await hut.getByRole("checkbox", { name: "Camp" }).click();
+  await expect(hut.getByRole("listitem", { name: "Camp" })).toContainText("1 of 2");
+  await expect(hut.getByRole("listitem", { name: "Merle" })).toContainText("0 of 2");
   const kit = sam.getByRole("checkbox", { name: "Bring the first-aid kit" });
   await kit.click();
   await expect(kit).toBeChecked();

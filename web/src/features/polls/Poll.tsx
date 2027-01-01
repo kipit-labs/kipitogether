@@ -1,14 +1,17 @@
 import { Check, CircleHelp, Minus, Trash2, X } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Badge } from "@kipit-labs/kipitidy/badge";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
+import { Section } from "@kipit-labs/kipitidy/section";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 import { cn } from "cn";
 
 import { TopBar } from "@/features/layout/TopBar";
+import { EventSheet } from "@/features/plan/EventSheet";
 import { nameOf } from "@/features/trips/names";
 import { Face } from "@/features/trips/parts";
 import { useChange, usePlan } from "@/features/trips/useTrip";
@@ -16,8 +19,9 @@ import { type Answer, api, type Option, type Person, type Poll } from "@/lib/api
 import { useMe } from "@/lib/auth";
 import { useDates } from "@/lib/useDates";
 
+import { Choices } from "./Choices";
 import { Nudge } from "./Nudge";
-import { best, count, missing } from "./state";
+import { best, count, missing, ofChoices } from "./state";
 
 const marks = {
   yes: { icon: Check, look: "bg-success text-white dark:text-black" },
@@ -39,6 +43,8 @@ export function PollPage() {
   if (!poll) return <Navigate to={plan.base} replace />;
   const top = best(poll, plan.people);
   const waiting = missing(poll, plan.people);
+  const choices = ofChoices(poll);
+  const chosen = poll.options.find((o) => o.id === poll.chosen);
   const others = plan.people.map((m) => m.person).filter((p) => p.id !== me.id);
   return (
     <>
@@ -65,24 +71,47 @@ export function PollPage() {
         <div className="space-y-1">
           <p className="font-heading text-2xl font-semibold break-words">{poll.question}</p>
           <p className="text-muted-foreground">
-            {t(poll.closed ? "polls.closed" : "polls.askedBy", { name: nameOf(plan.members, poll.by) ?? t("polls.someone") })}
+            {t(poll.closed ? "polls.closed" : choices ? "polls.pickAll" : "polls.askedBy", { name: nameOf(plan.members, poll.by) ?? t("polls.someone") })}
           </p>
         </div>
-        <ul className="space-y-3">
-          {poll.options.map((o) => (
-            <OptionCard
-              key={o.id}
-              poll={poll}
-              option={o}
-              others={others}
-              mine={(answer.isPending && answer.variables[o.id]) || o.answers[me.id]}
-              onAnswer={(a) => answer.mutate({ [o.id]: a })}
-              best={top.includes(o.id)}
-              choosing={close.isPending}
-              onChoose={() => close.mutate(o.id)}
-            />
-          ))}
-        </ul>
+        {choices ? (
+          <Choices
+            label={poll.question}
+            count={plan.people.length}
+            sending={answer.isPending ? answer.variables : undefined}
+            onAnswer={poll.closed ? undefined : answer.mutate}
+            choices={poll.options.map((o) => {
+              const people = plan.people.map((m) => m.person).filter((p) => o.answers[p.id] === "yes");
+              const marked = poll.closed ? o === chosen : top.includes(o.id);
+              return {
+                id: o.id,
+                text: o.text,
+                mine: o.answers[me.id],
+                yes: people.length,
+                people,
+                marked,
+                extra: <Choose poll={poll} option={o} name={o.text} best={marked} choosing={close.isPending} onChoose={() => close.mutate(o.id)} />,
+              };
+            })}
+          />
+        ) : (
+          <ul className="space-y-3">
+            {poll.options.map((o) => (
+              <OptionCard
+                key={o.id}
+                poll={poll}
+                option={o}
+                others={others}
+                mine={(answer.isPending && answer.variables[o.id]) || o.answers[me.id]}
+                onAnswer={(a) => answer.mutate({ [o.id]: a })}
+                best={top.includes(o.id)}
+                choosing={close.isPending}
+                onChoose={() => close.mutate(o.id)}
+              />
+            ))}
+          </ul>
+        )}
+        {choices && chosen && plan.canEdit && <ToPlan text={chosen.text} />}
         {!poll.closed && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Waiting people={waiting} />
@@ -90,7 +119,7 @@ export function PollPage() {
               <Nudge poll={poll} />
               {plan.canEdit && (
                 <Button variant="outline" size="sm" loading={close.isPending} onClick={() => close.mutate("")}>
-                  {t(poll.dates ? "polls.closeWithout" : "polls.close")}
+                  {t(poll.dates || choices ? "polls.closeWithout" : "polls.close")}
                 </Button>
               )}
             </span>
@@ -98,6 +127,29 @@ export function PollPage() {
         )}
       </PageBody>
     </>
+  );
+}
+
+/** Puts what was chosen in the plan. */
+function ToPlan({ text }: { text: string }) {
+  const { t } = useTranslation();
+  const { base, events } = usePlan();
+  const [adding, setAdding] = useState(false);
+  const there = events.find((e) => e.title === text);
+  return (
+    <Section title={t("polls.itIs", { name: text })}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">{t(there ? "polls.inPlan" : "polls.toPlanHint")}</p>
+        {there ? (
+          <Button asChild variant="outline">
+            <Link to={`${base}/plan?day=${there.day}`}>{t("polls.seePlan")}</Link>
+          </Button>
+        ) : (
+          <Button onClick={() => setAdding(true)}>{t("polls.toPlan")}</Button>
+        )}
+      </div>
+      {adding && <EventSheet editing={{ day: 1, title: text }} onClose={() => setAdding(false)} />}
+    </Section>
   );
 }
 
@@ -122,7 +174,7 @@ type OptionProps = {
 function OptionCard({ poll, option, others, mine, onAnswer, best: top, choosing, onChoose }: OptionProps) {
   const { t } = useTranslation();
   const { range } = useDates();
-  const { people, canEdit } = usePlan();
+  const { people } = usePlan();
   const name = poll.dates ? range(option) : poll.question;
   const chosen = poll.chosen === option.id;
   return (
@@ -163,19 +215,24 @@ function OptionCard({ poll, option, others, mine, onAnswer, best: top, choosing,
         )}
       </div>
       <div className="md:col-start-4 md:justify-self-end">
-        {chosen ? (
-          <Badge>{t("polls.chosen")}</Badge>
-        ) : (
-          canEdit &&
-          poll.dates &&
-          !poll.closed && (
-            <Button variant={top ? "default" : "outline"} className="w-full md:w-fit" disabled={choosing} aria-label={t("polls.chooseThis", { name })} onClick={onChoose}>
-              {t("polls.choose")}
-            </Button>
-          )
-        )}
+        {poll.dates && <Choose poll={poll} option={option} name={name} best={top} choosing={choosing} onChoose={onChoose} className="w-full md:w-fit" />}
       </div>
     </li>
+  );
+}
+
+type ChooseProps = { poll: Poll; option: Option; name: string; best: boolean; choosing: boolean; onChoose: () => void; className?: string };
+
+/** Ends the poll with an option, for who can edit; then says which it was. */
+function Choose({ poll, option, name, best: top, choosing, onChoose, className }: ChooseProps) {
+  const { t } = useTranslation();
+  const { canEdit } = usePlan();
+  if (poll.chosen === option.id) return <Badge>{t("polls.chosen")}</Badge>;
+  if (!canEdit || poll.closed) return null;
+  return (
+    <Button variant={top ? "default" : "outline"} className={className} disabled={choosing} aria-label={t("polls.chooseThis", { name })} onClick={onChoose}>
+      {t("polls.choose")}
+    </Button>
   );
 }
 

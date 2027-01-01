@@ -80,7 +80,8 @@ const (
 	No    Answer = "no"
 )
 
-// Poll is a question to the members. With Dates each option is a range of days; without, its only option is the question.
+// Poll is a question to the members. With Dates each option is a range of days; with Choices, something said in a few
+// words; else its only option is the question.
 type Poll struct {
 	ID       string   `json:"id"`
 	Question string   `json:"question"`
@@ -88,18 +89,23 @@ type Poll struct {
 	By       string   `json:"by"`
 	Options  []Option `json:"options"`
 	Closed   bool     `json:"closed"`
-	// Chosen is the option picked when a date poll was closed, "" for none.
+	// Chosen is the option picked when a poll of dates or choices was closed, "" for none.
 	Chosen   string     `json:"chosen"`
 	NudgedAt *time.Time `json:"nudgedAt,omitempty"`
 }
 
 type Option struct {
-	ID     string `json:"id"`
+	ID string `json:"id"`
+	// Text is what it is in a poll of choices, "" in the others.
+	Text   string `json:"text"`
 	Starts string `json:"starts"`
 	Ends   string `json:"ends"`
 	// Answers are those of the members and guests who answered, by their id.
 	Answers map[string]Answer `json:"answers"`
 }
+
+// Choices is whether its options are some to pick from: a yes to each that suits, a no to the others.
+func (p Poll) Choices() bool { return len(p.Options) > 0 && p.Options[0].Text != "" }
 
 // Missing are the members who left an option of the poll without an answer.
 func (p Poll) Missing(members []Member) []Member {

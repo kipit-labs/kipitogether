@@ -98,7 +98,7 @@ release.
 | `event_hikes` | the hike an event is: a copy of its route, and whose it is |
 | `trip_walks` | the recorded hikes shown to the trip: a copy of the track, and whose it is |
 | `photo_clocks` | what to add to the times of a person's photos |
-| `polls`, `poll_options`, `poll_votes` | date polls and yes / no questions |
+| `polls`, `poll_options`, `poll_votes` | polls of dates, of choices, and yes / no questions |
 | `todos` | text, person, due day, done |
 | `push_subscriptions` | for notifications, as kipitfit and kipitchat |
 | `calendar_links` | the secret in each person's calendar link |
@@ -128,6 +128,9 @@ for a trip of ten people.
 ### Polls
 
 - A date poll has 2 to 10 ranges, each answered yes, maybe or no. A yes / no question has one answer.
+- A poll of choices has 2 to 10 texts. Everyone picks all that suit them, so the group finds what most accept: a yes to
+  those, a no to the others. What is chosen can then be put in the plan. Other apps don't get these polls yet: a kipitchat
+  that doesn't know them would show the question many times.
 - Everyone sees who answered what. Answers can change until an owner or editor closes the poll.
 - Closing a date poll sets the trip's dates at kipitid, for every app. Events already on a day keep their place in the
   trip: day 2 stays day 2. A closed poll can't be opened again: ask a new one.
