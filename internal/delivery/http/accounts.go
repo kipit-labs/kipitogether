@@ -58,6 +58,9 @@ func (a *API) mountAccounts(mux *http.ServeMux, s Services) {
 	if a.oidc != nil {
 		o.Home = home{a}
 	}
+	if a.kipitid {
+		o.Pass = a.fullPass
+	}
 	a.acc = accountshttp.Mount(mux, s.Accounts, o)
 }
 

@@ -195,6 +195,10 @@ there and the cost are left out until turned on, and the photo's own data, such 
 "Plan another trip" starts one from it, with the people, the to-dos, the packing list and the ideas, and the plan if wanted. Whoever makes it owns
 it and brings their own friends only.
 
+**In kipitworld**, the app that shows every kipit app in one, people use kipitrip without opening it. An admin lets it at
+kipitid: Sign-in › Manage apps › "Use other apps", *Everything*. It then uses kipitrip's own API as the person signed in there.
+Their account, sign-in and the admin pages stay out of its reach.
+
 ### Leaving kipitid
 
 One command takes kipitrip off kipitid and keeps everyone's account with their trips. It asks kipitid nothing, so it works once
