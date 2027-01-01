@@ -22,6 +22,8 @@ const (
 	public access = iota
 	member        // any signed-in user
 	admin
+	// agent is a route for another app's pass: a session is no way in.
+	agent
 )
 
 // routeAccess is every API route and who may call it: kipitogether's own, and the accounts module's as accountshttp
@@ -128,6 +130,10 @@ var ownRoutes = map[string]access{
 	"POST /api/me/calendar":                        member,
 	"DELETE /api/me/calendar":                      member,
 	"GET /api/calendar/{token}":                    public,
+	"GET /api/world/v1/app":                        public,
+	"GET /api/world/v1/trips":                      agent,
+	"GET /api/world/v1/trips/{trip}":               agent,
+	"GET /api/world/v1/trips/{trip}/hikes/{id}":    agent,
 }
 
 // The social module's routes are all listed, so one it adds can't go unchecked.
@@ -176,7 +182,7 @@ func TestRoutesRefuseWhoMayNotCallThem(t *testing.T) {
 			if refused := r.status == http.StatusForbidden && r.code() == "admin_only"; refused != (who == admin) {
 				t.Errorf("member: %d %s", r.status, r)
 			}
-			if signedOut := r.status == http.StatusUnauthorized && r.code() == "signed_out"; who != public && signedOut {
+			if signedOut := r.status == http.StatusUnauthorized && r.code() == "signed_out"; signedOut != (who == agent) {
 				t.Errorf("member signed out: %d %s", r.status, r)
 			}
 		})

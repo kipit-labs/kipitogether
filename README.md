@@ -233,6 +233,7 @@ internal/
   usecase/plan/            events, ideas, votes, to-dos, polls
   usecase/push/            notifications and the reminders of tomorrow
   usecase/calendar/        each person's calendar link
+  usecase/cards/           a trip or a hike in a few words, for other apps
   usecase/users/           kipitogether's own profile rules
   infrastructure/
     sqlite/                bun models, repositories, goose migrations
@@ -292,6 +293,10 @@ are `{"error", "code", "params"}`.
 | PUT DELETE | `/api/push/subscription` | session | Turns this browser's notifications on; off. |
 | GET POST DELETE | `/api/me/calendar` | session | One's calendar link; a new one; none. |
 | GET | `/api/calendar/{token}.ics` | the link | The trips of whose link it is. |
+| GET | `/api/world/v1/app` | none | `{app: "kipitogether"}`, for an app that knows this one only by its client id. |
+| GET | `/api/world/v1/trips` | [pass](https://github.com/kipit-labs/kipitid#passes) | The trips of whose pass it is, but those archived: `[{id, name, starts, ends}]`. |
+| GET | `/api/world/v1/trips/{trip}` | pass | The trip in a few words: as above, and `{members: [{name, avatarId}], next: {title, date, starts}, hikes: [{id, name, date, distanceM, elevationGainM}]}`; `next` is `null` without dates or once over, a hike's `id` its event's. |
+| GET | `/api/world/v1/trips/{trip}/hikes/{id}` | pass | A hike of the plan: as in `hikes`, with `trip` and `outline`, its track thinned to draw small. |
 
 ## Development
 

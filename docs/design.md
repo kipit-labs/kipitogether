@@ -76,6 +76,8 @@ kipitogether shows money left, tickets and hikes. It must show each person only 
 - **Read and write are separate scopes**, granted per pair of apps by whoever runs the server.
 - A pass has its own type and audience, so it can't be used as an ID token, nor the other way round.
 - Passes live in memory only.
+- **kipitogether answers them too** (`delivery/http/world.go`, `usecase/cards`): the trips of a person, a trip's card and a
+  hike's, for kipitchat to show under a link to one. All to read. A trip the person isn't in is a 404, as on its own pages.
 
 **Alternatives.** The browser calling each app directly: other sites' cookies are blocked more and more, and every app
 would open to cross-site calls. One shared secret between apps: any app could then be anyone, anywhere, with nothing

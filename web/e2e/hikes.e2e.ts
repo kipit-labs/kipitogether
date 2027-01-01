@@ -38,7 +38,12 @@ test("a planned hike goes in the plan, with when it is back", async ({ page, acc
   await expect(route.getByRole("link", { name: "Open in kipitrek" })).toHaveAttribute("href", loop.url);
   await expect(route.getByRole("link", { name: "GPX" })).toHaveAttribute("href", /\/events\/\w+\/hike\.gpx$/);
 
+  const id = /events\/(\w+)\/hike/.exec((await route.getByRole("link", { name: "GPX" }).getAttribute("href"))!)![1];
+  await page.goto(`/trips/${trip}/plan?hike=${id}`); // as kipitchat links to it
+  await expect(route).toBeVisible();
   await route.getByRole("button", { name: "Close" }).click();
+  await expect(route).toBeHidden();
+  await expect(event).toBeVisible(); // its day, on a phone too
   await page.goto(`/trips/${trip}`);
   await expect(page.getByRole("region", { name: "Saturday's hike" })).toContainText(loop.name);
   await page.getByRole("button", { name: `Route of ${loop.name}` }).click();

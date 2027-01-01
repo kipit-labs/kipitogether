@@ -9,6 +9,8 @@ import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 import { cn } from "cn";
 
 import { HikeButton, HikeSheet } from "@/features/hikes/HikeSheet";
+import { RouteSheet } from "@/features/hikes/Route";
+import { isHike } from "@/features/hikes/useHikes";
 import { TopBar } from "@/features/layout/TopBar";
 import { CalendarSheet } from "@/features/me/Calendar";
 import { useChange, usePlan } from "@/features/trips/useTrip";
@@ -54,7 +56,9 @@ export function Plan() {
   const [params, setParams] = useSearchParams();
   const now = phase(plan, useNow(plan.timeZone).date);
   const days = dayCount(plan, plan.events);
-  const day = Math.min(Math.max(Number(params.get("day")) || (now?.is === "during" ? now.day : 1), 1), days);
+  // A hike shared in kipitchat opens here, on its day.
+  const shared = plan.events.find((e) => e.id === params.get("hike"));
+  const day = Math.min(Math.max(Number(params.get("day")) || shared?.day || (now?.is === "during" ? now.day : 1), 1), days);
   return (
     <>
       <TopBar
@@ -82,6 +86,7 @@ export function Plan() {
       )}
       {editing && <EventSheet editing={editing} onClose={() => setEditing(undefined)} />}
       {hiking && <HikeSheet day={phone ? day : 1} onClose={() => setHiking(false)} />}
+      {shared && isHike(shared) && <RouteSheet event={shared} onClose={() => setParams({ day: String(day) }, { replace: true })} />}
       {calendar && <CalendarSheet onClose={() => setCalendar(false)} />}
     </>
   );
