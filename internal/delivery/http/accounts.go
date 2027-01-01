@@ -22,6 +22,12 @@ var publicRoutes = []string{
 	// kipitid's poke says only "pull": anyone may send one (client.PokePath).
 	"POST " + client.PokePath,
 	calendarPath, // the secret in the link is the credential: calendar apps have no session
+	// A guest's are behind the secret of their link.
+	guestTrip,
+	guestWant,
+	guestUnwant,
+	guestDone,
+	guestAnswer,
 	worldApp,
 	// A pass is the credential: asPerson checks it.
 	worldTrips,

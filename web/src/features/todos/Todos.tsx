@@ -78,7 +78,7 @@ function Row({ todo, onEdit }: { todo: Todo; onEdit?: (todo: Todo) => void }) {
   const { date } = useNow(plan.timeZone);
   const tick = useChange((v: boolean) => api.setTodoDone(plan.id, todo.id, v));
   const done = tick.isPending ? tick.variables : todo.done;
-  const person = plan.members.find((m) => m.person.id === todo.person)?.person;
+  const person = plan.people.find((m) => m.person.id === todo.person)?.person;
   return (
     <li className="flex min-h-12 items-center gap-3 py-1.5">
       <Checkbox id={id} checked={done} disabled={tick.isPending || !(plan.canEdit || todo.person === me.id)} onCheckedChange={(v) => tick.mutate(v === true)} />

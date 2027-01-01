@@ -9,7 +9,7 @@ import { useMe } from "@/lib/auth";
 
 import { canNudge, missing } from "./state";
 
-/** Reminds those who haven't answered, once a day; nothing when it is up to the person alone. */
+/** Reminds those who haven't answered, once a day; nothing when it is up to the person alone, or to guests, who get no notification. */
 export function Nudge({ poll }: { poll: Poll }) {
   const { t } = useTranslation();
   const me = useMe();

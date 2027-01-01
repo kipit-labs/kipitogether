@@ -17,7 +17,7 @@ How it works is in [docs/design.md](docs/design.md).
 | What | Owner |
 |---|---|
 | People, spaces, roles | kipitid |
-| Days, events, ideas, polls, to-dos, later guests | kipitogether |
+| Days, events, ideas, polls, to-dos, guests | kipitogether |
 | Expenses, budget, receipts | kipitspend |
 | Papers, tickets, photos, videos | kipitdocs |
 | Hikes, tracks | kipitrek |
@@ -60,7 +60,8 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 - [ ] iPhone photos (HEIC)
 - [x] The hike with its photos: each is placed on the track by the time it was taken, without GPS
 - [x] Move a person's photos by an hour or more, for a camera with the wrong clock
-- [ ] Places hidden from guests and removed from shared downloads
+- [x] Photos and their places hidden from guests
+- [ ] Places removed from shared downloads
 - [x] Videos in the album: kept as they are, with uploads that can resume
 - [x] Videos on the hike and in the recap
 
@@ -84,8 +85,9 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 
 - [ ] An event with its own time zone, for a flight
 - [ ] Open a closed poll again
-- [ ] Guest link, no account: see the plan, vote, tick to-dos. It expires, and can be cancelled. Guests look different
+- [x] Guest link, no account: see the plan, vote, tick to-dos. It expires, and can be cancelled. Guests look different
       from members, and can be removed with their votes
+- [ ] A guest who makes an account keeps their votes
 - [ ] Drawing board in a trip, such as [Excalidraw](https://github.com/excalidraw/excalidraw): one person at a time first, live together after
 - [ ] Choice polls (which hut?)
 - [ ] Packing lists

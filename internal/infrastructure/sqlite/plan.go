@@ -77,16 +77,26 @@ func (s *Store) GetPlan(ctx context.Context, user, id string) (domain.Plan, erro
 	if err != nil {
 		return domain.Plan{}, err
 	}
-	p := domain.Plan{Trip: trip, Events: []domain.Event{}, Todos: []domain.Todo{}, Polls: []domain.Poll{}}
-	err = s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+	return s.planOf(ctx, trip)
+}
+
+// planOf is trip whole, whoever asks.
+func (s *Store) planOf(ctx context.Context, trip domain.Trip) (domain.Plan, error) {
+	id := trip.ID
+	p := domain.Plan{Trip: trip, Guests: []domain.Guest{}, Events: []domain.Event{}, Todos: []domain.Todo{}, Polls: []domain.Poll{}}
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) (err error) {
 		if p.Members, err = members(ctx, tx, id); err != nil {
 			return err
+		}
+		if err := readGuests(ctx, tx, &p); err != nil {
+			return mapErr(err)
 		}
 		if err := readEvents(ctx, tx, &p); err != nil {
 			return mapErr(err)
 		}
 		if err := tx.NewRaw(`SELECT id, text, due, done, version,
-			CASE WHEN person_id IN (SELECT user_id FROM trip_members WHERE trip_id = ?0) THEN person_id ELSE '' END AS person
+			CASE WHEN person_id IN (SELECT user_id FROM trip_members WHERE trip_id = ?0) THEN person_id
+			ELSE coalesce((SELECT guest_id FROM guest_todos WHERE todo_id = todos.id), '') END AS person
 			FROM todos WHERE trip_id = ?0 ORDER BY done, due = '', due, id`, id).Scan(ctx, &p.Todos); err != nil {
 			return mapErr(err)
 		}
@@ -101,8 +111,11 @@ func readEvents(ctx context.Context, tx bun.Tx, p *domain.Plan) error {
 		return err
 	}
 	var votes []struct{ EventID, UserID string }
-	if err := tx.NewRaw(`SELECT v.event_id, v.user_id FROM event_votes AS v JOIN events AS e ON e.id = v.event_id
-		JOIN trip_members AS m ON m.trip_id = e.trip_id AND m.user_id = v.user_id WHERE e.trip_id = ? ORDER BY m.position`, p.ID).
+	if err := tx.NewRaw(`SELECT event_id, user_id FROM (
+			SELECT v.event_id, v.user_id, 0 AS guest, m.position FROM event_votes AS v JOIN events AS e ON e.id = v.event_id
+				JOIN trip_members AS m ON m.trip_id = e.trip_id AND m.user_id = v.user_id WHERE e.trip_id = ?0
+			UNION ALL SELECT v.event_id, v.guest_id, 1, 0 FROM guest_event_votes AS v JOIN guests AS g ON g.id = v.guest_id WHERE g.trip_id = ?0
+		) ORDER BY guest, position, user_id`, p.ID).
 		Scan(ctx, &votes); err != nil {
 		return err
 	}
@@ -138,7 +151,9 @@ func readPolls(ctx context.Context, tx bun.Tx, p *domain.Plan) error {
 	}
 	if err := tx.NewRaw(`SELECT v.option_id, v.user_id, v.answer FROM poll_votes AS v JOIN poll_options AS o ON o.id = v.option_id
 		JOIN polls AS p ON p.id = o.poll_id JOIN trip_members AS m ON m.trip_id = p.trip_id AND m.user_id = v.user_id
-		WHERE p.trip_id = ?`, p.ID).Scan(ctx, &votes); err != nil {
+		WHERE p.trip_id = ?0
+		UNION ALL SELECT v.option_id, v.guest_id, v.answer FROM guest_poll_votes AS v JOIN guests AS g ON g.id = v.guest_id
+		WHERE g.trip_id = ?0`, p.ID).Scan(ctx, &votes); err != nil {
 		return err
 	}
 	for _, r := range polls {
@@ -240,7 +255,19 @@ func (s *Store) DeleteEvent(ctx context.Context, trip, id string) error {
 	return affected(s.db.NewDelete().Model((*eventRow)(nil)).Where("id = ? AND trip_id = ?", id, trip).Exec(ctx))
 }
 
+// voters is where those of a kind vote: a table, and the column of who.
+type voters struct{ events, polls, who bun.Ident }
+
+var (
+	memberVoters = voters{"event_votes", "poll_votes", "user_id"}
+	guestVoters  = voters{"guest_event_votes", "guest_poll_votes", "guest_id"}
+)
+
 func (s *Store) VoteEvent(ctx context.Context, trip, id, user string, want bool) error {
+	return s.voteEvent(ctx, memberVoters, trip, id, user, want)
+}
+
+func (s *Store) voteEvent(ctx context.Context, v voters, trip, id, who string, want bool) error {
 	// The event's own row is written either way: none says it isn't in the trip.
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if there, err := tx.NewSelect().Model((*eventRow)(nil)).Where("id = ? AND trip_id = ?", id, trip).Exists(ctx); err != nil {
@@ -248,11 +275,11 @@ func (s *Store) VoteEvent(ctx context.Context, trip, id, user string, want bool)
 		} else if !there {
 			return domain.ErrNotFound
 		}
-		q := "DELETE FROM event_votes WHERE event_id = ? AND user_id = ?"
+		q := "DELETE FROM ?0 WHERE event_id = ?2 AND ?1 = ?3"
 		if want {
-			q = "INSERT OR IGNORE INTO event_votes (event_id, user_id) VALUES (?, ?)"
+			q = "INSERT OR IGNORE INTO ?0 (event_id, ?1) VALUES (?2, ?3)"
 		}
-		_, err := tx.NewRaw(q, id, user).Exec(ctx)
+		_, err := tx.NewRaw(q, v.events, v.who, id, who).Exec(ctx)
 		return mapErr(err)
 	})
 }
@@ -260,16 +287,28 @@ func (s *Store) VoteEvent(ctx context.Context, trip, id, user string, want bool)
 func (s *Store) SaveTodo(ctx context.Context, trip string, t domain.Todo) error {
 	r := todoRow{ID: t.ID, TripID: trip, Text: t.Text, PersonID: t.Person, Due: t.Due, Version: t.Version + 1}
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		if t.Version == 0 {
-			_, err := tx.NewInsert().Model(&r).Exec(ctx)
+		guest, err := tx.NewSelect().Model((*guestRow)(nil)).Where("id = ? AND trip_id = ?", t.Person, trip).Exists(ctx)
+		if err != nil {
 			return mapErr(err)
 		}
-		err := affected(tx.NewUpdate().Model(&r).Column("text", "person_id", "due", "version").
-			Where("id = ? AND trip_id = ? AND version = ?", t.ID, trip, t.Version).Exec(ctx))
-		if domain.IsKind(err, domain.ErrNotFound) {
-			return changed(ctx, tx, "todos", trip, t.ID)
+		if guest {
+			r.PersonID = ""
 		}
-		return err
+		if t.Version == 0 {
+			if _, err := tx.NewInsert().Model(&r).Exec(ctx); err != nil {
+				return mapErr(err)
+			}
+		} else if err := affected(tx.NewUpdate().Model(&r).Column("text", "person_id", "due", "version").
+			Where("id = ? AND trip_id = ? AND version = ?", t.ID, trip, t.Version).Exec(ctx)); domain.IsKind(err, domain.ErrNotFound) {
+			return changed(ctx, tx, "todos", trip, t.ID)
+		} else if err != nil {
+			return err
+		}
+		if _, err := tx.NewRaw("DELETE FROM guest_todos WHERE todo_id = ?", t.ID).Exec(ctx); err != nil || !guest {
+			return mapErr(err)
+		}
+		_, err = tx.NewRaw("INSERT INTO guest_todos (todo_id, guest_id) VALUES (?, ?)", t.ID, t.Person).Exec(ctx)
+		return mapErr(err)
 	})
 }
 
@@ -297,6 +336,10 @@ func (s *Store) AddPoll(ctx context.Context, trip string, p domain.Poll) error {
 }
 
 func (s *Store) AnswerPoll(ctx context.Context, trip, id, user string, answers map[string]domain.Answer) error {
+	return s.answerPoll(ctx, memberVoters, trip, id, user, answers)
+}
+
+func (s *Store) answerPoll(ctx context.Context, v voters, trip, id, who string, answers map[string]domain.Answer) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		for option, a := range answers {
 			var there bool
@@ -308,10 +351,10 @@ func (s *Store) AnswerPoll(ctx context.Context, trip, id, user string, answers m
 			}
 			var err error
 			if a == "" {
-				_, err = tx.NewRaw("DELETE FROM poll_votes WHERE option_id = ? AND user_id = ?", option, user).Exec(ctx)
+				_, err = tx.NewRaw("DELETE FROM ?0 WHERE option_id = ?2 AND ?1 = ?3", v.polls, v.who, option, who).Exec(ctx)
 			} else {
-				_, err = tx.NewRaw(`INSERT INTO poll_votes (option_id, user_id, answer) VALUES (?, ?, ?)
-					ON CONFLICT DO UPDATE SET answer = excluded.answer`, option, user, a).Exec(ctx)
+				_, err = tx.NewRaw(`INSERT INTO ?0 (option_id, ?1, answer) VALUES (?2, ?3, ?4)
+					ON CONFLICT DO UPDATE SET answer = excluded.answer`, v.polls, v.who, option, who, a).Exec(ctx)
 			}
 			if err != nil {
 				return mapErr(err)

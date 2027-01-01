@@ -20,6 +20,8 @@ so, `ROADMAP.md` what comes next.
   each edit, and never goes to whoever did it.
 - What the phone keeps to read without signal (`web/src/lib/kept.ts`) is erased on sign-out.
 - A calendar link is a secret: whoever has it reads that person's trips. Never log it.
+- A guest has no account: the secret of their link is all they have, kept hashed. What they see is `guests.View`, field by
+  field: never hand them a `domain.Plan`. They vote in tables of their own, never as a user.
 - Small is the point: about 30 MB of RAM at rest. No dependency for a few lines, Go or web.
 - Clean architecture, dependencies point inward: `internal/domain` (entities, ports, coded errors, rules several use
   cases share) has no framework imports; `internal/usecase/<area>` holds the logic, one `Service` per area; the

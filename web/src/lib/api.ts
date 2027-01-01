@@ -50,7 +50,7 @@ export type AuthState = AccountsState<User> & { oidc?: string; account?: string;
 export const pictureOf = (p: { id: string; picture?: string }) =>
   p.picture ? `/api/social/people/${encodeURIComponent(p.id)}/picture?v=${encodeURIComponent(p.picture)}` : undefined;
 
-export type Person = { id: string; name: string; picture?: string; avatarId?: string };
+export type Person = { id: string; name: string; picture?: string; avatarId?: string; /** Someone on a trip without an account. */ guest?: boolean };
 
 /** An owner runs a trip; an editor changes what is in it; a viewer sees it, votes, answers and ticks off their own to-dos. */
 export type Role = "owner" | "editor" | "viewer";
@@ -73,7 +73,7 @@ export type TripEvent = {
   paper: string;
   /** The hike it is, without its track. */
   hike?: Hike;
-  /** The ids of those who want it. */
+  /** The ids of those who want it, guests too. */
   votes: string[];
   /** What a save is made over: an older one is refused (changed_since). */
   version: number;
@@ -113,7 +113,7 @@ export type Todo = { id: string; text: string; person: string; due: string; done
 
 export type Answer = "yes" | "maybe" | "no";
 
-/** A range of days of a date poll, or a yes / no question's only option; answers are by the members' ids. */
+/** A range of days of a date poll, or a yes / no question's only option; answers are by the members' and guests' ids. */
 export type Option = { id: string; starts: string; ends: string; answers: Record<string, Answer> };
 
 export type Poll = {
@@ -128,8 +128,37 @@ export type Poll = {
   nudgedAt?: string;
 };
 
+/** Someone on the trip without an account, until a last day (YYYY-MM-DD); seenAt is when they last opened their link. */
+export type Guest = { id: string; name: string; until: string; seenAt?: string };
+
+/** A guest's secret link, given when it is made only. */
+export type GuestLink = { id: string; link: string };
+
+/** A trip as a guest sees it: how many want or say what, and themselves. */
+export type GuestView = {
+  id: string;
+  name: string;
+  /** Who invited them, "" once that account is gone. */
+  by: string;
+  until: string;
+  trip: Pick<Trip, "name" | "starts" | "ends" | "timeZone">;
+  people: { name: string; guest: boolean }[];
+  events: GuestEvent[];
+  todos: GuestTodo[];
+  polls: GuestPoll[];
+};
+export type GuestEvent = Pick<TripEvent, "id" | "day" | "title" | "note" | "place" | "starts" | "ends"> & {
+  hike?: Pick<Hike, "distanceM" | "elevationGainM">;
+  votes: number;
+  mine: boolean;
+};
+export type GuestTodo = Pick<Todo, "id" | "text" | "due" | "done">;
+export type GuestPoll = Pick<Poll, "id" | "question" | "by" | "dates"> & {
+  options: (Pick<Option, "id" | "starts" | "ends"> & { yes: number; maybe: number; no: number; mine: Answer | "" })[];
+};
+
 /** A trip whole. */
-export type Plan = Trip & { members: Member[]; events: TripEvent[]; todos: Todo[]; polls: Poll[] };
+export type Plan = Trip & { members: Member[]; guests: Guest[]; events: TripEvent[]; todos: Todo[]; polls: Poll[] };
 
 /** A trip's money in kipitspend: amounts are in minor units of currency, budget 0 for none. */
 export type Money = {
@@ -269,6 +298,10 @@ export const api = {
   /** Adds a friend, or changes a member's role. */
   putMember: (trip: string, person: string, role: Role) => send("PUT", `/trips/${trip}/members/${person}`, { role }),
   removeMember: (trip: string, person: string) => send("DELETE", `/trips/${trip}/members/${person}`),
+  inviteGuest: (trip: string, name: string) => send<GuestLink>("POST", `/trips/${trip}/guests`, { name }),
+  /** Another link for a guest: the last stops working. */
+  renewGuest: (trip: string, guest: string) => send<GuestLink>("POST", `/trips/${trip}/guests/${guest}/link`),
+  removeGuest: (trip: string, guest: string) => send("DELETE", `/trips/${trip}/guests/${guest}`),
   addEvent: (trip: string, event: EventEdit) => send<Made>("POST", `/trips/${trip}/events`, event),
   editEvent: (trip: string, id: string, event: EventEdit) => send("PUT", `/trips/${trip}/events/${id}`, event),
   deleteEvent: (trip: string, id: string) => send("DELETE", `/trips/${trip}/events/${id}`),
@@ -332,4 +365,16 @@ export const api = {
   /** Makes one; the last stops working. */
   makeCalendar: () => send<{ link: string }>("POST", "/me/calendar"),
   removeCalendar: () => send("DELETE", "/me/calendar"),
+};
+
+/** What a guest asks, with the secret of their link. */
+export const guestApi = (token: string) => {
+  const ask = <T = void>(method: string, path: string, body?: unknown, signal?: AbortSignal) =>
+    request<T>(`/guest${path}`, { method, signal, headers: { Authorization: `Bearer ${token}` }, ...(body !== undefined && { body: JSON.stringify(body) }) });
+  return {
+    see: (signal?: AbortSignal) => ask<GuestView>("GET", "", undefined, signal),
+    want: (event: string, want: boolean) => ask(want ? "PUT" : "DELETE", `/events/${event}/vote`),
+    setDone: (todo: string, done: boolean) => ask("PUT", `/todos/${todo}/done`, { done }),
+    answer: (poll: string, answers: Record<string, Answer>) => ask("PUT", `/polls/${poll}/answers`, answers),
+  };
 };

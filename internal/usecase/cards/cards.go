@@ -175,22 +175,28 @@ func (s *Service) Poll(ctx context.Context, me, trip, id string) (Poll, error) {
 }
 
 func poll(p domain.Plan, o domain.Poll, me string) Poll {
-	c := Poll{PollName: PollName{ID: o.ID, Question: o.Question}, Trip: nameOf(p.Trip), Dates: o.Dates, Options: []Option{},
+	c := Poll{PollName: PollName{ID: o.ID, Question: o.Question}, Trip: nameOf(p.Trip), Dates: o.Dates, Options: Options(o, me),
 		Closed: o.Closed, Chosen: o.Chosen, Waiting: []string{}}
-	for _, opt := range o.Options {
-		said := map[domain.Answer]int{}
-		for _, a := range opt.Answers {
-			said[a]++
-		}
-		c.Options = append(c.Options, Option{ID: opt.ID, Starts: opt.Starts, Ends: opt.Ends,
-			Yes: said[domain.Yes], Maybe: said[domain.Maybe], No: said[domain.No], Mine: opt.Answers[me]})
-	}
 	for _, m := range o.Missing(p.Members) {
 		if m.Person.ID != me {
 			c.Waiting = append(c.Waiting, m.Person.Name)
 		}
 	}
 	return c
+}
+
+// Options are o's, with how many say what, and what me does.
+func Options(o domain.Poll, me string) []Option {
+	out := []Option{}
+	for _, opt := range o.Options {
+		said := map[domain.Answer]int{}
+		for _, a := range opt.Answers {
+			said[a]++
+		}
+		out = append(out, Option{ID: opt.ID, Starts: opt.Starts, Ends: opt.Ends,
+			Yes: said[domain.Yes], Maybe: said[domain.Maybe], No: said[domain.No], Mine: opt.Answers[me]})
+	}
+	return out
 }
 
 func nameOf(t domain.Trip) Name { return Name{ID: t.ID, Name: t.Name, Starts: t.Starts, Ends: t.Ends} }

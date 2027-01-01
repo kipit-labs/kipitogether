@@ -45,7 +45,7 @@ export function TodoSheet({ todo, onClose }: { todo?: Todo; onClose: () => void 
         label={t("todos.who")}
         value={person}
         onValueChange={setPerson}
-        options={[{ value: NOBODY, label: t("todos.nobody") }, ...plan.members.map(({ person: p }) => ({ value: p.id, label: p.name }))]}
+        options={[{ value: NOBODY, label: t("todos.nobody") }, ...plan.people.map(({ person: p }) => ({ value: p.id, label: p.guest ? t("guests.named", { name: p.name }) : p.name }))]}
       />
       <div>
         <DateField label={t("todos.due")} locale={locale} value={due} onChange={setDue} />

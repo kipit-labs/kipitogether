@@ -146,6 +146,8 @@ type client struct {
 	t    *testing.T
 	base string
 	http *http.Client
+	// bearer is a guest's secret, "" for none.
+	bearer string
 }
 
 func (a *testApp) client(t *testing.T) *client {
@@ -200,6 +202,9 @@ func (c *client) do(method, path string, body, out any) response {
 	}
 	if rd != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+c.bearer)
 	}
 	res, err := c.http.Do(req)
 	if err != nil {

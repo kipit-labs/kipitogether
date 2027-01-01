@@ -37,9 +37,9 @@ export function PollPage() {
   const close = useChange((choice: string) => api.closePoll(plan.id, id!, choice));
   const remove = useChange(() => api.deletePoll(plan.id, id!), () => navigate(plan.base, { replace: true }));
   if (!poll) return <Navigate to={plan.base} replace />;
-  const top = best(poll, plan.members);
-  const waiting = missing(poll, plan.members);
-  const others = plan.members.map((m) => m.person).filter((p) => p.id !== me.id);
+  const top = best(poll, plan.people);
+  const waiting = missing(poll, plan.people);
+  const others = plan.people.map((m) => m.person).filter((p) => p.id !== me.id);
   return (
     <>
       <TopBar
@@ -122,7 +122,7 @@ type OptionProps = {
 function OptionCard({ poll, option, others, mine, onAnswer, best: top, choosing, onChoose }: OptionProps) {
   const { t } = useTranslation();
   const { range } = useDates();
-  const { members, canEdit } = usePlan();
+  const { people, canEdit } = usePlan();
   const name = poll.dates ? range(option) : poll.question;
   const chosen = poll.chosen === option.id;
   return (
@@ -132,7 +132,7 @@ function OptionCard({ poll, option, others, mine, onAnswer, best: top, choosing,
     >
       <div>
         {poll.dates && <p className="font-medium">{name}</p>}
-        <p className="text-sm text-muted-foreground">{t("polls.yesCount", { n: count(option, "yes", members), count: members.length })}</p>
+        <p className="text-sm text-muted-foreground">{t("polls.yesCount", { n: count(option, "yes", people), count: people.length })}</p>
       </div>
       {others.length > 0 && (
         <ul className="flex flex-wrap gap-2">

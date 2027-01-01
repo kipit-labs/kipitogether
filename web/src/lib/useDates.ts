@@ -15,7 +15,7 @@ export function useDates() {
     day: (date: string, opts?: Intl.DateTimeFormatOptions) => dayName(date, lang, opts),
     range: (r: { starts: string; ends: string }) => rangeName(r.starts, r.ends, lang),
     /** "In 12 days", "Day 2 of 3", "Over", or "No dates yet". */
-    when: (trip: Trip, today: string) => {
+    when: (trip: Pick<Trip, "starts" | "ends">, today: string) => {
       const p = phase(trip, today);
       if (!p) return t("trips.noDates");
       if (p.is === "after") return t("trips.over");

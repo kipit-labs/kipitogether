@@ -25,7 +25,7 @@ type Event struct {
 	Paper string `json:"paper"`
 	// Hike is the one it is, without its track, nil for none.
 	Hike *Hike `json:"hike,omitempty"`
-	// Votes are the members who want it.
+	// Votes are the members and guests who want it.
 	Votes []string `json:"votes"`
 	// Version grows with each save; one is saved over the version it was read at.
 	Version int `json:"version"`
@@ -63,7 +63,7 @@ func Arrange(day []Event, e Event, before *string) []Event {
 type Todo struct {
 	ID   string `json:"id"`
 	Text string `json:"text"`
-	// Person is the member who does it, "" for nobody yet.
+	// Person is the member or guest who does it, "" for nobody yet.
 	Person string `json:"person"`
 	// Due is the day to do it by, YYYY-MM-DD, "" for none.
 	Due     string `json:"due"`
@@ -97,7 +97,7 @@ type Option struct {
 	ID     string `json:"id"`
 	Starts string `json:"starts"`
 	Ends   string `json:"ends"`
-	// Answers are the members' who answered, by their id.
+	// Answers are those of the members and guests who answered, by their id.
 	Answers map[string]Answer `json:"answers"`
 }
 
