@@ -23,6 +23,27 @@
   --sidebar-primary-foreground: #16161a;
 }
 
+/* The recap's cards, the same on light and dark: pictures of a trip more than pages. */
+:root {
+  --recap-ink: #16161a;
+  --recap-sky: #8ec5e8;
+  --recap-clay: #f3b98a;
+  --recap-sun: #f6d28b;
+  --recap-sand: #f3e3cf;
+  --recap-mint: #a9d6c9;
+  --recap-dusk: #c9d8f0;
+}
+
+@theme inline {
+  --color-recap-ink: var(--recap-ink);
+  --color-recap-sky: var(--recap-sky);
+  --color-recap-clay: var(--recap-clay);
+  --color-recap-sun: var(--recap-sun);
+  --color-recap-sand: var(--recap-sand);
+  --color-recap-mint: var(--recap-mint);
+  --color-recap-dusk: var(--recap-dusk);
+}
+
 /* kipitrek's colour, for the routes that come from it. */
 @theme inline {
   --color-hike: var(--hike);

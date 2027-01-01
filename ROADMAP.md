@@ -65,9 +65,9 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 
 ## 4. Recap
 
-- [ ] End of a trip: a few full-screen cards (distance, best photo, who did what, total cost)
-- [ ] Share it as a picture, without costs or places unless chosen
-- [ ] Plan another trip from this one
+- [x] End of a trip: a few full-screen cards (distance, best photo, who did what, total cost)
+- [x] Share it as a picture, without costs or places unless chosen
+- [x] Plan another trip from this one
 - [ ] New Year: the same cards for the whole year
 
 ## Later, if missed

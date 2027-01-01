@@ -173,6 +173,23 @@ func changed(ctx context.Context, tx bun.Tx, table, trip, id string) error {
 	return domain.ErrNotFound
 }
 
+func (s *Store) AddPlan(ctx context.Context, trip string, es []domain.Event, ts []domain.Todo) error {
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		for i, e := range es {
+			if _, err := tx.NewInsert().Model(&eventRow{ID: e.ID, TripID: trip, Day: e.Day, Position: i + 1, Title: e.Title, Note: e.Note,
+				Place: e.Place, Starts: e.Starts, Ends: e.Ends, Version: 1}).Exec(ctx); err != nil {
+				return mapErr(err)
+			}
+		}
+		for _, t := range ts {
+			if _, err := tx.NewInsert().Model(&todoRow{ID: t.ID, TripID: trip, Text: t.Text, PersonID: t.Person, Version: 1}).Exec(ctx); err != nil {
+				return mapErr(err)
+			}
+		}
+		return nil
+	})
+}
+
 func (s *Store) SaveEvent(ctx context.Context, trip string, e domain.Event, before *string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		r := eventRow{ID: e.ID, TripID: trip, Day: e.Day, Title: e.Title, Note: e.Note, Place: e.Place, Starts: e.Starts, Ends: e.Ends,

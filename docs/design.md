@@ -177,6 +177,18 @@ for the person, who signs in again. An expense gets 10 seconds rather than 2, an
   once, those to come too. kipitogether keeps the difference and kipitdocs the camera's time, so it can be undone.
 - Members see places. Shared copies and downloads by link have them removed.
 
+## The recap
+
+- **Nothing of it is kept**: the cards are worked out in the browser (`features/recap/recap.ts`) from what the trip's pages
+  already read, so they follow what is added late, such as photos.
+- Only what the apps know for sure is said. A planned hike isn't counted as walked, and who added an event or paid an expense
+  isn't known here. What each did is in the order of the names: it is no contest.
+- Two friends who recorded the same hike walked it once: of hikes at the same time, the longest counts.
+- **The picture is drawn in the browser** (`picture.ts`) and sent nowhere. It is made for strangers, so what says who, where or how
+  much is off at first, and its file isn't named after the trip.
+- **Another trip** is a copy made in one go by the server (`usecase/plan/again.go`). Dates, votes, tickets and routes stay behind:
+  they are about that trip, and some are someone else's. Its owners come as editors.
+
 ## Hikes
 
 A person puts one of **their own planned hikes** of kipitrek on a day (`usecase/hikes`, kipitrek's `/api/world/v1/hikes`).

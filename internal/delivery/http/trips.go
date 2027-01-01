@@ -142,6 +142,15 @@ func (a *API) mountPlan(mux *http.ServeMux, ps *plan.Service) {
 		return ps.DeleteTodo(r.Context(), me, trip, id)
 	}))
 
+	mux.HandleFunc("POST "+trip+"/again", func(w http.ResponseWriter, r *http.Request) {
+		in, err := body[plan.Again](w, r)
+		var made plan.Made
+		if err == nil {
+			made, err = ps.Again(r.Context(), a.me(r).ID, r.PathValue("trip"), in)
+		}
+		a.reply(w, http.StatusCreated, made, err)
+	})
+
 	type ask struct {
 		Question string       `json:"question"`
 		Dates    []plan.Range `json:"dates"`

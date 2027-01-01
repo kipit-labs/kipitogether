@@ -37,7 +37,7 @@ export function useHikeFacts() {
   const n = (value: number, digits = 0) => value.toLocaleString(i18n.language === "fr" ? "fr-FR" : "en-GB", { maximumFractionDigits: digits });
   const distance = (meters: number) => `${n(meters / 1000, 1)} km`;
   const length = (h: Hike) => distance(h.distanceM);
-  const up = (h: Hike) => `${n(h.elevationGainM)} m`;
+  const up = (h: Pick<Hike, "elevationGainM">) => `${n(h.elevationGainM)} m`;
   const walk = (h: Hike) => {
     const total = walkMinutes(h);
     return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h${total % 60 ? ` ${String(total % 60).padStart(2, "0")}` : ""}`;

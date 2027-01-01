@@ -113,7 +113,7 @@ func (s *Service) Close(ctx context.Context, me, trip, id, choice string) error 
 			return ErrChoice
 		}
 		// First, as kipitid may be away: the poll then stays open, to close again.
-		if err := s.editTrip(ctx, me, trip, trips.Change{Starts: &poll.Options[i].Starts, Ends: &poll.Options[i].Ends}); err != nil {
+		if err := s.spaces.Edit(ctx, me, trip, trips.Change{Starts: &poll.Options[i].Starts, Ends: &poll.Options[i].Ends}); err != nil {
 			return err
 		}
 	}

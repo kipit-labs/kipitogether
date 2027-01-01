@@ -42,9 +42,11 @@ type MoneyMember struct {
 	Balance int64  `json:"balance"`
 }
 
+// MoneyCategory is what an expense is for; Spent is 0 for all of them from a kipitspend that doesn't say (before 0.23).
 type MoneyCategory struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Spent int64  `json:"spent"`
 }
 
 // Expense is one for everyone in the trip, paid by the member PaidBy. Key is a ULID: sent again with it, the expense is
