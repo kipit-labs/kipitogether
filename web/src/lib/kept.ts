@@ -62,11 +62,20 @@ export async function kept<T>(name: string, load: (signal: AbortSignal) => Promi
   return value;
 }
 
-/** Erases what is kept, all but the names given. */
+/** Erases what is kept, all but the names given and what is under them ("trip:1:hike:2" is under "trip:1"). */
 export function forget(...but: string[]) {
   if (but.length === 0) erased++;
   try {
-    for (const key of Object.keys(localStorage)) if (key.startsWith(PREFIX) && !but.includes(key.slice(PREFIX.length))) localStorage.removeItem(key);
+    for (const key of Object.keys(localStorage)) if (key.startsWith(PREFIX) && !but.some((b) => `${key.slice(PREFIX.length)}:`.startsWith(`${b}:`))) localStorage.removeItem(key);
+  } catch {
+    // Storage blocked.
+  }
+}
+
+/** Erases what is kept under a name, all but the names given. */
+export function forgetUnder(name: string, ...but: string[]) {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(`${PREFIX}${name}:`) && !but.includes(key.slice(PREFIX.length))) localStorage.removeItem(key);
   } catch {
     // Storage blocked.
   }

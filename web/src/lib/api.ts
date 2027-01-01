@@ -71,15 +71,42 @@ export type TripEvent = {
   ends: string;
   /** The ticket it was made from, by its id in kipitdocs, "" for none. */
   paper: string;
+  /** The hike it is, without its track. */
+  hike?: Hike;
   /** The ids of those who want it. */
   votes: string[];
   /** What a save is made over: an older one is refused (changed_since). */
   version: number;
 };
 
+/** An event that is a hike. */
+export type HikeEvent = TripEvent & { hike: Hike };
+
+/** A hike planned in kipitrek. In a plan it is a copy everyone in the trip sees. */
+export type Hike = {
+  id: string;
+  /** Its page in kipitrek, its owner's alone. */
+  url: string;
+  /** Whose it is, only in a plan. */
+  owner?: string;
+  name: string;
+  distanceM: number;
+  elevationGainM: number;
+  elevationLossM: number;
+  maxEleM?: number;
+  /** The time to walk it at its owner's pace, without breaks. */
+  walkS: number;
+  /** The middle of where it goes, [lon, lat]. */
+  near: [number, number];
+  /** [distance, height] in meters, absent when the heights aren't known. */
+  profile?: [number, number][];
+  /** Its segments, as [lon, lat] or [lon, lat, height], only in one read by itself. */
+  track?: number[][][];
+};
+
 /** An event as saved: without a paper it keeps the one it has; before is the event of its day it goes before, "" for last, absent to leave it where it is; tell
  * tells the others its new day, time or place. */
-export type EventEdit = Omit<TripEvent, "id" | "votes" | "paper"> & { paper?: string; before?: string; tell?: boolean };
+export type EventEdit = Omit<TripEvent, "id" | "votes" | "paper" | "hike"> & { paper?: string; before?: string; tell?: boolean };
 
 /** person is who does it, "" for nobody yet; due is YYYY-MM-DD, "" for none. */
 export type Todo = { id: string; text: string; person: string; due: string; done: boolean; version: number };
@@ -195,6 +222,10 @@ export const api = {
   addPaper: (trip: string, file: File, signal?: AbortSignal) =>
     request<Paper>(`/trips/${trip}/papers?${new URLSearchParams({ name: file.name })}`, { method: "POST", body: file, signal }),
   paper: (trip: string, id: string, signal?: AbortSignal) => request<Paper>(`/trips/${trip}/papers/${id}`, { signal }),
+  /** The person's own planned hikes, url being where they plan another; null without a kipitrek they may use. */
+  hikes: (trip: string, signal?: AbortSignal) => request<{ url: string; hikes: Hike[] } | null>(`/trips/${trip}/hikes`, { signal }),
+  addHike: (trip: string, hike: { hike: string; day: number; starts: string; ends: string }) => send<Made>("POST", `/trips/${trip}/hikes`, hike),
+  hike: (trip: string, event: string, signal?: AbortSignal) => request<Hike>(`/trips/${trip}/events/${event}/hike`, { signal }),
   push: () => request<{ publicKey: string; devices: PushDevice[] }>("/push"),
   subscribePush: (name: string, subscription: PushSubscriptionJSON) => send("PUT", "/push/subscription", { name, ...subscription }),
   unsubscribePush: (endpoint: string) => send("DELETE", "/push/subscription", { endpoint }),

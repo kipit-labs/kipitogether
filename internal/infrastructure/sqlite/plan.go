@@ -106,13 +106,17 @@ func readEvents(ctx context.Context, tx bun.Tx, p *domain.Plan) error {
 		Scan(ctx, &votes); err != nil {
 		return err
 	}
+	hikes, err := readHikes(ctx, tx, p.ID)
+	if err != nil {
+		return err
+	}
 	by := map[string][]string{}
 	for _, v := range votes {
 		by[v.EventID] = append(by[v.EventID], v.UserID)
 	}
 	for _, r := range events {
 		e := r.domain()
-		e.Votes = append(e.Votes, by[e.ID]...)
+		e.Votes, e.Hike = append(e.Votes, by[e.ID]...), hikes[e.ID]
 		p.Events = append(p.Events, e)
 	}
 	return nil
@@ -187,6 +191,9 @@ func (s *Store) SaveEvent(ctx context.Context, trip string, e domain.Event, befo
 		if e.Version == 0 {
 			if _, err := tx.NewInsert().Model(&r).Exec(ctx); err != nil {
 				return mapErr(err)
+			}
+			if err := addHike(ctx, tx, e); err != nil {
+				return err
 			}
 		} else if err := affected(tx.NewUpdate().Model(&r).Column("day", "title", "note", "place", "starts", "ends", "paper", "version").
 			Where("id = ? AND trip_id = ? AND version = ?", e.ID, trip, e.Version).Exec(ctx)); domain.IsKind(err, domain.ErrNotFound) {

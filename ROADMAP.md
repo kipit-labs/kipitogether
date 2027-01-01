@@ -50,7 +50,7 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 - [x] kipitspend and kipitdocs: take their shared spaces from kipitid
 - [x] Budget and "Add expense" inside the trip (kipitspend)
 - [x] Drop in a ticket: it is read, checked by a person, and becomes an event (kipitdocs)
-- [ ] Attach a planned hike to a day (kipitrek)
+- [x] Attach a planned hike to a day (kipitrek)
 
 ## 3. Photos and the hike
 

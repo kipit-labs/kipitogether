@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { ApiError } from "./api";
-import { forget, kept } from "./kept";
+import { forget, forgetUnder, kept } from "./kept";
 
 const store: Record<string, string> = {};
 beforeEach(() => {
@@ -44,4 +44,12 @@ test("forgetting erases only what was kept, but for the names given", async () =
   store.lang = "fr";
   forget("b");
   expect(Object.keys(store)).toEqual(["kept:b", "lang"]);
+});
+
+test("what is under a name goes with it, or on its own", async () => {
+  for (const name of ["trip:1", "trip:1:hike:a", "trip:1:hike:b", "trip:12", "trip:12:hike:c"]) await kept(name, async () => name);
+  forget("trip:1");
+  expect(Object.keys(store)).toEqual(["kept:trip:1", "kept:trip:1:hike:a", "kept:trip:1:hike:b"]);
+  forgetUnder("trip:1:hike", "trip:1:hike:b");
+  expect(Object.keys(store)).toEqual(["kept:trip:1", "kept:trip:1:hike:b"]);
 });

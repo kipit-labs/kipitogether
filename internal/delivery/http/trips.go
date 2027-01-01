@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"strings"
 
@@ -11,6 +12,7 @@ import (
 
 	"github.com/kipit-labs/kipitogether/internal/domain"
 	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
+	"github.com/kipit-labs/kipitogether/internal/usecase/hikes"
 	"github.com/kipit-labs/kipitogether/internal/usecase/money"
 	"github.com/kipit-labs/kipitogether/internal/usecase/papers"
 	"github.com/kipit-labs/kipitogether/internal/usecase/plan"
@@ -180,6 +182,42 @@ func (a *API) mountMoney(mux *http.ServeMux, ms *money.Service) {
 	mux.HandleFunc("POST /api/trips/{trip}/expenses", with(a, func(r *http.Request, in domain.Expense) error {
 		return ms.Add(r.Context(), a.asker(r), r.PathValue("trip"), in)
 	}))
+}
+
+// mountHikes serves the hikes of a trip's plan, copies of kipitrek's, and the person's own there to add one.
+func (a *API) mountHikes(mux *http.ServeMux, hs *hikes.Service) {
+	// null when there is no kipitrek for them
+	mux.HandleFunc("GET /api/trips/{trip}/hikes", func(w http.ResponseWriter, r *http.Request) {
+		p, err := hs.Planned(r.Context(), a.asker(r), r.PathValue("trip"))
+		a.reply(w, http.StatusOK, p, err)
+	})
+	mux.HandleFunc("POST /api/trips/{trip}/hikes", making(a, func(r *http.Request, in hikes.New) (string, error) {
+		return hs.Add(r.Context(), a.asker(r), r.PathValue("trip"), in)
+	}))
+	mux.HandleFunc("GET /api/trips/{trip}/events/{id}/hike", func(w http.ResponseWriter, r *http.Request) {
+		h, err := hs.Get(r.Context(), a.asker(r), r.PathValue("trip"), r.PathValue("id"))
+		a.reply(w, http.StatusOK, h, err)
+	})
+	mux.HandleFunc("GET /api/trips/{trip}/events/{id}/hike.gpx", func(w http.ResponseWriter, r *http.Request) {
+		name, file, err := hs.GPX(r.Context(), a.me(r).ID, r.PathValue("trip"), r.PathValue("id"))
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/gpx+xml")
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": fileName(name) + ".gpx"}))
+		_, _ = w.Write(file)
+	})
+}
+
+// fileName is name without what a file's can't have.
+func fileName(name string) string {
+	return strings.Map(func(r rune) rune {
+		if r < ' ' || strings.ContainsRune(`/\:*?"<>|`, r) {
+			return '-'
+		}
+		return r
+	}, name)
 }
 
 // mountPapers serves a trip's papers, kipitdocs's: null when there are none to show.
