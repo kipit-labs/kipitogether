@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,7 +24,7 @@ import (
 type fakeSpend struct {
 	*httptest.Server
 	status int
-	slow   bool
+	slow   atomic.Bool // a call given up may still be on its way
 	path   string
 	pass   pass
 	body   map[string]any
@@ -53,7 +54,7 @@ func newSpend(t *testing.T) *fakeSpend {
 			_, _ = io.WriteString(w, `{"app":"kipitspend"}`)
 			return
 		}
-		if f.slow {
+		if f.slow.Load() {
 			<-r.Context().Done()
 			return
 		}
@@ -134,13 +135,14 @@ func TestJourneyMoney(t *testing.T) {
 		}
 		want(t, c.describe+", add", ana.do("POST", trip+"/expenses", lunch, nil), c.add, c.addCode)
 	}
-	spend.status, spend.slow = 0, true
+	spend.status = 0
+	spend.slow.Store(true)
 	began := time.Now()
 	want(t, "slow", ana.do("GET", trip+"/money", nil, nil), http.StatusServiceUnavailable, "app_away")
 	if took := time.Since(began); took > 3*time.Second {
 		t.Errorf("waited %s", took)
 	}
-	spend.slow = false
+	spend.slow.Store(false)
 
 	// kipitid no longer vouches for them, or never did in this session.
 	want(t, "signed in without a kipitid session", w.signInFrom(&clienttest.User{Subject: "sub-ana"}).do("GET", trip+"/money", nil, nil), http.StatusConflict, "kipitid_session_over")
