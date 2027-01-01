@@ -13,9 +13,9 @@ export function draftOf({ title, ticket }: Pick<Paper, "title" | "ticket">, trip
   return { title: name.slice(0, 120), day, starts, ends: ends === starts ? "" : ends, place: from || place };
 }
 
-/** What a person may say a paper is; "paper" is only kept. */
-export type Kind = "expense" | "event" | "paper";
-export const kindsOf = (money: boolean): Kind[] => (money ? ["expense", "event", "paper"] : ["event", "paper"]);
+/** What a person may say a paper is; "paper" is only kept, "photo" goes to the trip's photos instead. */
+export type Kind = "expense" | "event" | "paper" | "photo";
+export const kindsOf = (money: boolean, photo: boolean): Kind[] => [...(money ? ["expense" as const] : []), "event", "paper", ...(photo ? ["photo" as const] : [])];
 
 /** The expense a receipt makes, before a person checks it. other is its total when that isn't in the budget's currency: it
  * is for the person to change. */

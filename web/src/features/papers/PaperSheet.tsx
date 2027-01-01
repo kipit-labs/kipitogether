@@ -1,6 +1,7 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { Spinner } from "@kipit-labs/kipitidy/spinner";
@@ -9,6 +10,7 @@ import { Sheet, SheetForm } from "@/components/FormSheet";
 import { plainAmount } from "@/features/money/amounts";
 import { ExpenseForm } from "@/features/money/ExpenseSheet";
 import { useMoney } from "@/features/money/useMoney";
+import { putPhoto, usePhotos } from "@/features/photos/usePhotos";
 import { usePlan } from "@/features/trips/useTrip";
 import { ApiError, api, type Money, type Paper } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -53,8 +55,9 @@ export function PaperSheet({ file, onClose }: { file: File; onClose: () => void 
     staleTime: Infinity,
   });
   const money = useMoney();
+  const album = usePhotos(id);
   const photo = file.type.startsWith("image/") ? file : undefined;
-  const ready = paper.data && !money.isPending ? paper.data : undefined;
+  const ready = paper.data && !money.isPending && !album.isPending ? paper.data : undefined;
   return (
     <Sheet
       title={t(ready ? "papers.check" : "papers.add")}
@@ -63,7 +66,7 @@ export function PaperSheet({ file, onClose }: { file: File; onClose: () => void 
       onClose={onClose}
     >
       {ready ? (
-        <Check paper={ready} photo={photo} money={money.data?.canAdd ? money.data : undefined} spendKey={key} onClose={onClose} />
+        <Check paper={ready} photo={photo} album={!!photo && !!album.data?.canAdd} money={money.data?.canAdd ? money.data : undefined} spendKey={key} onClose={onClose} />
       ) : (
         <div className="space-y-4 px-4 pb-6">
           <p className="truncate font-medium">{file.name}</p>
@@ -91,11 +94,11 @@ export function PaperSheet({ file, onClose }: { file: File; onClose: () => void 
 }
 
 /** What was read, for a person to check, as what it seems to be or as they say. One paper is one expense at most: spendKey. */
-function Check({ paper, photo, money, spendKey, onClose }: { paper: Paper; photo?: File; money?: Money; spendKey: string; onClose: () => void }) {
+function Check({ paper, photo, album, money, spendKey, onClose }: { paper: Paper; photo?: File; /** Whether it may go to the trip's photos. */ album: boolean; money?: Money; spendKey: string; onClose: () => void }) {
   const { t } = useTranslation();
-  const kinds = kindsOf(!!money);
+  const kinds = kindsOf(!!money, album);
   // Chosen once: the budget is read again meanwhile, and what the person chose stays.
-  const [kind, setKind] = useState<Kind>(() => (paper.kind === "receipt" && money ? "expense" : paper.kind === "ticket" ? "event" : "paper"));
+  const [kind, setKind] = useState<Kind>(() => (paper.kind === "receipt" && money ? "expense" : paper.kind === "ticket" ? "event" : album ? "photo" : "paper"));
   const [whole, setWhole] = useState(false);
   const show = useCallback(
     (img: HTMLImageElement) => {
@@ -134,6 +137,8 @@ function Check({ paper, photo, money, spendKey, onClose }: { paper: Paper; photo
           <Spent paper={paper} money={money} spendKey={spendKey} onClose={onClose} />
         ) : kind === "event" ? (
           <EventForm paper={paper} money={money} spendKey={spendKey} onClose={onClose} />
+        ) : kind === "photo" ? (
+          <ToAlbum paper={paper} onClose={onClose} />
         ) : (
           <SheetForm submit={t("papers.done")} busy={false} onSubmit={onClose}>
             <p className="font-medium break-words">{paper.title}</p>
@@ -142,6 +147,27 @@ function Check({ paper, photo, money, spendKey, onClose }: { paper: Paper; photo
         )}
       </div>
     </div>
+  );
+}
+
+/** It goes to the trip's photos, and is no paper any more. */
+function ToAlbum({ paper, onClose }: { paper: Paper; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { id } = usePlan();
+  const queries = useQueryClient();
+  const move = useMutation({
+    mutationFn: () => api.paperPhoto(id, paper.id),
+    onSuccess: (photo) => {
+      putPhoto(queries, id, photo);
+      void queries.invalidateQueries({ queryKey: ["trips", id, "papers"] });
+      toast.success(t("photos.added"));
+      onClose();
+    },
+  });
+  return (
+    <SheetForm submit={t("photos.keep")} busy={move.isPending} onSubmit={() => move.mutate()}>
+      <p className="text-sm text-muted-foreground">{t("photos.whoSees")}</p>
+    </SheetForm>
   );
 }
 

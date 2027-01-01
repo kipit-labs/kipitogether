@@ -18,7 +18,7 @@
 One Go binary with SQLite and the React app embedded, self-hosted, installed as a PWA on phones and desktops. Invite-only
 unless you open registration, English and French.
 
-**Status: version 1 is built**, and kipitspend's budget, kipitdocs's tickets and receipts and kipitrek's planned hikes are in the trip. Next: photos. See the [roadmap](ROADMAP.md).
+**Status: version 1 is built**, and kipitspend's budget, kipitdocs's tickets, receipts and photos and kipitrek's planned hikes are in the trip. Next: photos on the hike. See the [roadmap](ROADMAP.md).
 
 - **Trips**, with dates or without them yet. Members are owners, editors or viewers.
 - **Polls**: dates (yes, maybe, no) or a yes / no question. Closing a date poll sets the trip's dates.
@@ -150,6 +150,13 @@ text. kipitogether then tells what it is: a receipt makes an expense of its shop
 times, places and price, and anything else is only kept. A person checks it, or says it is something else, before it counts.
 Expenses need [kipitspend](#the-budget).
 A proxy in front of kipitogether must let bodies of 50 MB through.
+
+### Photos
+
+With the same "Use other apps", kipitdocs: *See and change*, a trip has an album: everyone's photos by day, with who added each
+and likes. Many can be added at once (JPEG or PNG, 50 MB each at most). They go through kipitogether to kipitdocs, which keeps
+them full size. Everyone on the trip sees them, and where they were taken if the file says it. Who can edit the trip adds
+some; whoever added a photo deletes it, or an owner of the trip. Needs a kipitdocs that keeps photos.
 
 ### Hikes
 

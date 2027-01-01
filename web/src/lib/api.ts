@@ -197,6 +197,23 @@ export type Ticket = {
   unsure: ("date" | "starts" | "price")[];
 };
 
+/** One of a trip's photos, by its id in kipitdocs. */
+export type Photo = {
+  id: string;
+  /** Who added it, by their id at kipitid; unset once they are gone. */
+  by?: { kipitid: string; name: string };
+  /** What the camera's clock said, 2027-06-12T12:48:00, "" when it didn't. */
+  takenAt: string;
+  addedAt: string;
+  width: number;
+  height: number;
+  likes: number;
+  liked: boolean;
+  canDelete: boolean;
+};
+
+export type Photos = { canAdd: boolean; canLike: boolean; photos: Photo[]; /** Whether the first added are left out. */ more: boolean };
+
 export type NewTrip = Pick<Trip, "name" | "starts" | "ends" | "timeZone">;
 
 export type PushDevice = { endpoint: string; name: string };
@@ -241,6 +258,16 @@ export const api = {
   addPaper: (trip: string, file: File, signal?: AbortSignal) =>
     request<Paper>(`/trips/${trip}/papers?${new URLSearchParams({ name: file.name })}`, { method: "POST", body: file, signal }),
   paper: (trip: string, id: string, signal?: AbortSignal) => request<Paper>(`/trips/${trip}/papers/${id}`, { signal }),
+  /** null when there are none to show: no kipitdocs, or none the person may use. */
+  photos: (trip: string, signal?: AbortSignal) => request<Photos | null>(`/trips/${trip}/photos`, { signal }),
+  /** The same file sent again is the same photo. */
+  addPhoto: (trip: string, file: File) => request<Photo>(`/trips/${trip}/photos`, { method: "POST", body: file }),
+  /** Makes a paper just added a photo. */
+  paperPhoto: (trip: string, paper: string) => send<Photo>("POST", `/trips/${trip}/papers/${paper}/photo`),
+  /** Where the photo is as it came, or small. */
+  photoURL: (trip: string, photo: string, what: "file" | "thumb") => `/api/trips/${trip}/photos/${photo}/${what}`,
+  likePhoto: (trip: string, photo: string, like: boolean) => send(like ? "PUT" : "DELETE", `/trips/${trip}/photos/${photo}/like`),
+  deletePhoto: (trip: string, photo: string) => send("DELETE", `/trips/${trip}/photos/${photo}`),
   /** The person's own planned hikes, url being where they plan another; null without a kipitrek they may use. */
   hikes: (trip: string, signal?: AbortSignal) => request<{ url: string; hikes: Hike[] } | null>(`/trips/${trip}/hikes`, { signal }),
   addHike: (trip: string, hike: { hike: string; day: number; starts: string; ends: string }) => send<Made>("POST", `/trips/${trip}/hikes`, hike),

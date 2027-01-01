@@ -1,0 +1,92 @@
+// Package photos shows a trip's photos, which are kipitdocs's, adds to them, and likes and deletes them.
+package photos
+
+import (
+	"context"
+	"io"
+
+	"github.com/kipit-labs/kipitid/social/spaces"
+
+	"github.com/kipit-labs/kipitogether/internal/domain"
+)
+
+type Service struct {
+	trips domain.TripRepository
+	app   domain.PhotosApp // nil: not connected to kipitid
+}
+
+func NewService(trips domain.TripRepository, app domain.PhotosApp) *Service {
+	return &Service{trips: trips, app: app}
+}
+
+// Of are the trip's photos, nil when there are none to show: a trip of this app's own has none.
+func (s *Service) Of(ctx context.Context, as domain.Asker, trip string) (*domain.Photos, error) {
+	t, err := s.trips.GetTrip(ctx, as.User, trip)
+	if err != nil || t.Space == "" || s.app == nil {
+		return nil, err
+	}
+	ps, err := s.app.Photos(ctx, as, t.Space)
+	if ps != nil {
+		ps.CanAdd = ps.CanAdd && t.Can(spaces.Editor) == nil
+	}
+	return ps, err
+}
+
+func (s *Service) Add(ctx context.Context, as domain.Asker, trip string, file io.Reader) (domain.Photo, error) {
+	space, err := s.space(ctx, as, trip, spaces.Editor)
+	if err != nil {
+		return domain.Photo{}, err
+	}
+	return s.app.AddPhoto(ctx, as, space, file)
+}
+
+// FromPaper makes a paper just added to the trip one of its photos.
+func (s *Service) FromPaper(ctx context.Context, as domain.Asker, trip, paper string) (domain.Photo, error) {
+	space, err := s.space(ctx, as, trip, spaces.Editor)
+	if err != nil {
+		return domain.Photo{}, err
+	}
+	return s.app.PaperPhoto(ctx, as, space, paper)
+}
+
+// File is the photo as it came, or it small.
+func (s *Service) File(ctx context.Context, as domain.Asker, trip, id string, small bool) (domain.File, error) {
+	space, err := s.space(ctx, as, trip, spaces.Viewer)
+	if err != nil {
+		return domain.File{}, err
+	}
+	return s.app.PhotoFile(ctx, as, space, id, small)
+}
+
+// Like has the person like the photo, or no more: everyone on the trip may.
+func (s *Service) Like(ctx context.Context, as domain.Asker, trip, id string, like bool) error {
+	space, err := s.space(ctx, as, trip, spaces.Viewer)
+	if err != nil {
+		return err
+	}
+	return s.app.LikePhoto(ctx, as, space, id, like)
+}
+
+// Delete deletes the photo for good: whoever added it does, or an owner of the trip, which kipitdocs checks.
+func (s *Service) Delete(ctx context.Context, as domain.Asker, trip, id string) error {
+	space, err := s.space(ctx, as, trip, spaces.Editor)
+	if err != nil {
+		return err
+	}
+	return s.app.DeletePhoto(ctx, as, space, id)
+}
+
+// space is where kipitdocs has the trip's photos, for a person with the role least in it.
+func (s *Service) space(ctx context.Context, as domain.Asker, trip string, least spaces.Role) (string, error) {
+	t, err := s.trips.GetTrip(ctx, as.User, trip)
+	if err != nil {
+		return "", err
+	}
+	if err := t.Can(least); err != nil {
+		return "", err
+	}
+	if t.Space == "" || s.app == nil {
+		return "", domain.ErrNotFound
+	}
+	return t.Space, nil
+}

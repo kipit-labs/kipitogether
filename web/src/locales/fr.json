@@ -29,7 +29,8 @@
     "audit": "Journal d'audit",
     "user": "{{name}}, menu du compte",
     "account": "Compte",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "photos": "Photos"
   },
   "install": {
     "title": "Installer kipitogether",
@@ -224,7 +225,8 @@
     "as": {
       "expense": "Dépense",
       "event": "Événement",
-      "paper": "Juste garder"
+      "paper": "Papier",
+      "photo": "Photo"
     },
     "kept": "Il est avec les papiers du voyage, dans kipitdocs. Tout le monde dans le voyage peut l'y voir.",
     "done": "Terminé",
@@ -395,6 +397,49 @@
     "kipitid_session_over": "Reconnectez-vous d'abord avec kipitid.",
     "app_away": "{{app}} ne répond pas. Réessayez dans quelques minutes.",
     "expense_refused": "kipitspend a refusé cette dépense. Vérifiez le montant et la date.",
-    "paper_refused": "kipitdocs a refusé ce fichier. Il prend les fichiers PDF, JPEG et PNG de 50 Mo au plus."
+    "paper_refused": "kipitdocs a refusé ce fichier. Il prend les fichiers PDF, JPEG et PNG de 50 Mo au plus.",
+    "photo_refused": "kipitdocs a refusé ce fichier. Il accepte les photos JPEG et PNG de 50 Mo au maximum."
+  },
+  "photos": {
+    "add": "Ajouter des photos",
+    "adding": "Ajout des photos",
+    "added": "Elle est dans les photos du voyage",
+    "count_one": "{{count}} photo",
+    "count_many": "{{count}} photos",
+    "count_other": "{{count}} photos",
+    "delete": "Supprimer la photo",
+    "deleteHint": "Elle est supprimée pour tout le monde dans le voyage, définitivement.",
+    "deleteTitle": "Supprimer cette photo ?",
+    "done": "Terminé",
+    "download": "Télécharger",
+    "drop": "Déposez des photos ici",
+    "empty": "Pas encore de photos",
+    "ended": "Photos ajoutées",
+    "everyone": "Tout le monde",
+    "failed_one": "{{count}} photo n'est pas passée",
+    "failed_many": "{{count}} photos ne sont pas passées",
+    "failed_other": "{{count}} photos ne sont pas passées",
+    "hide": "Masquer",
+    "keep": "Ajouter aux photos",
+    "keepOpen": "Gardez l'app ouverte jusqu'à la fin.",
+    "like_one": "J'aime, {{count}} pour l'instant",
+    "like_many": "J'aime, {{count}} pour l'instant",
+    "like_other": "J'aime, {{count}} pour l'instant",
+    "more_one": "Seule la dernière photo ajoutée est affichée ici.",
+    "more_many": "Seules les {{count}} dernières photos ajoutées sont affichées ici.",
+    "more_other": "Seules les {{count}} dernières photos ajoutées sont affichées ici.",
+    "next": "Photo suivante",
+    "noDate": "Sans date",
+    "none": "Ce voyage n'a pas d'album photo : il faut kipitdocs, et un compte dessus.",
+    "one": "Photo de {{name}}, {{when}}",
+    "previous": "Photo précédente",
+    "progress_one": "{{n}} sur {{count}} ajoutée",
+    "progress_many": "{{n}} sur {{count}} ajoutées",
+    "progress_other": "{{n}} sur {{count}} ajoutées",
+    "signInHint": "Pour voir les photos, reconnectez-vous avec kipitid.",
+    "someone": "Quelqu'un",
+    "when": "{{day}}, {{time}}",
+    "whose": "Photos de",
+    "whoSees": "Tout le monde dans le voyage peut voir ces photos, et où elles ont été prises si la photo le dit."
   }
 }

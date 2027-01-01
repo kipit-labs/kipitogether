@@ -156,7 +156,11 @@ for the person, who signs in again. An expense gets 10 seconds rather than 2, an
 
 ## Photos and the hike
 
-- kipitdocs stores them, in the trip's space, on a page apart from papers: not read for text, not in "to sort".
+- kipitdocs stores them, in the trip's space, apart from papers: not read for text, not in "to sort". The album is here
+  (`usecase/photos`, `features/photos`); kipitdocs has no page of it yet.
+- "Add a photo or file" can't know a plain picture before it is read, so it is a paper first. Said to be a photo, kipitdocs makes
+  it one without it being sent again, and bins the paper.
+- The page sends them one after the other, from `uploads.ts` rather than a component: they go on on other pages.
 - They are sent through kipitogether's server as a stream, never held whole in memory. Large videos will need resumable
   uploads, as in kipitshare, probably straight to kipitdocs: decided when videos come.
 - kipitdocs reads the time taken and place from each photo. **Place on a hike comes from the time**: the track in

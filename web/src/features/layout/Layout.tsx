@@ -1,5 +1,5 @@
 import { useSignOut } from "@kipit-labs/accounts";
-import { CalendarDays, LayoutDashboard, ListChecks, LogOut, Luggage, ScrollText, Settings, ShieldCheck, Sun, UserPlus, UserRound, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, Images, LayoutDashboard, ListChecks, LogOut, Luggage, ScrollText, Settings, ShieldCheck, Sun, UserPlus, UserRound, Users, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
@@ -15,10 +15,11 @@ import { SidebarUser } from "@kipit-labs/kipitidy/sidebar-user";
 import { DemoBanner } from "@/demo/DemoBanner";
 import { useRequests } from "@/features/friends/requests";
 import { SocialProvider } from "@/features/friends/SocialProvider";
+import { usePhotos } from "@/features/photos/usePhotos";
 import { NewTrip } from "@/features/trips/NewTrip";
 import { Switcher } from "@/features/trips/Switcher";
 import { useCurrentTrip } from "@/features/trips/useTrip";
-import { isAdmin, pictureOf } from "@/lib/api";
+import { ApiError, isAdmin, pictureOf } from "@/lib/api";
 import { useFriendsOn, useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { useKeptSince } from "@/lib/kept";
@@ -28,14 +29,15 @@ import { useOnline } from "@/lib/online";
 type Item = { href: string; icon: LucideIcon; label: string; under?: string; tab?: boolean };
 
 /** The nav: the pages of the trip the app is about, the friends, then the admin's, folding under its label. */
-const navOf = (trip: string | undefined, friends: boolean, admin: boolean): { label?: string; items: Item[] }[] => [
+const navOf = (trip: string | undefined, photos: boolean, friends: boolean, admin: boolean): { label?: string; items: Item[] }[] => [
   {
     items: trip
       ? [
           { href: `${trip}/today`, icon: Sun, label: "nav.today" },
           { href: trip, icon: LayoutDashboard, label: "nav.overview", under: `${trip}/polls/` },
           { href: `${trip}/plan`, icon: CalendarDays, label: "nav.plan" },
-          { href: `${trip}/to-dos`, icon: ListChecks, label: "nav.todos" },
+          { href: `${trip}/to-dos`, icon: ListChecks, label: "nav.todos", tab: !photos }, // four tabs fit, and the overview has the to-dos
+          ...(photos ? [{ href: `${trip}/photos`, icon: Images, label: "nav.photos" }] : []),
           { href: `${trip}/members`, icon: Users, label: "nav.members", tab: false },
           { href: `${trip}/settings`, icon: Settings, label: "nav.settings", tab: false },
         ]
@@ -63,8 +65,9 @@ export function Layout() {
   const friendsOn = useFriendsOn();
   const requests = useRequests();
   const trip = useCurrentTrip();
+  const photos = usePhotos(trip?.id);
   const [adding, setAdding] = useState(false);
-  const groups = navOf(trip && `/trips/${trip.id}`, friendsOn, isAdmin(me));
+  const groups = navOf(trip && `/trips/${trip.id}`, !!photos.data || photos.error instanceof ApiError, friendsOn, isAdmin(me));
   const item = groups.flatMap((g) => g.items).find((i) => path === i.href || (i.under && path.startsWith(i.under)));
   // The account is under the person's name, and the list of trips behind the switcher.
   const title = path === "/settings" ? "nav.account" : path === "/" ? "nav.trips" : item?.label;
