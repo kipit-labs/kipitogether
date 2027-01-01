@@ -73,7 +73,7 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 ## 5. Trips in the chat
 
 - [x] kipitogether says a trip or a hike in a few words to the app asking as a person
-- [ ] kipitchat: a link to a trip or a hike shows as a card, to those in the trip only
+- [x] kipitchat: a link to a trip or a hike shows as a card, to those in the trip only
 - [ ] kipitchat: answer a poll there
 - [ ] kipitchat: put a photo sent there in the trip's album
 
@@ -84,7 +84,6 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 - [ ] Guest link, no account: see the plan, vote, tick to-dos. It expires, and can be cancelled. Guests look different
       from members, and can be removed with their votes
 - [ ] Drawing board in a trip, such as [Excalidraw](https://github.com/excalidraw/excalidraw): one person at a time first, live together after
-- [ ] Trip cards and polls in kipitchat; a photo from the chat to the album in one tap
 - [ ] Choice polls (which hut?)
 - [ ] Packing lists
 - [ ] Expenses made without signal, sent later
