@@ -472,20 +472,21 @@
   "walks": {
     "at": "{{when}}, {{far}} from the start",
     "hide": "Stop showing it",
-    "hideHint": "It goes for everyone on the trip. The hike stays in kipitrek, and the photos in the album.",
+    "hideHint": "It goes for everyone on the trip. The hike stays in kipitrek, and the photos and videos in the album.",
     "hideTitle": "Stop showing “{{name}}”?",
-    "none": "No photo of the trip was taken during this hike.",
+    "none": "No photo or video of the trip was taken during this hike.",
     "on": "On the hike",
     "picked": "The photo picked",
     "see": "See on the hike",
     "seeOn": "See on the hike: {{name}}",
     "show": "Show my hike",
-    "showHint": "Everyone on the trip will see the route you recorded, where you were at each time, and the photos along it. You can stop at any time.",
+    "showHint": "Everyone on the trip will see the route you recorded, where you were at each time, and the photos and videos along it. You can stop at any time.",
     "showIt": "Show it",
     "showOne": "Show my hike: {{name}}",
     "showTitle": "Show “{{name}}” to the trip?",
-    "theirs": "{{name}} recorded this hike with kipitrek. Each photo sits where its time falls on the track.",
-    "yours": "You recorded this hike with kipitrek. Each photo sits where its time falls on the track."
+    "theirs": "{{name}} recorded this hike with kipitrek. Each photo or video sits where its time falls on the track.",
+    "yours": "You recorded this hike with kipitrek. Each photo or video sits where its time falls on the track.",
+    "pickedVideo": "The video picked"
   },
   "clocks": {
     "by": {
@@ -521,7 +522,7 @@
     "walkedMany": "on foot over {{count}} hikes, and {{up}} up. The longest was {{name}}, {{far}}.",
     "liked": "The photo you liked most",
     "likedBy": "{{name}} added it, {{when}}.",
-    "likedByAmong": "{{name}} added it, {{when}}. You have {{count}} photos together.",
+    "likedByAmong": "{{name}} added it, {{when}}. You have {{all}} together.",
     "who": "Who did what",
     "allDone_one": "The only to-do got done.",
     "allDone_other": "All {{count}} to-dos got done.",
@@ -532,7 +533,9 @@
       "photos_one": "{{count}} photo added",
       "photos_other": "{{count}} photos added",
       "walks_one": "{{count}} hike recorded",
-      "walks_other": "{{count}} hikes recorded"
+      "walks_other": "{{count}} hikes recorded",
+      "videos_one": "{{count}} video added",
+      "videos_other": "{{count}} videos added"
     },
     "cost": "for the whole trip, about {{each}} per person.",
     "costAlone": "for the whole trip.",
@@ -544,7 +547,8 @@
     "share": "Share a picture",
     "plan": "Plan another trip",
     "album": "Open the album",
-    "likedNoDate": "{{name}} added it."
+    "likedNoDate": "{{name}} added it.",
+    "likedVideo": "The video you liked most"
   },
   "share": {
     "hint": "Only what you turn on is in it.",

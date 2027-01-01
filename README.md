@@ -174,14 +174,14 @@ map's background comes from CARTO (`basemaps.cartocdn.com`), asked by the browse
 route's shape shows.
 
 With kipitrek at *See* too, whoever recorded a hike during the trip can show it there, from the album. Everyone in the trip
-then sees the route, **where that person was at each time**, and the trip's photos along it, each placed by the time it was
+then sees the route, **where that person was at each time**, and the trip's photos and videos along it, each placed by the time it was
 taken: no GPS needed. Nothing is shown until they say so. They, or an owner of the trip, stop it at any time, and it goes when
 they leave the trip. Needs a kipitrek that gives recorded hikes.
 
 ### The recap
 
 Once a trip is over, its overview opens with it in a few cards over the whole screen: the distance walked on the recorded hikes
-shown to it, the most liked photo, who did what, and what it cost. A card shows only when there is something to say. The cost by
+shown to it, the most liked photo or video, who did what, and what it cost. A card shows only when there is something to say. The cost by
 category needs kipitspend 0.23. "Share a picture" makes one for people outside of the trip, in the browser: the trip's name, who was
 there and the cost are left out until turned on, and the photo's own data, such as where it was taken, never goes with it.
 

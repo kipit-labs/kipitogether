@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Clock, Heart, Images, Play, Plus } from "lucide-react";
+import { Clock, Heart, Images, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
@@ -25,6 +25,7 @@ import { addPhotos, clearPhotos, pending, useUploads } from "./uploads";
 import { ACCEPT, dropUpload, putPhoto, usePhotos, VIDEOS } from "./usePhotos";
 import { useCount } from "./useCount";
 import { useWhen } from "./useWhen";
+import { PlayMark } from "./PlayMark";
 import { Small } from "./Small";
 import { Viewer } from "./Viewer";
 
@@ -221,9 +222,7 @@ function Tile({ photo }: { photo: Photo }) {
       </Link>
       {photo.video && (
         <>
-          <span aria-hidden className="pointer-events-none absolute inset-0 m-auto flex size-10 items-center justify-center rounded-full bg-background/85">
-            <Play className="size-4 fill-current" />
-          </span>
+          <PlayMark />
           {photo.video.seconds > 0 && (
             <span aria-hidden className="pointer-events-none absolute top-1 right-1 rounded-full bg-background/85 px-1.5 py-0.5 text-xs tabular-nums">
               {lasts(photo.video.seconds)}

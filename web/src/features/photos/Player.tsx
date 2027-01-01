@@ -13,7 +13,7 @@ export function Player({ src, poster, name, size }: { src: string; poster: strin
     return (
       <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 text-center">
         <p className="text-lg font-medium">{t("photos.cannotPlay")}</p>
-        <p className="max-w-sm text-sm text-muted-foreground">{t("photos.cannotPlayHint")}</p>
+        <p className="max-w-sm text-sm opacity-80">{t("photos.cannotPlayHint")}</p>
         <Button asChild>
           <a href={src} download>
             <Download data-icon="inline-start" aria-hidden />

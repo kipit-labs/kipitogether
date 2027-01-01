@@ -15,21 +15,23 @@ export function outings(walks: Walk[]): Walk[] {
 
 const total = (walks: Walk[], what: "distanceM" | "elevationGainM") => walks.reduce((sum, w) => sum + w[what], 0);
 
-/** The most liked photos first, as they were taken among those liked as much. */
+/** The most liked photos and videos first, as they were taken among those liked as much. */
 export const byLikes = (photos: Photo[]) => photos.toSorted((a, b) => b.likes - a.likes || (a.takenAt || "9").localeCompare(b.takenAt || "9"));
 
-export type Did = { person: Person; todos: number; photos: number; walks: number };
+export type Did = { person: Person; todos: number; photos: number; videos: number; walks: number };
 
 /** What each member did that the trip knows of, by name: never the most first, it is no contest. */
 export const whoDid = ({ members, todos }: Plan, photos: Photo[], walks: Walk[]): Did[] =>
   members
-    .map(({ person }) => ({
+    .map(({ person }) => ({ person, added: photos.filter((p) => addedBy(p, members)?.id === person.id) }))
+    .map(({ person, added }) => ({
       person,
       todos: todos.filter((x) => x.done && x.person === person.id).length,
-      photos: photos.filter((p) => addedBy(p, members)?.id === person.id).length,
+      photos: added.filter((p) => !p.video).length,
+      videos: added.filter((p) => p.video).length,
       walks: walks.filter((w) => w.owner === person.id).length,
     }))
-    .filter((d) => d.todos + d.photos + d.walks > 0)
+    .filter((d) => d.todos + d.photos + d.videos + d.walks > 0)
     .sort((a, b) => a.person.name.localeCompare(b.person.name));
 
 /** What each category spent, the most first, the last being what is in none of them: id "". Nothing when kipitspend doesn't say. */
@@ -54,11 +56,12 @@ export type Card =
 /** A trip's cards: one only when there is something to say. */
 export function cardsOf(plan: Plan, photos: Photo[], walks: Walk[], money?: Money | null): Card[] {
   const walked = outings(walks);
-  const best = byLikes(photos);
+  const best = byLikes(photos); // and videos
+  const stills = best.filter((p) => !p.video);
   const did = whoDid(plan, photos, walks);
   return [
     // Not the liked one, which has its card.
-    { is: "trip", photo: best.find((p) => p !== best[0]) ?? best[0] },
+    { is: "trip", photo: stills.find((p) => p !== best[0]) ?? stills[0] },
     ...(walked.length ? [{ is: "walked" as const, walks: walked, distanceM: total(walked, "distanceM"), elevationGainM: total(walked, "elevationGainM") }] : []),
     ...(best[0]?.likes ? [{ is: "liked" as const, photo: best[0] }] : []),
     ...(plan.members.length > 1 && did.length ? [{ is: "who" as const, did }] : []),

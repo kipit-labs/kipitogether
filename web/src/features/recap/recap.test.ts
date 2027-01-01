@@ -38,6 +38,15 @@ test("a card is there only with something to say", () => {
   expect(all[0]).toMatchObject({ photo: { id: "late" } });
 });
 
+test("a video may be the most liked, and is counted apart, but is no cover", () => {
+  const film = (id: string, likes: number): Photo => ({ ...photo(id, likes), video: { seconds: 9, size: 9 } });
+  const cards = cardsOf(plan, [film("v", 5), photo("a", 1), film("w", 3)], []);
+  expect(cards[0]).toMatchObject({ photo: { id: "a" } });
+  expect(cards[1]).toMatchObject({ is: "liked", photo: { id: "v" } });
+  expect(cards[2]).toMatchObject({ did: [{ photos: 1, videos: 2 }, { person: { name: "Tom" } }] });
+  expect(cardsOf(plan, [film("v", 5)], [])[0]).toMatchObject({ is: "trip", photo: undefined });
+});
+
 test("what is spent is by category, the most first, the small ones together", () => {
   expect(spending(money(412, 121, 0, 168)).map((c) => [c.name, c.spent])).toEqual([["C2", 168], ["C0", 121], ["", 123]]);
   expect(spending(money(28, 1, 2, 3, 4, 5, 6, 7)).map((c) => c.spent)).toEqual([7, 6, 5, 4, 6]);

@@ -8,7 +8,10 @@ import { cn } from "cn";
 import { Outline } from "@/features/hikes/Drawing";
 import { useHikeFacts } from "@/features/hikes/useHikes";
 import { formatAmount } from "@/features/money/amounts";
-import { addedBy } from "@/features/photos/album";
+import { addedBy, lasts } from "@/features/photos/album";
+import { Player } from "@/features/photos/Player";
+import { PlayMark } from "@/features/photos/PlayMark";
+import { Small } from "@/features/photos/Small";
 import { useWhen } from "@/features/photos/useWhen";
 import { dayOf, useWalk } from "@/features/photos/walks";
 import { Face } from "@/features/trips/parts";
@@ -29,12 +32,12 @@ const SOFT = "bg-recap-ink/10 text-recap-ink hover:bg-recap-ink/20";
 /** A card's colour, its picture, and what it says. */
 type Look = { color: string; picture: ReactNode; says: ReactNode };
 
-/** The cards, one at a time over the whole screen; onClose says what to open next. photos is how many the trip has, 0 when
- * that isn't known. */
-export function Cards({ cards, at, photos, onShow, onClose }: {
+/** The cards, one at a time over the whole screen; onClose says what to open next. among is how many photos and videos
+ * the trip has, "" when that isn't known or there is one. */
+export function Cards({ cards, at, among, onShow, onClose }: {
   cards: Card[];
   at: number;
-  photos: number;
+  among: string;
   onShow: (i: number) => void;
   onClose: (then?: "share" | "again") => void;
 }) {
@@ -43,13 +46,14 @@ export function Cards({ cards, at, photos, onShow, onClose }: {
   const turn = (by: number) => cards[at + by] && onShow(at + by);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLVideoElement) return; // they move in its time
       if (e.key === "ArrowLeft") turn(-1);
       if (e.key === "ArrowRight") turn(1);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  const { color, picture, says } = useLook(cards[at], photos, onClose);
+  const { color, picture, says } = useLook(cards[at], among, onClose);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -65,7 +69,7 @@ export function Cards({ cards, at, photos, onShow, onClose }: {
         </div>
         <div
           className={cn("flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden text-recap-ink md:max-h-[36rem] md:flex-row md:rounded-2xl", color)}
-          onTouchStart={(e) => (touch.current = e.touches.length === 1 ? e.touches[0].clientX : undefined)}
+          onTouchStart={(e) => (touch.current = e.touches.length === 1 && !(e.target instanceof HTMLVideoElement) ? e.touches[0].clientX : undefined)}
           onTouchEnd={(e) => {
             if (touch.current === undefined) return;
             const across = e.changedTouches[0].clientX - touch.current;
@@ -88,7 +92,7 @@ export function Cards({ cards, at, photos, onShow, onClose }: {
   );
 }
 
-function useLook(card: Card, photos: number, onClose: (then?: "share" | "again") => void): Look {
+function useLook(card: Card, among: string, onClose: (then?: "share" | "again") => void): Look {
   const { t, i18n } = useTranslation();
   const plan = usePlan();
   const me = useMe();
@@ -139,14 +143,20 @@ function useLook(card: Card, photos: number, onClose: (then?: "share" | "again")
       };
     }
     case "liked": {
-      const said = { name: addedBy(card.photo, plan.members)?.name ?? t("photos.someone"), when: when(card.photo), count: photos };
+      const said = { name: addedBy(card.photo, plan.members)?.name ?? t("photos.someone"), when: when(card.photo), all: among };
+      const { video } = card.photo;
+      const url = (what: "file" | "thumb") => api.photoURL(plan.id, card.photo.id, what);
       return {
         color: "bg-recap-sun",
-        picture: <Picture photo={card.photo} />,
+        picture: video ? (
+          <Player src={url("file")} poster={url("thumb")} name={t("photos.oneVideo", { ...said, lasts: lasts(video.seconds) })} size={video.size} />
+        ) : (
+          <Picture photo={card.photo} />
+        ),
         says: (
           <>
-            <Title>{t("recap.liked")}</Title>
-            <p>{t(!card.photo.takenAt ? "recap.likedNoDate" : photos > 1 ? "recap.likedByAmong" : "recap.likedBy", said)}</p>
+            <Title>{t(video ? "recap.likedVideo" : "recap.liked")}</Title>
+            <p>{t(!card.photo.takenAt ? "recap.likedNoDate" : among ? "recap.likedByAmong" : "recap.likedBy", said)}</p>
           </>
         ),
       };
@@ -187,7 +197,10 @@ function useLook(card: Card, photos: number, onClose: (then?: "share" | "again")
         picture: (
           <div aria-hidden className="grid size-full auto-rows-fr grid-cols-3 gap-1">
             {card.photos.map((p) => (
-              <img key={p.id} src={api.photoURL(plan.id, p.id, "thumb")} alt="" className="size-full min-h-0 object-cover" />
+              <div key={p.id} className="relative min-h-0 bg-recap-ink/20">
+                <Small photo={p} className="absolute inset-0 size-full object-cover" />
+                {p.video && <PlayMark />}
+              </div>
             ))}
           </div>
         ),
@@ -239,7 +252,7 @@ function Who({ did }: { did: Did[] }) {
           </span>
           <span className="min-w-0">
             <span className="block font-semibold break-words">{person.name}</span>
-            {names((["walks", "todos", "photos"] as const).filter((k) => what[k] > 0).map((k) => t(`recap.did.${k}`, { count: what[k] })))}
+            {names((["walks", "todos", "photos", "videos"] as const).filter((k) => what[k] > 0).map((k) => t(`recap.did.${k}`, { count: what[k] })))}
           </span>
         </li>
       ))}
