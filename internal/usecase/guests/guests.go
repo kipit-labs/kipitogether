@@ -38,14 +38,15 @@ var (
 )
 
 type Service struct {
-	trips domain.TripRepository
-	plan  domain.PlanRepository
-	repo  domain.GuestRepository
-	clock domain.Clock
+	trips   domain.TripRepository
+	plan    domain.PlanRepository
+	packing domain.PackingRepository
+	repo    domain.GuestRepository
+	clock   domain.Clock
 }
 
-func NewService(trips domain.TripRepository, plan domain.PlanRepository, repo domain.GuestRepository, clock domain.Clock) *Service {
-	return &Service{trips: trips, plan: plan, repo: repo, clock: clock}
+func NewService(trips domain.TripRepository, plan domain.PlanRepository, packing domain.PackingRepository, repo domain.GuestRepository, clock domain.Clock) *Service {
+	return &Service{trips: trips, plan: plan, packing: packing, repo: repo, clock: clock}
 }
 
 // Made is a guest and the secret of their link, given this once: only its hash is kept.
@@ -131,13 +132,14 @@ type View struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	// By is who invited them, "" once that account is gone.
-	By     string  `json:"by"`
-	Until  string  `json:"until"`
-	Trip   Trip    `json:"trip"`
-	People []Who   `json:"people"`
-	Events []Event `json:"events"`
-	Todos  []Todo  `json:"todos"`
-	Polls  []Poll  `json:"polls"`
+	By      string  `json:"by"`
+	Until   string  `json:"until"`
+	Trip    Trip    `json:"trip"`
+	People  []Who   `json:"people"`
+	Events  []Event `json:"events"`
+	Todos   []Todo  `json:"todos"`
+	Packing []Thing `json:"packing"`
+	Polls   []Poll  `json:"polls"`
 }
 
 type Trip struct {
@@ -181,6 +183,19 @@ type Todo struct {
 	Done bool   `json:"done"`
 }
 
+// Thing is something to bring. By is the name of who brings what is shared, "" for nobody yet, and Mine whether that is
+// the guest. Packed is whether it is in the bag of who brings it, or in the guest's for what everyone brings, which Count
+// have in theirs.
+type Thing struct {
+	ID     string `json:"id"`
+	Text   string `json:"text"`
+	Shared bool   `json:"shared"`
+	By     string `json:"by"`
+	Mine   bool   `json:"mine"`
+	Packed bool   `json:"packed"`
+	Count  int    `json:"count"`
+}
+
 // Poll is an open one: who says what is the members' to see.
 type Poll struct {
 	ID       string         `json:"id"`
@@ -206,13 +221,14 @@ func (s *Service) See(ctx context.Context, token string) (View, error) {
 
 func view(g domain.Guest, p domain.Plan) View {
 	v := View{ID: g.ID, Name: g.Name, By: g.By, Until: g.Until, Trip: Trip{Name: p.Name, Starts: p.Starts, Ends: p.Ends, TimeZone: p.TimeZone},
-		People: []Who{}, Events: []Event{}, Todos: []Todo{}, Polls: []Poll{}}
+		People: []Who{}, Events: []Event{}, Todos: []Todo{}, Packing: []Thing{}, Polls: []Poll{}}
 	names := map[string]string{}
 	for _, m := range p.Members {
 		names[m.Person.ID] = m.Person.Name
 		v.People = append(v.People, Who{Name: m.Person.Name})
 	}
 	for _, o := range p.Guests {
+		names[o.ID] = o.Name
 		v.People = append(v.People, Who{Name: o.Name, Guest: true})
 	}
 	for _, e := range p.Events {
@@ -227,6 +243,10 @@ func view(g domain.Guest, p domain.Plan) View {
 		if t.Person == g.ID {
 			v.Todos = append(v.Todos, Todo{ID: t.ID, Text: t.Text, Due: t.Due, Done: t.Done})
 		}
+	}
+	for _, t := range p.Packing {
+		v.Packing = append(v.Packing, Thing{ID: t.ID, Text: t.Text, Shared: t.Shared, By: names[t.Person], Mine: t.Person == g.ID,
+			Packed: slices.Contains(t.Packed, g.ID) || t.Shared && len(t.Packed) > 0, Count: len(t.Packed)})
 	}
 	for _, o := range p.Polls {
 		if !o.Closed {
@@ -267,4 +287,22 @@ func (s *Service) SetTodoDone(ctx context.Context, token, todo string, done bool
 		return domain.ErrNotFound
 	}
 	return s.plan.SetTodoDone(ctx, p.ID, todo, done)
+}
+
+// Bring has the guest bring what nobody does yet, or no more.
+func (s *Service) Bring(ctx context.Context, token, thing string, mine bool) error {
+	g, p, err := s.of(ctx, token)
+	if err != nil {
+		return err
+	}
+	return plan.Bring(ctx, s.packing, p, thing, g.ID, mine)
+}
+
+// Pack says it is in the guest's bag, or no more: of what is shared, only what they bring.
+func (s *Service) Pack(ctx context.Context, token, thing string, packed bool) error {
+	g, p, err := s.of(ctx, token)
+	if err != nil {
+		return err
+	}
+	return plan.Pack(ctx, s.packing, p, thing, g.ID, domain.ErrNotFound, packed)
 }

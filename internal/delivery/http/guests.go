@@ -14,6 +14,8 @@ const (
 	guestWant   = "PUT /api/guest/events/{id}/vote"
 	guestUnwant = "DELETE /api/guest/events/{id}/vote"
 	guestDone   = "PUT /api/guest/todos/{id}/done"
+	guestBring  = "PUT /api/guest/packing/{id}/mine"
+	guestPack   = "PUT /api/guest/packing/{id}/packed"
 	guestAnswer = "PUT /api/guest/polls/{id}/answers"
 )
 
@@ -53,6 +55,12 @@ func (a *API) mountGuests(mux *http.ServeMux, gs *guests.Service) {
 	}
 	mux.HandleFunc(guestDone, with(a, func(r *http.Request, in struct{ Done bool }) error {
 		return gs.SetTodoDone(r.Context(), token(r), r.PathValue("id"), in.Done)
+	}))
+	mux.HandleFunc(guestBring, with(a, func(r *http.Request, in struct{ Mine bool }) error {
+		return gs.Bring(r.Context(), token(r), r.PathValue("id"), in.Mine)
+	}))
+	mux.HandleFunc(guestPack, with(a, func(r *http.Request, in struct{ Packed bool }) error {
+		return gs.Pack(r.Context(), token(r), r.PathValue("id"), in.Packed)
 	}))
 	mux.HandleFunc(guestAnswer, with(a, func(r *http.Request, in map[string]domain.Answer) error {
 		return gs.Answer(r.Context(), token(r), r.PathValue("id"), in)

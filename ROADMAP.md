@@ -90,7 +90,7 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 - [ ] Drawing board in a trip, such as [Excalidraw](https://github.com/excalidraw/excalidraw): one person at a time first, live together after
 - [x] Choice polls (which hut?)
 - [ ] Choice polls answered in kipitchat
-- [ ] Packing lists
+- [x] Packing lists
 - [ ] Expenses made without signal, sent later
 - [ ] Weather warning before a hike
 - [ ] Photo map of all trips

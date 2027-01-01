@@ -93,7 +93,7 @@
   },
   "todos": {
     "title": "Personne n'oublie la cartouche de gaz",
-    "text": "Chaque tâche a une personne et une date. Les vôtres viennent en premier quand vous ouvrez le voyage, avec un rappel la veille.",
+    "text": "Chaque tâche a une personne et une date. Les vôtres viennent en premier quand vous ouvrez le voyage, avec un rappel la veille. Une liste dit qui apporte la tente, et ce qui manque encore dans votre sac.",
     "tell": "L'heure du train a changé ? Une case à cocher prévient les autres. Rien d'autre de ce que vous modifiez ne fait sonner leur téléphone.",
     "alt": "Les tâches du voyage : deux faites, trois restantes, chacune avec une personne et une date",
     "name": "À faire",

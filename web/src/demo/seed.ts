@@ -61,6 +61,11 @@ export async function seed() {
     const made = await api.addTodo(trip, { text: text as string, person: who ? id(who as string) : "", due: addDays(today, due as number), version: 0 });
     if (done) await api.setTodoDone(trip, made.id, true);
   }
+  for (const [text, shared, who, ...packed] of t.packing) {
+    const made = await api.addThing(trip, { text, shared });
+    if (who) await api.giveThing(trip, made.id, id(who));
+    await sql(...packed.map((w): Statement => ["INSERT INTO packed (thing_id, user_id) VALUES (?, ?)", made.id, id(w)]));
+  }
   await poll(trip, "lea", t.sunrise, {}, { lea: ["yes"], tom: ["yes"] });
 
   const { id: lisbon } = await api.addTrip({ name: t.lisbon, starts: "", ends: "", timeZone: "Europe/Lisbon" });

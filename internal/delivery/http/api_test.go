@@ -76,7 +76,7 @@ func newAPIWith(t *testing.T, set func(*config.Config)) *API {
 	clock := domain.SystemClock{}
 	pushes := push.NewService(st, st, st, webpush.Sender{}, cfg.AppURL, log)
 	ts := trips.NewService(st, spaces.NewService(st, clock.Now, ids.New), nil, st.DeleteSpace)
-	a := New(Services{Accounts: acc, Users: users.NewService(st, false), Trips: ts, Plan: plan.NewService(st, st, ts, pushes, clock),
+	a := New(Services{Accounts: acc, Users: users.NewService(st, false), Trips: ts, Plan: plan.NewService(st, st, st, ts, pushes, clock),
 		Push: pushes, Calendar: calendar.NewService(st, st, clock)}, cfg, log)
 	apis.Store(a, wired{st, acc})
 	return a

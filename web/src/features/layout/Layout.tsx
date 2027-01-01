@@ -36,7 +36,7 @@ const navOf = (trip: string | undefined, photos: boolean, friends: boolean, admi
           { href: `${trip}/today`, icon: Sun, label: "nav.today" },
           { href: trip, icon: LayoutDashboard, label: "nav.overview", under: `${trip}/polls/` },
           { href: `${trip}/plan`, icon: CalendarDays, label: "nav.plan" },
-          { href: `${trip}/to-dos`, icon: ListChecks, label: "nav.todos", tab: !photos }, // four tabs fit, and the overview has the to-dos
+          { href: `${trip}/to-dos`, icon: ListChecks, label: "nav.todos", under: `${trip}/to-dos/`, tab: !photos }, // four tabs fit, and the overview has the to-dos
           ...(photos ? [{ href: `${trip}/photos`, icon: Images, label: "nav.photos", under: `${trip}/photos/` }] : []),
           { href: `${trip}/members`, icon: Users, label: "nav.members", tab: false },
           { href: `${trip}/settings`, icon: Settings, label: "nav.settings", tab: false },

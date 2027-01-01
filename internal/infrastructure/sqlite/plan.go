@@ -84,7 +84,7 @@ func (s *Store) GetPlan(ctx context.Context, user, id string) (domain.Plan, erro
 // planOf is trip whole, whoever asks.
 func (s *Store) planOf(ctx context.Context, trip domain.Trip) (domain.Plan, error) {
 	id := trip.ID
-	p := domain.Plan{Trip: trip, Guests: []domain.Guest{}, Events: []domain.Event{}, Todos: []domain.Todo{}, Polls: []domain.Poll{}}
+	p := domain.Plan{Trip: trip, Guests: []domain.Guest{}, Events: []domain.Event{}, Todos: []domain.Todo{}, Packing: []domain.Thing{}, Polls: []domain.Poll{}}
 	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) (err error) {
 		if p.Members, err = members(ctx, tx, id); err != nil {
 			return err
@@ -99,6 +99,9 @@ func (s *Store) planOf(ctx context.Context, trip domain.Trip) (domain.Plan, erro
 			CASE WHEN person_id IN (SELECT user_id FROM trip_members WHERE trip_id = ?0) THEN person_id
 			ELSE coalesce((SELECT guest_id FROM guest_todos WHERE todo_id = todos.id), '') END AS person
 			FROM todos WHERE trip_id = ?0 ORDER BY done, due = '', due, id`, id).Scan(ctx, &p.Todos); err != nil {
+			return mapErr(err)
+		}
+		if err := readPacking(ctx, tx, &p); err != nil {
 			return mapErr(err)
 		}
 		return mapErr(readPolls(ctx, tx, &p))
@@ -189,7 +192,7 @@ func changed(ctx context.Context, tx bun.Tx, table, trip, id string) error {
 	return domain.ErrNotFound
 }
 
-func (s *Store) AddPlan(ctx context.Context, trip string, es []domain.Event, ts []domain.Todo) error {
+func (s *Store) AddPlan(ctx context.Context, trip string, es []domain.Event, ts []domain.Todo, things []domain.Thing) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		for i, e := range es {
 			if _, err := tx.NewInsert().Model(&eventRow{ID: e.ID, TripID: trip, Day: e.Day, Position: i + 1, Title: e.Title, Note: e.Note,
@@ -200,6 +203,11 @@ func (s *Store) AddPlan(ctx context.Context, trip string, es []domain.Event, ts 
 		for _, t := range ts {
 			if _, err := tx.NewInsert().Model(&todoRow{ID: t.ID, TripID: trip, Text: t.Text, PersonID: t.Person, Version: 1}).Exec(ctx); err != nil {
 				return mapErr(err)
+			}
+		}
+		for _, t := range things {
+			if err := addThing(ctx, tx, trip, t); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -288,9 +296,9 @@ func (s *Store) voteEvent(ctx context.Context, v voters, trip, id, who string, w
 func (s *Store) SaveTodo(ctx context.Context, trip string, t domain.Todo) error {
 	r := todoRow{ID: t.ID, TripID: trip, Text: t.Text, PersonID: t.Person, Due: t.Due, Version: t.Version + 1}
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		guest, err := tx.NewSelect().Model((*guestRow)(nil)).Where("id = ? AND trip_id = ?", t.Person, trip).Exists(ctx)
+		guest, err := isGuest(ctx, tx, trip, t.Person)
 		if err != nil {
-			return mapErr(err)
+			return err
 		}
 		if guest {
 			r.PersonID = ""

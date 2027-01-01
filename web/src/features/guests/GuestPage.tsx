@@ -13,11 +13,12 @@ import { Toggle } from "@kipit-labs/kipitidy/toggle";
 import { cn } from "cn";
 
 import { useHikeFacts } from "@/features/hikes/useHikes";
+import { ThingRow } from "@/features/packing/ThingRow";
 import { Place } from "@/features/plan/EventCard";
 import { Choices } from "@/features/polls/Choices";
 import { ofChoices } from "@/features/polls/state";
 import { Face } from "@/features/trips/parts";
-import { type Answer, ApiError, type GuestEvent, type GuestPoll, type GuestTodo, guestApi, type GuestView } from "@/lib/api";
+import { type Answer, ApiError, type GuestEvent, type GuestPoll, type GuestThing, type GuestTodo, guestApi, type GuestView } from "@/lib/api";
 import { addDays, clock, dayCount } from "@/lib/dates";
 import { errorMessage } from "@/lib/errors";
 import { useDates, useNow } from "@/lib/useDates";
@@ -123,7 +124,7 @@ function useGuestChange<V>(token: string, change: (v: V) => Promise<unknown>) {
 function Trip({ view, token }: { view: GuestView; token: string }) {
   const { t } = useTranslation();
   const { range, when, day } = useDates();
-  const { trip, people, events, todos, polls } = view;
+  const { trip, people, events, todos, packing, polls } = view;
   const { date } = useNow(trip.timeZone);
   const ideas = events.filter((e) => e.day === 0).sort((a, b) => b.votes - a.votes);
   const days = Array.from({ length: dayCount(trip, events) }, (_, i) => i + 1).map((n) => ({
@@ -157,6 +158,25 @@ function Trip({ view, token }: { view: GuestView; token: string }) {
                 {polls.map((poll) => (
                   <Poll key={poll.id} poll={poll} token={token} count={people.length} />
                 ))}
+              </Section>
+            )}
+            {packing.length > 0 && (
+              <Section title={t("packing.title")}>
+                {(["shared", "each"] as const).map((kind) => {
+                  const things = packing.filter((x) => x.shared === (kind === "shared"));
+                  return (
+                    things.length > 0 && (
+                      <div key={kind}>
+                        <h3 className="font-medium">{t(`packing.${kind}`)}</h3>
+                        <ul aria-label={t(`packing.${kind}`)} className="divide-y">
+                          {things.map((x) => (
+                            <Thing key={x.id} thing={x} token={token} count={people.length} />
+                          ))}
+                        </ul>
+                      </div>
+                    )
+                  );
+                })}
               </Section>
             )}
             {ideas.length > 0 && (
@@ -264,6 +284,12 @@ function Todo({ todo, token, late }: { todo: GuestTodo; token: string; late: boo
       )}
     </li>
   );
+}
+
+function Thing({ thing, token, count }: { thing: GuestThing; token: string; count: number }) {
+  const pack = useGuestChange(token, (v: boolean) => guestApi(token).pack(thing.id, v));
+  const bring = useGuestChange(token, (v: boolean) => guestApi(token).bring(thing.id, v));
+  return <ThingRow thing={thing} count={count} canPack={!thing.shared || thing.mine} pack={pack} bring={bring} />;
 }
 
 function Poll({ poll, token, count }: { poll: GuestPoll; token: string; count: number }) {

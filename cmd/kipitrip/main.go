@@ -272,11 +272,11 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, sender domai
 		spend, docs, album, trek = others, others, others, others
 	}
 	ts := trips.NewService(st, spaces.NewService(st, clock.Now, ids.New), there, st.DeleteSpace)
-	plans := plan.NewService(st, st, ts, pushes, clock)
+	plans := plan.NewService(st, st, st, ts, pushes, clock)
 	services := httpdelivery.Services{Accounts: acc, Users: users.NewService(st, puller != nil), PasskeysOff: opts.Passkeys == nil,
 		Trips: ts, Plan: plans, Push: pushes, Calendar: calendar.NewService(st, st, clock),
 		Money: money.NewService(st, spend), Papers: papers.NewService(st, docs, clock), Photos: photos.NewService(st, st, album, st.People(cfg.OIDCIssuer).Subject), Hikes: hikes.NewService(st, st, st, trek, plans),
-		Guests: guests.NewService(st, st, st, clock), Cards: cards.NewService(st, st, clock)}
+		Guests: guests.NewService(st, st, st, st, clock), Cards: cards.NewService(st, st, clock)}
 	reminders := push.NewReminders(st, pushes, clock)
 	go reminders.Run(ctx, log)
 	app := wired{remind: reminders.Send, wait: func() { acc.Wait(); pushes.Wait() }}

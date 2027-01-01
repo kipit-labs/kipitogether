@@ -93,7 +93,7 @@
   },
   "todos": {
     "title": "Nobody forgets the gas canister",
-    "text": "Each to-do has a person and a date. Yours come first when you open the trip, and you get a reminder the day before.",
+    "text": "Each to-do has a person and a date. Yours come first when you open the trip, and you get a reminder the day before. A packing list says who brings the tent, and what isn’t in your bag yet.",
     "tell": "Changed the time of the train? One tick tells the others. Nothing else you edit makes their phones ring.",
     "alt": "The to-dos of the trip: two done, three left, each with a person and a date",
     "name": "To-dos",

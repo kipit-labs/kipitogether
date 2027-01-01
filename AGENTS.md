@@ -6,8 +6,8 @@ so, `ROADMAP.md` what comes next.
 ## Rules
 - ONE process with one SQLite file: no Postgres/Redis/worker containers, no other program.
 - A trip is a shared space (`github.com/kipit-labs/kipitid/social/spaces`), and its members' alone. A trip someone isn't in
-  is `404 not_found`, admins included; what their role doesn't allow is `403` (`Trip.Can`: a viewer reads, votes, answers
-  and ticks their own to-dos, an editor changes the plan, an owner runs the trip). Every repository method that reads or
+  is `404 not_found`, admins included; what their role doesn't allow is `403` (`Trip.Can`: a viewer reads, votes, answers,
+  ticks their own to-dos and says what they bring, an editor changes the plan, an owner runs the trip). Every repository method that reads or
   writes a plan takes the trip's id, and a use case checks the role first.
 - A trip with a `kipitid_space` is kipitid's: its name, dates, members and end are written there (`client.Spaces`), then
   pulled, never written here first. The others are the app's own (`spaces.Service` on `sqlite.Store`). `trips.Service`
