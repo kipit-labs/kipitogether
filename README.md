@@ -160,7 +160,7 @@ A proxy in front of kipitogether must let bodies of 50 MB through.
 ### Photos
 
 With the same "Use other apps", kipitdocs: *See and change*, a trip has an album: everyone's photos by day, with who added each
-and likes. Many can be added at once (JPEG or PNG, 50 MB each at most). They go through kipitogether to kipitdocs, which keeps
+and likes. Many can be added at once (JPEG or PNG, or an iPhone's HEIC with kipitdocs 0.11, 50 MB each at most). They go through kipitogether to kipitdocs, which keeps
 them full size. Everyone on the trip sees them, and where they were taken if the file says it. Who can edit the trip adds
 some; whoever added a photo deletes it, or an owner of the trip. Needs a kipitdocs that keeps photos.
 
