@@ -8,6 +8,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Section } from "@kipit-labs/kipitidy/section";
 import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 
+import { NextHike } from "@/features/hikes/HikeCard";
+import { HikeSheet } from "@/features/hikes/HikeSheet";
+import { useCanAddHike } from "@/features/hikes/useHikes";
 import { TopBar } from "@/features/layout/TopBar";
 import { Budget } from "@/features/money/Budget";
 import { ExpenseSheet } from "@/features/money/ExpenseSheet";
@@ -30,7 +33,7 @@ import { nameOf } from "./names";
 import { Face } from "./parts";
 import { useChange, usePlan } from "./useTrip";
 
-type Adding = "event" | "idea" | "todo" | "poll" | "dates" | "expense";
+type Adding = "event" | "idea" | "todo" | "poll" | "dates" | "expense" | "hike";
 
 const SHOWN = 6;
 
@@ -43,6 +46,7 @@ export function Overview() {
   const [adding, setAdding] = useState<Adding>();
   const money = useMoney().data;
   const canAddPaper = !!usePapers().data?.canAdd && plan.canEdit;
+  const canAddHike = useCanAddHike();
   const [ticket, setTicket] = useState<File>();
   const picker = useRef<HTMLInputElement>(null);
   const pick = () => picker.current?.click();
@@ -74,6 +78,7 @@ export function Overview() {
                       {t(`trips.adding.${what}`)}
                     </DropdownMenuItem>
                   ))}
+                  {canAddHike && <DropdownMenuItem onSelect={() => setAdding("hike")}>{t("hikes.hike")}</DropdownMenuItem>}
                   {money?.canAdd && <DropdownMenuItem onSelect={() => setAdding("expense")}>{t("trips.adding.expense")}</DropdownMenuItem>}
                   {canAddPaper && <DropdownMenuItem onSelect={pick}>{t("trips.adding.ticket")}</DropdownMenuItem>}
                 </DropdownMenuContent>
@@ -133,6 +138,7 @@ export function Overview() {
             )}
           </Section>
           <div className="space-y-4">
+            <NextHike />
             <Budget onAdd={() => setAdding("expense")} />
             <Papers canAdd={canAddPaper} onPick={pick} onFile={setTicket} />
             <Section title={t("polls.title")}>
@@ -161,6 +167,7 @@ export function Overview() {
       />
       {ticket && <TicketSheet file={ticket} onClose={() => setTicket(undefined)} />}
       {adding === "expense" && money && <ExpenseSheet money={money} onClose={close} />}
+      {adding === "hike" && <HikeSheet day={1} onClose={close} />}
       {adding === "event" && <EventSheet editing={{ day: 1 }} onClose={close} />}
       {adding === "idea" && <EventSheet editing={{ day: 0 }} onClose={close} />}
       {adding === "todo" && <TodoSheet onClose={close} />}

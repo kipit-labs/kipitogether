@@ -6,10 +6,10 @@ import (
 	"strings"
 )
 
-// csp allows only the app's own assets. Styles need 'unsafe-inline': Radix
+// csp allows only the app's own assets, and the map of a hike's route (web/src/features/hikes/RouteMap.tsx). Styles need 'unsafe-inline': Radix
 // and sonner inject <style> elements at runtime.
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-	"img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; " +
+	"img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com; manifest-src 'self'; " +
 	"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 // SecureHeaders sets browser hardening headers on every response, and HSTS

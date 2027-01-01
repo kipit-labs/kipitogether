@@ -6,6 +6,7 @@
 /* Light grey (#e5e5ea), kipitogether's slot among the kipit-labs dots. Too light on white: light mode has the icon's near
    black, dark mode the grey with dark text. */
 :root {
+  --hike: #e0492a;
   --primary: #26262b;
   --primary-foreground: #ffffff;
   --ring: #71717a;
@@ -14,9 +15,15 @@
 }
 
 .dark {
+  --hike: #ff6b4a;
   --primary: #e5e5ea;
   --primary-foreground: #16161a;
   --ring: #a1a1aa;
   --sidebar-primary: #e5e5ea;
   --sidebar-primary-foreground: #16161a;
+}
+
+/* kipitrek's colour, for the routes that come from it. */
+@theme inline {
+  --color-hike: var(--hike);
 }

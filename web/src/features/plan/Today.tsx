@@ -1,3 +1,4 @@
+import { useQueries } from "@tanstack/react-query";
 import { CalendarDays, Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,6 +9,8 @@ import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { cn } from "cn";
 
+import { OnTheWay, RouteButton } from "@/features/hikes/HikeCard";
+import { isHike, routeOf } from "@/features/hikes/useHikes";
 import { TopBar } from "@/features/layout/TopBar";
 import { ExpenseSheet } from "@/features/money/ExpenseSheet";
 import { useMoney } from "@/features/money/useMoney";
@@ -29,6 +32,8 @@ export function Today() {
   const at = phase(plan, date);
   const n = at?.is === "during" ? at.day : 1;
   const events = plan.events.filter((e) => e.day === n);
+  // The day's routes are read before they are walked: there may be no signal then.
+  useQueries({ queries: events.filter(isHike).map((e) => routeOf(plan.id, e.id)) });
   const { now, next } = at?.is === "during" ? nowAndNext(events, time) : {};
   return (
     <>
@@ -91,6 +96,7 @@ function Card({ event, label, time, big }: { event: TripEvent; label: React.Reac
       <h2 className={cn("font-medium break-words", big && "font-heading text-xl font-semibold")}>{event.title}</h2>
       {event.note && <p className="text-sm whitespace-pre-line text-muted-foreground break-words">{event.note}</p>}
       {event.place && <Place place={event.place} />}
+      {isHike(event) && (big ? <OnTheWay event={event} /> : <RouteButton event={event} />)}
     </section>
   );
 }

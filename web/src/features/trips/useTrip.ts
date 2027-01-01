@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useOutletContext } from "react-router";
 
 import { api, type Plan, type Role } from "@/lib/api";
-import { forget, kept } from "@/lib/kept";
+import { forget, forgetUnder, kept } from "@/lib/kept";
 
 const LAST = "trip";
 
@@ -17,9 +17,17 @@ export const useTrips = () =>
     },
   });
 
-/** A trip whole, read again while it is on screen: the others change it too. */
+/** A trip whole, read again while it is on screen: the others change it too. A hike taken out of it isn't kept either. */
 export const useTripPlan = (id: string) =>
-  useQuery({ queryKey: ["trips", id], queryFn: () => kept(`trip:${id}`, (signal) => api.trip(id, signal)), refetchInterval: 30_000 });
+  useQuery({
+    queryKey: ["trips", id],
+    queryFn: async () => {
+      const plan = await kept(`trip:${id}`, (signal) => api.trip(id, signal));
+      forgetUnder(`trip:${id}:hike`, ...plan.events.filter((e) => e.hike).map((e) => `trip:${id}:hike:${e.id}`));
+      return plan;
+    },
+    refetchInterval: 30_000,
+  });
 
 /** What changing something of a trip does: the pages then show it as the server has it. A refusal too: someone may have
  * changed it meanwhile. */

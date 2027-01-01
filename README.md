@@ -18,7 +18,7 @@
 One Go binary with SQLite and the React app embedded, self-hosted, installed as a PWA on phones and desktops. Invite-only
 unless you open registration, English and French.
 
-**Status: version 1 is built**, and kipitspend's budget and kipitdocs's tickets are in the trip. Next: hikes and photos. See the [roadmap](ROADMAP.md).
+**Status: version 1 is built**, and kipitspend's budget, kipitdocs's tickets and kipitrek's planned hikes are in the trip. Next: photos. See the [roadmap](ROADMAP.md).
 
 - **Trips**, with dates or without them yet. Members are owners, editors or viewers.
 - **Polls**: dates (yes, maybe, no) or a yes / no question. Closing a date poll sets the trip's dates.
@@ -149,6 +149,14 @@ tickets too. A ticket (PDF, JPEG or PNG, 50 MB at most) goes through kipitogethe
 text; kipitogether finds the day, times, places and price in it, and a person checks them before they are in the plan.
 A proxy in front of kipitogether must let bodies of 50 MB through.
 
+### Hikes
+
+With "Use other apps", kipitrek: *See*, a person adds a hike they planned there to a day of the plan. Everyone in the trip then
+has its route, map and GPX file, with or without a kipitrek account, until it is taken out of the plan: kipitogether keeps a
+copy, brought up to date when that person opens the route again. Nobody else's hikes, and none already walked, can be added. The
+map's background comes from CARTO (`basemaps.cartocdn.com`), asked by the browser of whoever looks at a route; without it, the
+route's shape shows.
+
 ### Leaving kipitid
 
 One command takes kipitogether off kipitid and keeps everyone's account with their trips. It asks kipitid nothing, so it works once
@@ -240,6 +248,10 @@ are `{"error", "code", "params"}`.
 | DELETE | `/api/trips/{trip}/polls/{id}` | editor | Deletes it. |
 | GET | `/api/trips/{trip}/money` | member | Its [money in kipitspend](#the-budget): `{url, currency, budget, spent, canAdd, members, categories}`, or `null` when there is none to show. `app_away` when kipitspend doesn't answer, `kipitid_session_over` when the person must sign in with kipitid again. |
 | POST | `/api/trips/{trip}/expenses` | editor | Adds an expense there: `{date, amount, categoryId, note, paidBy, key}`, `amount` in minor units; once for a `key` (a ULID). |
+| GET | `/api/trips/{trip}/hikes` | editor | The person's own [planned hikes in kipitrek](#hikes), to add one: `{url, hikes}`, or `null` without a kipitrek for them. Errors as for its money. |
+| POST | `/api/trips/{trip}/hikes` | editor | `{hike, day, starts, ends}`: puts one in the plan, for everyone in the trip to see. |
+| GET | `/api/trips/{trip}/events/{id}/hike` | member | An event's hike with its `track`, segments of `[lon, lat, height?]`. Asked by its owner, it is read from kipitrek again first. |
+| GET | `/api/trips/{trip}/events/{id}/hike.gpx` | member | The same, as a GPX file. |
 | GET | `/api/trips/{trip}/papers` | member | Its [papers in kipitdocs](#tickets): `{url, canAdd, documents, more}`, or `null` when there are none to show. Errors as for its money. |
 | POST | `/api/trips/{trip}/papers?name=` | editor | Adds the file in the body there: `{id, title, status}`. A file already there is that same paper. |
 | GET | `/api/trips/{trip}/papers/{id}` | member | One of them, `status` `waiting`, `read` or `failed`; once read, with the `ticket` it seems to be: `{kind, from, to, place, date, starts, ends, price, currency, unsure}`. |

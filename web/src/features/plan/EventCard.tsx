@@ -5,6 +5,8 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { Toggle } from "@kipit-labs/kipitidy/toggle";
 import { cn } from "cn";
 
+import { HikeLines } from "@/features/hikes/HikeCard";
+import { isHike } from "@/features/hikes/useHikes";
 import { PaperLink } from "@/features/papers/Papers";
 import { usePapers } from "@/features/papers/usePapers";
 import { useChange, usePlan } from "@/features/trips/useTrip";
@@ -38,6 +40,7 @@ export function EventCard({ event, onEdit, action, className, ...props }: Compon
           <p className="font-medium break-words">{event.title}</p>
           {event.note && <p className="text-sm whitespace-pre-line text-muted-foreground break-words">{event.note}</p>}
           {event.place && <Place place={event.place} />}
+          {isHike(event) && <HikeLines event={event} />}
           {event.paper && papers && (
             <div>
               <PaperLink url={papers.url} id={event.paper} label={t("papers.ticket")} />

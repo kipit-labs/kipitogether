@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	maxTitle = 120
+	MaxTitle = 120
 	maxPlace = 200
 	maxNote  = 2000
 	maxDay   = 366
@@ -68,7 +68,7 @@ func (s *Service) may(ctx context.Context, me, id string, least spaces.Role) err
 
 func title(s string) (string, error) {
 	s = strings.Join(strings.Fields(s), " ")
-	if n := utf8.RuneCountInString(s); n == 0 || n > maxTitle {
+	if n := utf8.RuneCountInString(s); n == 0 || n > MaxTitle {
 		return "", ErrTitle
 	}
 	return s, nil
@@ -96,7 +96,9 @@ type EventEdit struct {
 	Paper   string  `json:"paper"` // "" leaves the one it has
 	Version int     `json:"version"`
 	Before  *string `json:"before"`
-	Tell    bool    `json:"tell"`
+	// Hike comes with a new event, from usecase/hikes: never from who saves it.
+	Hike *domain.Hike `json:"-"`
+	Tell bool         `json:"tell"`
 }
 
 // SaveEvent adds an event, or an idea on day 0, for the id "", and changes one otherwise. It returns its id.
@@ -106,7 +108,7 @@ func (s *Service) SaveEvent(ctx context.Context, me, trip, id string, in EventEd
 		return "", err
 	}
 	e := domain.Event{ID: id, Day: in.Day, Note: strings.TrimSpace(in.Note), Place: strings.TrimSpace(in.Place), Starts: in.Starts,
-		Ends: in.Ends, Paper: in.Paper, Version: in.Version}
+		Ends: in.Ends, Paper: in.Paper, Hike: in.Hike, Version: in.Version}
 	if e.Title, err = title(in.Title); err != nil {
 		return "", err
 	}

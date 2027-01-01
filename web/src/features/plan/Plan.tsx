@@ -8,6 +8,7 @@ import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 import { cn } from "cn";
 
+import { HikeButton, HikeSheet } from "@/features/hikes/HikeSheet";
 import { TopBar } from "@/features/layout/TopBar";
 import { CalendarSheet } from "@/features/me/Calendar";
 import { useChange, usePlan } from "@/features/trips/useTrip";
@@ -49,6 +50,7 @@ export function Plan() {
   const phone = useIsMobile();
   const [editing, setEditing] = useState<Editing>();
   const [calendar, setCalendar] = useState(false);
+  const [hiking, setHiking] = useState(false);
   const [params, setParams] = useSearchParams();
   const now = phase(plan, useNow(plan.timeZone).date);
   const days = dayCount(plan, plan.events);
@@ -63,6 +65,7 @@ export function Plan() {
               <CalendarPlus data-icon={phone ? undefined : "inline-start"} aria-hidden />
               {!phone && t("calendar.add")}
             </Button>
+            <HikeButton onClick={() => setHiking(true)} />
             {plan.canEdit && (
               <Button onClick={() => setEditing({ day: phone ? day : 1 })}>
                 <Plus data-icon="inline-start" aria-hidden />
@@ -78,6 +81,7 @@ export function Plan() {
         <Columns days={days} today={now?.is === "during" ? now.day : 0} onEdit={setEditing} />
       )}
       {editing && <EventSheet editing={editing} onClose={() => setEditing(undefined)} />}
+      {hiking && <HikeSheet day={phone ? day : 1} onClose={() => setHiking(false)} />}
       {calendar && <CalendarSheet onClose={() => setCalendar(false)} />}
     </>
   );

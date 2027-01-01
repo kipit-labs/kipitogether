@@ -56,6 +56,7 @@ type Apps struct {
 var (
 	_ domain.MoneyApp  = (*Apps)(nil)
 	_ domain.PapersApp = (*Apps)(nil)
+	_ domain.HikesApp  = (*Apps)(nil)
 )
 
 func New(c *client.Client, subject func(ctx context.Context, user string) (string, error), log *slog.Logger) *Apps {

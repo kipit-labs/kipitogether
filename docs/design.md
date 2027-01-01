@@ -92,6 +92,7 @@ release.
 |---|---|
 | `trips`, `trip_members` | the space (its id at kipitid, if it is there), its dates and time zone, who is in it |
 | `events`, `event_votes` | day, start, end, title, note, place, position in the day; ideas are those on day 0 |
+| `event_hikes` | the hike an event is: a copy of its route, and whose it is |
 | `polls`, `poll_options`, `poll_votes` | date polls and yes / no questions |
 | `todos` | text, person, due day, done |
 | `push_subscriptions` | for notifications, as kipitfit and kipitchat |
@@ -105,7 +106,7 @@ release.
 - **Times are the clock on the wall** (`09:00`) in the trip's time zone: "9:00" stays 9:00 whatever phone reads it. An
   event with a zone of its own, for a flight, comes later.
 - **An idea is an event without a day**, so dragging one to a day keeps its votes and note.
-- **Links to the other apps** (version 2) will hold an id, never a copy. The title and amount are asked for when shown. If
+- **Links to the other apps** hold an id, never a copy, but for a [hike](#hikes). The title and amount are asked for when shown. If
   the thing is gone or not visible to the reader, the link says so without its title.
 - Events of a day go by time; one without a time stays where people put it. New ones go last.
 - Roles: a viewer reads, votes and ticks their own to-dos, an editor changes the plan, an owner runs the trip.
@@ -163,8 +164,22 @@ for the person, who signs in again. An expense gets 10 seconds rather than 2, an
 - A photo's time often has no time zone; the trip's is used. A wrong clock is fixed for all of one person's photos at
   once.
 - Members see places. Shared copies and downloads by link have them removed.
-- kipitrek must accept that a trip's members see a hike attached to it. Attaching one asks its owner first, and
-  detaching ends it.
+
+## Hikes
+
+A person puts one of **their own planned hikes** of kipitrek on a day (`usecase/hikes`, kipitrek's `/api/world/v1/hikes`).
+Nobody can add someone else's, nor one already walked.
+
+- **The plan keeps a copy**: the route with its heights, the facts, the time to walk it at its owner's pace. A pass is for one
+  person who uses kipitrek, and some of a trip don't; the copy is for everyone in the trip, and the sheet says so before
+  it is added. It also shows when kipitrek is down, and on a phone without signal.
+- **It ends with its event**, or with its owner's account. Leaving the trip leaves it there, as everything one added.
+- **Its owner brings it up to date** by opening the route: only they can be asked for. Walked or deleted in kipitrek, it stays
+  as it was.
+- The end of the walk is its start and that time, without breaks, and the dark is the end of civil twilight where the hike
+  is. Both are worked out in the browser.
+- **The map's background comes from CARTO**, as in kipitrek: it sees the address of who looks, and about where. It is the
+  only other site the pages ask. Without it, the route's shape shows.
 
 ## Tickets
 
