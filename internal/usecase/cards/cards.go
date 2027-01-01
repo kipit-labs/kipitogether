@@ -7,6 +7,8 @@ import (
 	"math"
 	"time"
 
+	"github.com/kipit-labs/kipitid/social/spaces"
+
 	"github.com/kipit-labs/kipitogether/internal/domain"
 )
 
@@ -29,6 +31,14 @@ type Name struct {
 	Name   string `json:"name"`
 	Starts string `json:"starts"`
 	Ends   string `json:"ends"`
+}
+
+// Listed is one of the person's trips. Space is its id at kipitid, which every app knows it by, "" for one that is this
+// app's alone; CanEdit is whether they may add to it.
+type Listed struct {
+	Name
+	Space   string `json:"space"`
+	CanEdit bool   `json:"canEdit"`
 }
 
 // Trip is a trip's card.
@@ -103,12 +113,12 @@ type Option struct {
 }
 
 // List are the trips me is in, in their own order, those archived left out.
-func (s *Service) List(ctx context.Context, me string) ([]Name, error) {
+func (s *Service) List(ctx context.Context, me string) ([]Listed, error) {
 	list, err := s.trips.ListTrips(ctx, me)
-	out := []Name{}
+	out := []Listed{}
 	for _, t := range list {
 		if t.ArchivedAt == nil {
-			out = append(out, nameOf(t))
+			out = append(out, Listed{Name: nameOf(t), Space: t.Space, CanEdit: t.Can(spaces.Editor) == nil})
 		}
 	}
 	return out, err

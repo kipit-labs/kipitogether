@@ -163,6 +163,7 @@ for the person, who signs in again. An expense gets 10 seconds rather than 2, an
 
 - kipitdocs stores them, in the trip's space, apart from papers: not read for text, not in "to sort". The album is here
   (`usecase/photos`, `features/photos`); kipitdocs has no page of it yet.
+- kipitchat adds to it too, straight to kipitdocs: it gets the trip's space from here (`/api/world/v1/trips`).
 - "Add a photo or file" can't know a plain picture before it is read, so it is a paper first. Said to be a photo, kipitdocs makes
   it one without it being sent again, and bins the paper.
 - The page sends them one after the other, from `uploads.ts` rather than a component: they go on on other pages.

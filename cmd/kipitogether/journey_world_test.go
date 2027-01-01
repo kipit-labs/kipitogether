@@ -52,13 +52,13 @@ func TestJourneyWorldCards(t *testing.T) {
 	if which.App != "kipitogether" {
 		t.Errorf("app %q", which.App)
 	}
-	var list []cards.Name
+	var list []cards.Listed
 	want(t, "list", w.asking("sub-bo").do("GET", "/api/world/v1/trips", nil, &list), http.StatusOK)
-	if len(list) != 1 || list[0] != (cards.Name{ID: id, Name: "Vercors", Starts: "2099-06-11", Ends: "2099-06-13"}) {
+	if len(list) != 1 || list[0] != (cards.Listed{Name: cards.Name{ID: id, Name: "Vercors", Starts: "2099-06-11", Ends: "2099-06-13"}, Space: w.k.Spaces()[0].ID}) {
 		t.Errorf("list %+v", list)
 	}
 	want(t, "ana's list", w.asking("sub-ana").do("GET", "/api/world/v1/trips", nil, &list), http.StatusOK)
-	if len(list) != 1 {
+	if len(list) != 1 || !list[0].CanEdit {
 		t.Errorf("with an archived one: %+v", list)
 	}
 	var c cards.Trip
