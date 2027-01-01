@@ -55,6 +55,20 @@ test("a recorded hike shown to the trip has its photos where they were taken, un
   await expect(album.getByRole("button", { name: "Show my hike: Lac du Merle" })).toBeVisible();
 });
 
+test("a video is on the hike where it was started", async ({ page, account: _ }) => {
+  await walked(page, { shown: true, photos: [...photos, { id: "v", name: "Bo", takenAt: `${inDays(1)}T12:00:00`, video: { seconds: 42, size: 120e6 } }], body: () => PNG });
+  const trip = await newTrip(page, { starts: inDays(0), ends: inDays(2) });
+  await page.goto(`/trips/${trip}/photos?photo=v`);
+  await page.getByRole("dialog").getByRole("link", { name: "On the hike" }).click();
+  await expect(page.getByText(`${day}, 14.2 km, 2 photos, 1 video`)).toBeVisible();
+  const one = page.getByRole("region", { name: "The video picked" });
+  await expect(one).toContainText("5.3 km from the start");
+  const name = `Video by Bo, ${day}, 12:00, 0:42`;
+  await expect(page.getByRole("region", { name: "Map of Lac du Merle" }).getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+  await one.getByRole("link", { name }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Next photo" })).toBeVisible();
+});
+
 test("a camera an hour off: all of someone's photos move, and land on the hike", async ({ page, account: _ }) => {
   await walked(page, { shown: true, photos, body: () => PNG });
   const trip = await newTrip(page, { starts: inDays(0), ends: inDays(2) });

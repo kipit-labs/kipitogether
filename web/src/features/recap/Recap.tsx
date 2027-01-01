@@ -6,6 +6,7 @@ import { Section } from "@kipit-labs/kipitidy/section";
 
 import { useHikeFacts } from "@/features/hikes/useHikes";
 import { useMoney } from "@/features/money/useMoney";
+import { useCount } from "@/features/photos/useCount";
 import { usePhotos } from "@/features/photos/usePhotos";
 import { useWalks } from "@/features/photos/walks";
 import { usePlan } from "@/features/trips/useTrip";
@@ -22,13 +23,14 @@ export function Recap() {
   const { t } = useTranslation();
   const plan = usePlan();
   const { distance } = useHikeFacts();
+  const count = useCount();
   const [params, setParams] = useSearchParams();
   const [sheet, setSheet] = useState<"share" | "again">();
   const photos = usePhotos(plan.id);
   const walks = useWalks();
   const money = useMoney();
   if (photos.isPending || walks.isPending || money.isPending) return null; // how many cards there are isn't known yet
-  const album = (photos.data?.photos ?? []).filter((p) => !p.video);
+  const album = photos.data?.photos ?? [];
   const cards = cardsOf(plan, album, walks.data ?? [], money.data);
   const [first] = cards;
   const walked = cards.find((c) => c.is === "walked");
@@ -37,7 +39,7 @@ export function Recap() {
     setParams({}, { replace: true, preventScrollReset: true });
     setSheet(then);
   };
-  const facts = [walked && distance(walked.distanceM), album.length > 0 && t("photos.count", { count: album.length })].filter(Boolean);
+  const facts = [walked && distance(walked.distanceM), album.length > 0 && count(album)].filter(Boolean);
   return (
     <>
       <Link
@@ -58,9 +60,9 @@ export function Recap() {
         </span>
       </Link>
       {at > 0 && (
-        <Cards cards={cards} at={at - 1} onShow={(i) => setParams({ card: String(i + 1) }, { replace: true, preventScrollReset: true })} onClose={close} photos={photos.data?.more ? 0 : album.length} />
+        <Cards cards={cards} at={at - 1} onShow={(i) => setParams({ card: String(i + 1) }, { replace: true, preventScrollReset: true })} onClose={close} among={photos.data?.more || album.length < 2 ? "" : count(album)} />
       )}
-      {sheet === "share" && <ShareSheet photos={album} walked={walked} money={money.data} onClose={() => setSheet(undefined)} />}
+      {sheet === "share" && <ShareSheet photos={album.filter((p) => !p.video)} walked={walked} money={money.data} onClose={() => setSheet(undefined)} />}
       {sheet === "again" && <AgainSheet onClose={() => setSheet(undefined)} />}
     </>
   );

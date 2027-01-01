@@ -9,7 +9,7 @@ import { inDays } from "./fixtures";
 const turn = Array.from({ length: 81 }, (_, i) => i / 80);
 const track = [turn.map((a) => [6.03 - 0.03 * Math.cos(2 * Math.PI * a) + 0.006 * Math.sin(14 * a), 45.2 + 0.02 * Math.sin(2 * Math.PI * a) + 0.003 * Math.sin(23 * a), Math.round(28800 * a), Math.round(14200 * a)])];
 
-export async function walked(page: Page, { shown = false, photos, body, type = "image/png" }: { shown?: boolean; photos: { id: string; name: string; takenAt: string }[]; body: (id: string) => Buffer | string; type?: string }) {
+export async function walked(page: Page, { shown = false, photos, body, type = "image/png" }: { shown?: boolean; photos: { id: string; name: string; takenAt: string; video?: { seconds: number; size: number } }[]; body: (id: string) => Buffer | string; type?: string }) {
   // How many hours ahead of UTC it is there.
   const paris = new Date(new Date(`${inDays(1)}T12:00:00Z`).toLocaleString("en-US", { timeZone: "Europe/Paris" })).getHours() - 12;
   const walk = { id: "w1", name: "Lac du Merle", owner: "someone", startedAt: new Date(Date.parse(`${inDays(1)}T09:00:00Z`) - paris * 3_600_000).toISOString(), durationS: 28800, distanceM: 14200, elevationGainM: 1050 };
@@ -19,10 +19,10 @@ export async function walked(page: Page, { shown = false, photos, body, type = "
     route.fulfill({
       json: {
         canAdd: true, canLike: true, more: false,
-        photos: photos.map(({ id, name, takenAt }) => {
+        photos: photos.map(({ id, name, takenAt, video }) => {
           const shift = clocks[`sub-${name}`] ?? 0;
           const at = takenAt && new Date(Date.parse(`${takenAt}Z`) + shift * 60_000).toISOString().slice(0, 19);
-          return { id, by: { kipitid: `sub-${name}`, name }, takenAt: at, shift, addedAt: "2027-06-20T10:00:00Z", width: 4, height: 3, likes: 0, liked: false, canDelete: false };
+          return { id, by: { kipitid: `sub-${name}`, name }, takenAt: at, shift, addedAt: "2027-06-20T10:00:00Z", width: 4, height: 3, likes: 0, liked: false, canDelete: false, video };
         }),
       },
     }),

@@ -484,20 +484,21 @@
   "walks": {
     "at": "{{when}}, à {{far}} du départ",
     "hide": "Ne plus la montrer",
-    "hideHint": "Elle disparaît pour tout le monde dans le voyage. La rando reste dans kipitrek, et les photos dans l'album.",
+    "hideHint": "Elle disparaît pour tout le monde dans le voyage. La rando reste dans kipitrek, et les photos et vidéos dans l'album.",
     "hideTitle": "Ne plus montrer « {{name}} » ?",
-    "none": "Aucune photo du voyage n'a été prise pendant cette rando.",
+    "none": "Aucune photo ni vidéo du voyage n'a été prise pendant cette rando.",
     "on": "Sur la rando",
     "picked": "La photo choisie",
     "see": "Voir sur la rando",
     "seeOn": "Voir sur la rando : {{name}}",
     "show": "Montrer ma rando",
-    "showHint": "Tout le monde dans le voyage verra l'itinéraire enregistré, où vous étiez à chaque moment, et les photos le long. Vous pouvez arrêter à tout moment.",
+    "showHint": "Tout le monde dans le voyage verra l'itinéraire enregistré, où vous étiez à chaque moment, et les photos et vidéos le long. Vous pouvez arrêter à tout moment.",
     "showIt": "La montrer",
     "showOne": "Montrer ma rando : {{name}}",
     "showTitle": "Montrer « {{name}} » au voyage ?",
-    "theirs": "{{name}} a enregistré cette rando avec kipitrek. Chaque photo est placée sur le tracé selon son heure.",
-    "yours": "Vous avez enregistré cette rando avec kipitrek. Chaque photo est placée sur le tracé selon son heure."
+    "theirs": "{{name}} a enregistré cette rando avec kipitrek. Chaque photo ou vidéo est placée sur le tracé selon son heure.",
+    "yours": "Vous avez enregistré cette rando avec kipitrek. Chaque photo ou vidéo est placée sur le tracé selon son heure.",
+    "pickedVideo": "La vidéo choisie"
   },
   "clocks": {
     "by": {
@@ -537,7 +538,7 @@
     "walkedMany": "à pied en {{count}} randos, et {{up}} de montée. La plus longue : {{name}}, {{far}}.",
     "liked": "La photo que vous avez préférée",
     "likedBy": "Ajoutée par {{name}}, {{when}}.",
-    "likedByAmong": "Ajoutée par {{name}}, {{when}}. Vous avez {{count}} photos ensemble.",
+    "likedByAmong": "Ajoutée par {{name}}, {{when}}. Vous avez {{all}} ensemble.",
     "who": "Qui a fait quoi",
     "allDone_one": "La seule chose à faire est faite.",
     "allDone_many": "Les {{count}} choses à faire sont faites.",
@@ -552,7 +553,10 @@
       "photos_other": "{{count}} photos ajoutées",
       "walks_one": "{{count}} rando enregistrée",
       "walks_many": "{{count}} randos enregistrées",
-      "walks_other": "{{count}} randos enregistrées"
+      "walks_other": "{{count}} randos enregistrées",
+      "videos_one": "{{count}} vidéo ajoutée",
+      "videos_many": "{{count}} vidéos ajoutées",
+      "videos_other": "{{count}} vidéos ajoutées"
     },
     "cost": "pour tout le voyage, environ {{each}} par personne.",
     "costAlone": "pour tout le voyage.",
@@ -564,7 +568,8 @@
     "share": "Partager une image",
     "plan": "Préparer un autre voyage",
     "album": "Ouvrir l'album",
-    "likedNoDate": "Ajoutée par {{name}}."
+    "likedNoDate": "Ajoutée par {{name}}.",
+    "likedVideo": "La vidéo que vous avez préférée"
   },
   "share": {
     "hint": "Il n'y a dessus que ce que vous activez.",

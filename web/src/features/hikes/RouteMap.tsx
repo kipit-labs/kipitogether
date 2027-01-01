@@ -11,8 +11,8 @@ maplibre.setWorkerUrl(workerUrl);
 // kipitrek's maps, and the only thing the app's pages ask of another site (csp in internal/delivery/http/headers.go).
 const style = (dark: boolean) => `https://basemaps.cartocdn.com/gl/${dark ? "dark-matter" : "positron"}-gl-style/style.json`;
 
-/** Places along the route to pick from: at is [lon, lat]. */
-export type Pins = { pins?: { id: string; at: [number, number]; label: string }[]; picked?: string; onPick?: (id: string) => void };
+/** Places along the route to pick from: at is [lon, lat]; a video is marked by a triangle. */
+export type Pins = { pins?: { id: string; at: [number, number]; label: string; video?: boolean }[]; picked?: string; onPick?: (id: string) => void };
 
 /** The route on a map, over its outline until the map is there: without signal it never is. Loaded on its own, being big. */
 export default function RouteMap({ track, still, pins, picked, onPick }: { track: number[][][]; still?: boolean } & Pins) {
@@ -51,13 +51,17 @@ export default function RouteMap({ track, still, pins, picked, onPick }: { track
   const marks = JSON.stringify(pins ?? []); // what they say: each render makes them anew
   useEffect(() => {
     if (!map) return;
-    const all = (JSON.parse(marks) as NonNullable<Pins["pins"]>).map(({ id, at, label }) => {
+    const all = (JSON.parse(marks) as NonNullable<Pins["pins"]>).map(({ id, at, label, video }) => {
       const button = document.createElement("button");
       button.type = "button";
       button.ariaLabel = label;
       const on = id === picked;
       button.ariaPressed = String(on);
-      button.className = cn("rounded-full border-3 border-hike shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", on ? "z-10 size-6 bg-hike ring-2 ring-background" : "size-4.5 bg-background");
+      if (video) {
+        const play = button.appendChild(document.createElement("span"));
+        play.className = cn("block size-2.5 translate-x-px [clip-path:polygon(10%_0,100%_50%,10%_100%)]", on ? "bg-background" : "bg-hike");
+      }
+      button.className = cn("flex items-center justify-center rounded-full border-3 border-hike shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", on ? "z-10 size-6 bg-hike ring-2 ring-background" : cn("bg-background", video ? "size-6" : "size-4.5"));
       button.onclick = () => pick.current?.(id);
       return new maplibre.Marker({ element: button }).setLngLat(at).addTo(map);
     });

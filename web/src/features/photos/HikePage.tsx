@@ -18,13 +18,16 @@ import { useMe } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { useDates } from "@/lib/useDates";
 
-import { addedBy } from "./album";
+import { addedBy, lasts } from "./album";
+import { PlayMark } from "./PlayMark";
+import { Small } from "./Small";
+import { useCount } from "./useCount";
 import { usePhotos } from "./usePhotos";
 import { useWhen } from "./useWhen";
 import { Viewer } from "./Viewer";
 import { dayOf, placed, useWalk } from "./walks";
 
-/** A hike someone walked, with the trip's photos where they were taken. */
+/** A hike someone walked, with the trip's photos and videos where they were taken. */
 export function HikePage() {
   const { t } = useTranslation();
   const { walk = "" } = useParams();
@@ -37,7 +40,7 @@ export function HikePage() {
       <TopBar crumbs={[{ label: name, link: <Link to={base} /> }, { label: t("nav.photos"), link: <Link to={`${base}/photos`} /> }, { label: hike.data?.name ?? t("hikes.hike") }]} />
       <PageBody>
         {hike.data && !photos.isPending ? (
-          <OnTheHike walk={hike.data} photos={(photos.data?.photos ?? []).filter((p) => !p.video)} canLike={!!photos.data?.canLike} />
+          <OnTheHike walk={hike.data} photos={photos.data?.photos ?? []} canLike={!!photos.data?.canLike} />
         ) : hike.error ? (
           <p role="alert">{errorMessage(hike.error)}</p>
         ) : (
@@ -57,6 +60,7 @@ function OnTheHike({ walk, photos, canLike }: { walk: Walk; photos: Photo[]; can
   const { day } = useDates();
   const { distance } = useHikeFacts();
   const when = useWhen();
+  const count = useCount();
   const [params, setParams] = useSearchParams();
   const taken = placed(photos, walk, timeZone);
   const i = Math.max(taken.findIndex((p) => p.photo.id === (params.get("photo") ?? params.get("at"))), 0);
@@ -71,33 +75,35 @@ function OnTheHike({ walk, photos, canLike }: { walk: Walk; photos: Photo[]; can
       void queries.invalidateQueries({ queryKey: ["walks", id] });
     },
   });
-  const label = (p: Photo) => t("photos.one", { name: addedBy(p, members)?.name ?? t("photos.someone"), when: when(p) });
+  const label = (p: Photo) => 
+    t(p.video ? "photos.oneVideo" : "photos.one", { name: addedBy(p, members)?.name ?? t("photos.someone"), when: when(p), lasts: lasts(p.video?.seconds ?? 0) });
   return (
     <>
       <div>
         <p className="font-heading text-2xl font-semibold break-words">{walk.name}</p>
         <p className="text-muted-foreground">
-          {[day(dayOf(walk, timeZone)), distance(walk.distanceM), t("photos.count", { count: taken.length })].join(", ")}
+          {[day(dayOf(walk, timeZone)), distance(walk.distanceM), count(taken.map((p) => p.photo))].join(", ")}
         </p>
       </div>
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <TrackMap
           name={walk.name}
           track={walk.track}
-          pins={taken.map((p) => ({ id: p.photo.id, at: [p.at[0], p.at[1]], label: label(p.photo) }))}
+          pins={taken.map((p) => ({ id: p.photo.id, at: [p.at[0], p.at[1]], label: label(p.photo), video: !!p.photo.video }))}
           picked={one?.photo.id}
           onPick={pick}
           className="h-[45svh] lg:h-[65svh]"
         />
         {one ? (
-          <section aria-label={t("walks.picked")} className="space-y-3">
+          <section aria-label={t(one.photo.video ? "walks.pickedVideo" : "walks.picked")} className="space-y-3">
             <Link
               to={{ search: `?photo=${one.photo.id}` }}
               preventScrollReset
               aria-label={label(one.photo)}
-              className="block overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <img key={one.photo.id} src={api.photoURL(id, one.photo.id, "thumb")} alt="" className="aspect-[4/3] w-full object-cover" />
+              <Small key={one.photo.id} photo={one.photo} className="size-full object-cover" />
+              {one.photo.video && <PlayMark />}
             </Link>
             <div className="flex items-center gap-3">
               {person && (

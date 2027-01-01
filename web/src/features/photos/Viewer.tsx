@@ -35,7 +35,7 @@ export function Viewer({ photo, photos, canLike, onShow, onClose }: {
   const person = addedBy(photo, members);
   const walks = useWalks().data ?? [];
   const onIt = !!useMatch("/trips/:trip/photos/hike/:walk");
-  const walk = onIt || photo.video ? undefined : walks.find((w) => secondsInto(photo.takenAt, w, timeZone) !== undefined);
+  const walk = onIt ? undefined : walks.find((w) => secondsInto(photo.takenAt, w, timeZone) !== undefined);
   const at = photos.findIndex((p) => p.id === photo.id);
   const before = photos[at - 1];
   const after = photos[at + 1];

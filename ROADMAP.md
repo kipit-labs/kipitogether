@@ -62,7 +62,7 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 - [x] Move a person's photos by an hour or more, for a camera with the wrong clock
 - [ ] Places hidden from guests and removed from shared downloads
 - [x] Videos in the album: kept as they are, with uploads that can resume
-- [ ] Videos on the hike and in the recap
+- [x] Videos on the hike and in the recap
 
 ## 4. Recap
 
