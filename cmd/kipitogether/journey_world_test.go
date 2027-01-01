@@ -92,3 +92,61 @@ func TestJourneyWorldCards(t *testing.T) {
 	w.pull()
 	want(t, "banned", w.asking("sub-ana").do("GET", card, nil, nil), http.StatusUnauthorized, "signed_out")
 }
+
+// Bo and Ana answer a poll of theirs from the chat: the answers are the app's own.
+func TestJourneyWorldPolls(t *testing.T) {
+	w := connected(t)
+	w.friends("Ana", "Bo", "Cy")
+	ana := w.from("sub-ana")
+	trip := newTrip(t, ana, map[string]any{"name": "Vercors"})
+	w.join(ana, trip, "bo", spaces.Viewer)
+	poll := add(t, ana, trip+"/polls", map[string]any{"question": "When?", "dates": []map[string]string{
+		{"starts": "2099-06-11", "ends": "2099-06-13"}, {"starts": "2099-06-18", "ends": "2099-06-20"}}})
+	card := "/api/world/v1/trips/" + trip[len("/api/trips/"):]
+	path := card + "/polls/" + poll
+	writing := func(who string) *client { return w.with(w.k.PassFrom("kipitchat", who, true)) }
+
+	var c cards.Trip
+	want(t, "card", w.asking("sub-bo").do("GET", card, nil, &c), http.StatusOK)
+	if len(c.Polls) != 1 || c.Polls[0] != (cards.PollName{ID: poll, Question: "When?"}) {
+		t.Errorf("polls %+v", c.Polls)
+	}
+	read := func(who string) (p cards.Poll) {
+		t.Helper()
+		want(t, who+" reads", w.asking(who).do("GET", path, nil, &p), http.StatusOK)
+		return p
+	}
+	p := read("sub-bo")
+	if p.Question != "When?" || p.Trip.Name != "Vercors" || !p.Dates || p.Closed || len(p.Options) != 2 || p.Options[1].Starts != "2099-06-18" ||
+		len(p.Waiting) != 1 || p.Waiting[0] != "Ana" {
+		t.Fatalf("poll %+v", p)
+	}
+	first, second := p.Options[0].ID, p.Options[1].ID
+	want(t, "bo answers", writing("sub-bo").do("PUT", path+"/answers", map[string]string{first: "yes", second: "maybe"}, nil), http.StatusNoContent)
+	want(t, "ana answers one", writing("sub-ana").do("PUT", path+"/answers", map[string]string{first: "no"}, nil), http.StatusNoContent)
+	if p = read("sub-ana"); p.Options[0].Yes != 1 || p.Options[0].No != 1 || p.Options[0].Mine != "no" || p.Options[1].Maybe != 1 || p.Options[1].Mine != "" || len(p.Waiting) != 0 {
+		t.Errorf("ana's %+v", p)
+	}
+	if p = read("sub-bo"); p.Options[0].Mine != "yes" || len(p.Waiting) != 1 {
+		t.Errorf("bo's %+v", p)
+	}
+	yes := map[string]string{first: "yes"}
+	want(t, "no such answer", writing("sub-bo").do("PUT", path+"/answers", map[string]string{first: "perhaps"}, nil), http.StatusBadRequest, "invalid_answer")
+	want(t, "no such poll", w.asking("sub-bo").do("GET", card+"/polls/nope", nil, nil), http.StatusNotFound, "not_found")
+
+	// Only someone in it, from an app let change things.
+	want(t, "to read only", w.asking("sub-bo").do("PUT", path+"/answers", yes, nil), http.StatusForbidden, "read_only_pass")
+	want(t, "a session", ana.do("PUT", path+"/answers", yes, nil), http.StatusUnauthorized, "signed_out")
+	want(t, "not in it", w.asking("sub-cy").do("GET", path, nil, nil), http.StatusNotFound, "not_found")
+	want(t, "not in it, answering", writing("sub-cy").do("PUT", path+"/answers", yes, nil), http.StatusNotFound, "not_found")
+
+	want(t, "close", ana.do("POST", trip+"/polls/"+poll+"/close", map[string]string{"choice": first}, nil), http.StatusNoContent)
+	want(t, "closed", writing("sub-bo").do("PUT", path+"/answers", yes, nil), http.StatusConflict, "poll_closed")
+	if p = read("sub-bo"); !p.Closed || p.Chosen != first {
+		t.Errorf("closed %+v", p)
+	}
+	want(t, "card after", w.asking("sub-bo").do("GET", card, nil, &c), http.StatusOK)
+	if len(c.Polls) != 0 {
+		t.Errorf("a closed poll to pick: %+v", c.Polls)
+	}
+}
