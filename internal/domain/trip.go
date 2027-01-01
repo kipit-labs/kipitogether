@@ -67,6 +67,7 @@ type Member struct {
 type Plan struct {
 	Trip
 	Members []Member `json:"members"`
+	Guests  []Guest  `json:"guests"`
 	Events  []Event  `json:"events"`
 	Todos   []Todo   `json:"todos"`
 	Polls   []Poll   `json:"polls"`

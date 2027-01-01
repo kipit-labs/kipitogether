@@ -27,6 +27,7 @@ import { forget, useKeptSince } from "@/lib/kept";
 import { useOnline } from "@/lib/online";
 import { currentPushSubscription } from "@/lib/push";
 
+import { GuestPage } from "./features/guests/GuestPage";
 import { Layout } from "./features/layout/Layout";
 import { AccountsLayout } from "./features/layout/TopBar";
 
@@ -102,6 +103,7 @@ function Screen() {
   if (pathname === "/verify-email") return <VerifyEmail />;
   if (pathname === "/confirm-email" && !setupRequired) return <ConfirmEmail />;
   if (pathname === "/invite") return <AcceptInvite />;
+  if (pathname === "/g") return <GuestPage />;
   if (!user) {
     if (setupRequired) return <Setup />;
     if (mfa?.length) return <SecondStep methods={mfa} />;

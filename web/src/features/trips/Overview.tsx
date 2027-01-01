@@ -98,7 +98,7 @@ export function Overview() {
           </div>
           <Link to={`${plan.base}/members`} aria-label={t("nav.members")} className="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <AvatarGroup>
-              {plan.members.map((m) => (
+              {plan.people.map((m) => (
                 <Face key={m.person.id} person={m.person} className="size-8" />
               ))}
             </AvatarGroup>
@@ -234,18 +234,18 @@ function Asked({ poll }: { poll: Poll }) {
 
 function Question({ poll }: { poll: Poll }) {
   const { t } = useTranslation();
-  const { base, members } = usePlan();
+  const { base, people } = usePlan();
   const { range } = useDates();
   const [first] = poll.options;
   const chosen = poll.options.find((o) => o.id === poll.chosen);
-  const result = chosen ? range(chosen) : poll.dates ? t("polls.noneChosen") : t("polls.result", { yes: count(first, "yes", members), no: count(first, "no", members) });
+  const result = chosen ? range(chosen) : poll.dates ? t("polls.noneChosen") : t("polls.result", { yes: count(first, "yes", people), no: count(first, "no", people) });
   return (
     <li className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
       <div className="min-w-0">
         <Link to={`${base}/polls/${poll.id}`} className="block font-medium break-words underline-offset-4 hover:underline">
           {poll.question}
         </Link>
-        {poll.closed ? <span className="text-sm text-muted-foreground">{result}</span> : <Waiting people={missing(poll, members)} />}
+        {poll.closed ? <span className="text-sm text-muted-foreground">{result}</span> : <Waiting people={missing(poll, people)} />}
       </div>
       <Nudge poll={poll} />
     </li>

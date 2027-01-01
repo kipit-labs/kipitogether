@@ -46,7 +46,7 @@ export function phase({ starts, ends }: Pick<Trip, "starts" | "ends">, today: st
 }
 
 /** How many days the plan has: the trip's, and those past them that events are still on. One at least without dates. */
-export const dayCount = ({ starts, ends }: Pick<Trip, "starts" | "ends">, events: TripEvent[]) =>
+export const dayCount = ({ starts, ends }: Pick<Trip, "starts" | "ends">, events: Pick<TripEvent, "day">[]) =>
   Math.max(starts ? daysBetween(starts, ends) + 1 : 1, ...events.map((e) => e.day));
 
 /**

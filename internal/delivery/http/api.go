@@ -20,6 +20,7 @@ import (
 	"github.com/kipit-labs/kipitogether/internal/domain"
 	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
 	"github.com/kipit-labs/kipitogether/internal/usecase/cards"
+	"github.com/kipit-labs/kipitogether/internal/usecase/guests"
 	"github.com/kipit-labs/kipitogether/internal/usecase/hikes"
 	"github.com/kipit-labs/kipitogether/internal/usecase/money"
 	"github.com/kipit-labs/kipitogether/internal/usecase/papers"
@@ -49,6 +50,7 @@ type Services struct {
 	Papers   *papers.Service
 	Photos   *photos.Service
 	Hikes    *hikes.Service
+	Guests   *guests.Service
 	// Cards are what other apps show of a trip.
 	Cards *cards.Service
 	// Social makes friends, at kipitid: nil when not connected to it.
@@ -101,6 +103,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	a.mountVideos(mux, s.Photos)
 	a.mountHikes(mux, s.Hikes)
 	a.mountWalks(mux, s.Hikes)
+	a.mountGuests(mux, s.Guests)
 	a.mountPush(mux, s.Push)
 	a.mountCalendar(mux, s.Calendar)
 	if s.Person != nil {

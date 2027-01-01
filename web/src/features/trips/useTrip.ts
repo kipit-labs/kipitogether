@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useOutletContext } from "react-router";
 
-import { api, type Plan, type Role } from "@/lib/api";
+import { api, type Person, type Plan, type Role } from "@/lib/api";
 import { forget, forgetUnder, kept } from "@/lib/kept";
 
 const LAST = "trip";
@@ -36,10 +36,14 @@ export function useChange<V = void, R = unknown>(change: (v: V) => Promise<R>, o
   return useMutation({ mutationFn: change, onSuccess, onSettled: () => client.invalidateQueries({ queryKey: ["trips"] }) });
 }
 
-/** The trip a page is of, and what the person may do there. */
-export type PlanContext = Plan & { base: string; canEdit: boolean; owns: boolean };
+/** The trip a page is of, and what the person may do there. people are its members, then its guests. */
+export type PlanContext = Plan & { people: { person: Person }[]; base: string; canEdit: boolean; owns: boolean };
 
-export const contextOf = (plan: Plan): PlanContext => ({ ...plan, base: `/trips/${plan.id}`, canEdit: can(plan.role), owns: plan.role === "owner" });
+export function contextOf(plan: Plan): PlanContext {
+  const guests = plan.guests ?? []; // one kept on this device before there were any
+  const people = [...plan.members, ...guests.map(({ id, name }) => ({ person: { id, name, guest: true } }))];
+  return { ...plan, guests, people, base: `/trips/${plan.id}`, canEdit: can(plan.role), owns: plan.role === "owner" };
+}
 
 const can = (role: Role) => role !== "viewer";
 

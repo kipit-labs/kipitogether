@@ -1,14 +1,16 @@
-import type { Member, Option, Poll } from "@/lib/api";
+import type { Option, Person, Poll } from "@/lib/api";
 
-/** The members who left an option of the poll without an answer. */
-export const missing = (poll: Poll, members: Member[]) => members.filter((m) => poll.options.some((o) => !o.answers[m.person.id])).map((m) => m.person);
+type People = { person: Person }[];
 
-/** How many of the members say so; those who left the trip don't count. */
-export const count = (option: Option, answer: string, members: Member[]) => members.filter((m) => option.answers[m.person.id] === answer).length;
+/** Those of people who left an option of the poll without an answer. */
+export const missing = (poll: Poll, people: People) => people.filter((m) => poll.options.some((o) => !o.answers[m.person.id])).map((m) => m.person);
+
+/** How many of them say so; those who left the trip don't count. */
+export const count = (option: Option, answer: string, people: People) => people.filter((m) => option.answers[m.person.id] === answer).length;
 
 /** The options most can make: the most yes, then the most maybe; none before anyone said yes. */
-export function best(poll: Poll, members: Member[]) {
-  const score = (o: Option) => count(o, "yes", members) * 1000 + count(o, "maybe", members);
+export function best(poll: Poll, people: People) {
+  const score = (o: Option) => count(o, "yes", people) * 1000 + count(o, "maybe", people);
   const top = Math.max(...poll.options.map(score));
   return top < 1000 ? [] : poll.options.filter((o) => score(o) === top).map((o) => o.id);
 }

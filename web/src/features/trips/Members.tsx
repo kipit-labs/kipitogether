@@ -10,6 +10,7 @@ import { SettingsGroup } from "@kipit-labs/kipitidy/settings-group";
 import { PageBody } from "@kipit-labs/kipitidy/top-bar";
 import { useConnections } from "@kipit-labs/social";
 
+import { Guests } from "@/features/guests/Guests";
 import { TopBar } from "@/features/layout/TopBar";
 import { api, pictureOf, type Role } from "@/lib/api";
 import { useFriendsOn, useMe } from "@/lib/auth";
@@ -82,6 +83,7 @@ export function Members() {
             ))}
           </ul>
         </SettingsGroup>
+        <Guests />
       </PageBody>
     </>
   );

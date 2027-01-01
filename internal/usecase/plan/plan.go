@@ -174,7 +174,7 @@ func (s *Service) SaveTodo(ctx context.Context, me, trip string, t domain.Todo) 
 	if t.Due != "" && !validDate(t.Due) {
 		return "", ErrDue
 	}
-	if t.Person != "" && !slices.ContainsFunc(p.Members, func(m domain.Member) bool { return m.Person.ID == t.Person }) {
+	if t.Person != "" && !slices.ContainsFunc(p.Members, func(m domain.Member) bool { return m.Person.ID == t.Person }) && !isGuest(p, t.Person) {
 		return "", ErrPerson
 	}
 	if t.ID == "" {
@@ -207,6 +207,10 @@ func (s *Service) DeleteTodo(ctx context.Context, me, trip, id string) error {
 		return err
 	}
 	return s.repo.DeleteTodo(ctx, trip, id)
+}
+
+func isGuest(p domain.Plan, id string) bool {
+	return slices.ContainsFunc(p.Guests, func(g domain.Guest) bool { return g.ID == id })
 }
 
 // others are the ids of members but me.

@@ -1,14 +1,23 @@
 import { expect, test } from "vitest";
 
-import type { Answer, Member, Poll } from "@/lib/api";
+import { contextOf } from "@/features/trips/useTrip";
+import type { Answer, Member, Plan, Poll } from "@/lib/api";
 
-import { best, canNudge, missing } from "./state";
+import { best, canNudge, count, missing } from "./state";
 
 const members = ["ana", "bo", "cy"].map((id) => ({ person: { id, name: id }, role: "editor" }) as Member);
 const poll = (...options: Record<string, Answer>[]) => ({ options: options.map((answers, i) => ({ id: String(i), starts: "", ends: "", answers })) }) as Poll;
 
 test("someone is missing until they answered every option", () => {
   expect(missing(poll({ ana: "yes", bo: "no" }, { ana: "yes" }), members).map((p) => p.id)).toEqual(["bo", "cy"]);
+});
+
+test("a guest is waited for and counts, as anyone", () => {
+  const people = contextOf({ members, guests: [{ id: "sam", name: "Sam", until: "2027-06-20" }] } as unknown as Plan).people;
+  const asked = poll({ ana: "yes", bo: "no", cy: "no", sam: "yes" }, { ana: "yes", bo: "yes", cy: "yes" });
+  expect(missing(asked, people)).toEqual([{ id: "sam", name: "Sam", guest: true }]);
+  expect(count(asked.options[0], "yes", people)).toBe(2);
+  expect(contextOf({ members } as unknown as Plan).people).toHaveLength(3); // a trip kept before there were guests
 });
 
 test("the best is what most can make, maybes telling equals apart", () => {

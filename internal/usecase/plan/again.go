@@ -42,7 +42,8 @@ func (s *Service) Again(ctx context.Context, me, from string, in Again) (Made, e
 	var ts []domain.Todo
 	if in.Todos {
 		for _, t := range p.Todos {
-			if !in.People && t.Person != me {
+			// Guests stay with their trip: their link is to it.
+			if !in.People && t.Person != me || isGuest(p, t.Person) {
 				t.Person = ""
 			}
 			ts = append(ts, domain.Todo{ID: ids.New(), Text: t.Text, Person: t.Person})

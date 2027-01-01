@@ -11,7 +11,7 @@ Status: version 1 is built: trips, the plan, polls, to-dos, notifications, the c
 | What a trip is | a shared space of kind `trip`: one trip, one space |
 | Who owns spaces | kipitid, sent to the apps by the sync they already have |
 | How apps reach each other | server to server, as the person, with a short pass from kipitid |
-| Who can join in version 1 | friends with a kipit account; guest links come later |
+| Who can join | friends with a kipit account, and [guests](#guests) without one, by a link |
 | Everyday actions | done in kipitogether; the app that owns the data stores it |
 | Stack | as the other apps: one Go binary, SQLite, React with kipitidy, PWA, English and French |
 
@@ -102,6 +102,7 @@ release.
 | `todos` | text, person, due day, done |
 | `push_subscriptions` | for notifications, as kipitfit and kipitchat |
 | `calendar_links` | the secret in each person's calendar link |
+| `guests`, `guest_event_votes`, `guest_poll_votes`, `guest_todos` | people without an account: their name, the hash of their link's secret, what they want, answer and do |
 
 - **A trip has its own id**, and a nullable `kipitid_space`. One made while connected, by someone linked to kipitid, is
   kipitid's: its name, dates and members are written there, then pulled. Any other is the app's own, under the same rules
@@ -142,6 +143,22 @@ tomorrow, a trip starting tomorrow. Never for each edit. A poll nudges once a da
 The app keeps the list of trips and each plan opened, in the browser's storage, and shows when they were saved. It turns to
 them when the server doesn't answer within 5 seconds, or answers with an error of its own. Version 1 only reads without
 signal; it says so instead of pretending to save. Signing out erases it all.
+
+### Guests
+
+Someone without an account is on a trip through a secret link, made by an owner.
+
+- **One link per guest**, named by the owner, not one per trip where people pick a name: one can be ended without the
+  others, and nobody votes as someone else. It works on any device, so there is nothing to sign in to.
+- **The secret is after the `#`**, which browsers send to no server: it is in no log, proxy or link preview. The page sends
+  it as a bearer token. The database has its hash only, so the link is shown once.
+- **It ends a week after the trip**, wherever its dates go, or 30 days after it was made without dates. There is no setting.
+  Every link that doesn't work gets the same answer, whatever the reason.
+- **What they get is a list** (`guests.View`): days, events with their places and notes, ideas, open polls with how many say
+  what, their own to-dos, everyone's name. Not money, papers, photos or routes, nor who the members are elsewhere.
+- **They aren't accounts**, and have tables of their own beside the members': no account page, sync or admin list knows
+  them, and removing one takes their votes and answers along. Their to-dos stay, nobody's.
+- They get no notification, and a nudge doesn't reach them.
 
 ### The calendar link
 

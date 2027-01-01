@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/kipit-labs/kipitid/accounts"
 	"github.com/kipit-labs/kipitid/social/spaces"
@@ -60,7 +61,15 @@ func TestSyncedSpaces(t *testing.T) {
 	must(t, s.SetTimeZone(ctx, trip.ID, "Europe/Paris"))
 	must(t, s.SaveEvent(ctx, trip.ID, domain.Event{ID: "e1", Title: "Swim"}, nil))
 
+	made := time.Date(2027, 6, 1, 0, 0, 0, 0, time.UTC)
+	must(t, s.AddGuest(ctx, trip.ID, ana, domain.Guest{ID: "g1", Name: "Sam", MadeAt: made}, "hash"))
+	if g, p, err := s.GuestOf(ctx, "hash"); err != nil || g.Name != "Sam" || g.By != "ana" || g.Until != "2027-07-01" || p.ID != trip.ID || len(p.Events) != 1 {
+		t.Errorf("guest = %+v of %+v, %v", g, p, err)
+	}
 	must(t, sync.EmptySpace(ctx, "k1"))
+	if _, _, err := s.GuestOf(ctx, "hash"); !domain.IsKind(err, domain.ErrNotFound) {
+		t.Errorf("emptied, a guest reads it: %v", err)
+	}
 	if _, err := s.GetTrip(ctx, ana, trip.ID); !domain.IsKind(err, domain.ErrNotFound) {
 		t.Errorf("emptied, ana reads it: %v", err)
 	}

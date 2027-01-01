@@ -81,6 +81,14 @@ func (s *Service) Answer(ctx context.Context, me, trip, id string, answers map[s
 	if err != nil {
 		return err
 	}
+	if err := Answerable(p, id, answers); err != nil {
+		return err
+	}
+	return s.repo.AnswerPoll(ctx, trip, id, me, answers)
+}
+
+// Answerable is nil when one of p's polls takes answers, and these are some it takes.
+func Answerable(p domain.Plan, id string, answers map[string]domain.Answer) error {
 	poll, err := open(p, id)
 	if err != nil {
 		return err
@@ -94,7 +102,7 @@ func (s *Service) Answer(ctx context.Context, me, trip, id string, answers map[s
 			return ErrAnswer
 		}
 	}
-	return s.repo.AnswerPoll(ctx, trip, id, me, answers)
+	return nil
 }
 
 // Close ends the answers. choice, an option of a date poll or "", becomes the trip's dates: its days keep their events.

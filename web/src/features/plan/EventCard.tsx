@@ -62,7 +62,7 @@ export function EventCard({ event, onEdit, action, className, ...props }: Compon
 function Want({ event }: { event: TripEvent }) {
   const { t } = useTranslation();
   const me = useMe();
-  const { id, members } = usePlan();
+  const { id, people } = usePlan();
   const want = useChange((v: boolean) => api.wantEvent(id, event.id, v));
   const wanted = want.isPending ? want.variables : event.votes.includes(me.id);
   return (
@@ -79,7 +79,7 @@ function Want({ event }: { event: TripEvent }) {
       >
         <ThumbsUp />
       </Toggle>
-      {t("plan.votes", { n: event.votes.length, count: members.length })}
+      {t("plan.votes", { n: event.votes.length, count: people.length })}
     </div>
   );
 }
