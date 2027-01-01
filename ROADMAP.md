@@ -70,6 +70,13 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 - [x] Plan another trip from this one
 - [ ] New Year: the same cards for the whole year
 
+## 5. Trips in the chat
+
+- [x] kipitogether says a trip or a hike in a few words to the app asking as a person
+- [ ] kipitchat: a link to a trip or a hike shows as a card, to those in the trip only
+- [ ] kipitchat: answer a poll there
+- [ ] kipitchat: put a photo sent there in the trip's album
+
 ## Later, if missed
 
 - [ ] An event with its own time zone, for a flight

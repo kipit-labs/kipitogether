@@ -33,6 +33,7 @@ import (
 	"github.com/kipit-labs/kipitogether/internal/infrastructure/sqlite"
 	"github.com/kipit-labs/kipitogether/internal/infrastructure/webpush"
 	"github.com/kipit-labs/kipitogether/internal/usecase/calendar"
+	"github.com/kipit-labs/kipitogether/internal/usecase/cards"
 	"github.com/kipit-labs/kipitogether/internal/usecase/hikes"
 	"github.com/kipit-labs/kipitogether/internal/usecase/money"
 	"github.com/kipit-labs/kipitogether/internal/usecase/papers"
@@ -273,7 +274,8 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, sender domai
 	plans := plan.NewService(st, st, ts, pushes, clock)
 	services := httpdelivery.Services{Accounts: acc, Users: users.NewService(st, puller != nil), PasskeysOff: opts.Passkeys == nil,
 		Trips: ts, Plan: plans, Push: pushes, Calendar: calendar.NewService(st, st, clock),
-		Money: money.NewService(st, spend), Papers: papers.NewService(st, docs, clock), Photos: photos.NewService(st, st, album, st.People(cfg.OIDCIssuer).Subject), Hikes: hikes.NewService(st, st, st, trek, plans)}
+		Money: money.NewService(st, spend), Papers: papers.NewService(st, docs, clock), Photos: photos.NewService(st, st, album, st.People(cfg.OIDCIssuer).Subject), Hikes: hikes.NewService(st, st, st, trek, plans),
+		Cards: cards.NewService(st, st, clock)}
 	reminders := push.NewReminders(st, pushes, clock)
 	go reminders.Run(ctx, log)
 	app := wired{remind: reminders.Send, wait: func() { acc.Wait(); pushes.Wait() }}
@@ -291,6 +293,13 @@ func wire(ctx context.Context, cfg config.Config, st *sqlite.Store, sender domai
 		services.Picture = puller.Picture
 		services.Theme = puller.Theme
 		services.Kipitid = true
+		services.Person = func(ctx context.Context, subject string) (domain.User, error) {
+			id, err := st.People(cfg.OIDCIssuer).UserID(ctx, subject)
+			if err != nil {
+				return domain.User{}, err
+			}
+			return st.GetUser(ctx, id)
+		}
 		go func() {
 			if err := app.sync(ctx); err != nil && ctx.Err() == nil {
 				log.Warn("kipitid's first sync", "err", err)

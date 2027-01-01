@@ -22,6 +22,11 @@ var publicRoutes = []string{
 	// kipitid's poke says only "pull": anyone may send one (client.PokePath).
 	"POST " + client.PokePath,
 	calendarPath, // the secret in the link is the credential: calendar apps have no session
+	worldApp,
+	// A pass is the credential: asPerson checks it.
+	worldTrips,
+	worldTrip,
+	worldHike,
 }
 
 // mountAccounts serves the accounts module's routes (sign-in, sign-up, account, sessions, passkeys, second factors,
