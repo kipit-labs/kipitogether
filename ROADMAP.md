@@ -58,8 +58,8 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 - [x] Add many photos at once from the trip; kipitdocs stores them
 - [x] Album with who added what, and a like on a photo (the recap picks the most liked)
 - [ ] iPhone photos (HEIC)
-- [ ] The hike with its photos: each is placed on the track by the time it was taken, without GPS
-- [ ] Move a person's photos by an hour or more, for a camera with the wrong clock
+- [x] The hike with its photos: each is placed on the track by the time it was taken, without GPS
+- [x] Move a person's photos by an hour or more, for a camera with the wrong clock
 - [ ] Places hidden from guests and removed from shared downloads
 - [ ] Videos: kept as they are, with uploads that can resume
 

@@ -93,6 +93,8 @@ release.
 | `trips`, `trip_members` | the space (its id at kipitid, if it is there), its dates and time zone, who is in it |
 | `events`, `event_votes` | day, start, end, title, note, place, position in the day; ideas are those on day 0 |
 | `event_hikes` | the hike an event is: a copy of its route, and whose it is |
+| `trip_walks` | the recorded hikes shown to the trip: a copy of the track, and whose it is |
+| `photo_clocks` | what to add to the times of a person's photos |
 | `polls`, `poll_options`, `poll_votes` | date polls and yes / no questions |
 | `todos` | text, person, due day, done |
 | `push_subscriptions` | for notifications, as kipitfit and kipitchat |
@@ -165,8 +167,14 @@ for the person, who signs in again. An expense gets 10 seconds rather than 2, an
   uploads, as in kipitshare, probably straight to kipitdocs: decided when videos come.
 - kipitdocs reads the time taken and place from each photo. **Place on a hike comes from the time**: the track in
   kipitrek says where the walker was. GPS is used only when there is no track.
+- **A recorded hike is shown by whoever recorded it** (`usecase/hikes/walks.go`, kipitrek's `/api/world/v1/walks`), one at a
+  time and after being told what the others will see: it says where they were, minute by minute. Only hikes started on the
+  trip's days are offered. It is a copy, as a planned hike's, since the others can't ask kipitrek for it; it goes when its
+  owner stops it, leaves the trip or deletes their account.
+- The photos are placed in the browser (`features/photos/walks.ts`), between the two points around their time; one taken
+  before the start or after the end isn't on the hike.
 - A photo's time often has no time zone; the trip's is used. A wrong clock is fixed for all of one person's photos at
-  once.
+  once, those to come too. kipitogether keeps the difference and kipitdocs the camera's time, so it can be undone.
 - Members see places. Shared copies and downloads by link have them removed.
 
 ## Hikes

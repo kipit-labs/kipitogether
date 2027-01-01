@@ -11,10 +11,13 @@ maplibre.setWorkerUrl(workerUrl);
 // kipitrek's maps, and the only thing the app's pages ask of another site (csp in internal/delivery/http/headers.go).
 const style = (dark: boolean) => `https://basemaps.cartocdn.com/gl/${dark ? "dark-matter" : "positron"}-gl-style/style.json`;
 
+/** Places along the route to pick from: at is [lon, lat]. */
+export type Pins = { pins?: { id: string; at: [number, number]; label: string }[]; picked?: string; onPick?: (id: string) => void };
+
 /** The route on a map, over its outline until the map is there: without signal it never is. Loaded on its own, being big. */
-export default function RouteMap({ track, still }: { track: number[][][]; still?: boolean }) {
+export default function RouteMap({ track, still, pins, picked, onPick }: { track: number[][][]; still?: boolean } & Pins) {
   const box = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  const [map, setMap] = useState<maplibre.Map>(); // once it is drawn
   const dark = useTheme().resolvedTheme === "dark";
   useEffect(() => {
     const el = box.current!;
@@ -33,13 +36,34 @@ export default function RouteMap({ track, still }: { track: number[][][]; still?
       const ends = [points[0], points[points.length - 1]].map((p) => ({ type: "Feature" as const, properties: {}, geometry: { type: "Point" as const, coordinates: p.slice(0, 2) } }));
       map.addSource("ends", { type: "geojson", data: { type: "FeatureCollection", features: ends } });
       map.addLayer({ id: "ends", type: "circle", source: "ends", paint: { "circle-radius": 5, "circle-color": "#ffffff", "circle-stroke-color": color, "circle-stroke-width": 3 } });
-      setReady(true);
+      setMap(map);
     });
     map.on("error", () => {}); // a tile missing, or no signal: what there is stays
     return () => {
-      setReady(false);
+      setMap(undefined);
       map.remove();
     };
   }, [track, dark, still]);
-  return <div ref={box} className={cn("!absolute inset-0 transition-opacity [&_.maplibregl-ctrl-attrib]:text-[10px]", !ready && "opacity-0")} />;
+  const pick = useRef(onPick);
+  useEffect(() => {
+    pick.current = onPick;
+  });
+  const marks = JSON.stringify(pins ?? []); // what they say: each render makes them anew
+  useEffect(() => {
+    if (!map) return;
+    const all = (JSON.parse(marks) as NonNullable<Pins["pins"]>).map(({ id, at, label }) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.ariaLabel = label;
+      const on = id === picked;
+      button.ariaPressed = String(on);
+      button.className = cn("rounded-full border-3 border-hike shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", on ? "z-10 size-6 bg-hike ring-2 ring-background" : "size-4.5 bg-background");
+      button.onclick = () => pick.current?.(id);
+      return new maplibre.Marker({ element: button }).setLngLat(at).addTo(map);
+    });
+    return () => {
+      for (const m of all) m.remove();
+    };
+  }, [map, marks, picked]);
+  return <div ref={box} className={cn("!absolute inset-0 transition-opacity [&_.maplibregl-ctrl-attrib]:text-[10px]", !map && "opacity-0")} />;
 }

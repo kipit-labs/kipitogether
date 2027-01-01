@@ -59,6 +59,7 @@ var (
 	_ domain.PapersApp = (*Apps)(nil)
 	_ domain.HikesApp  = (*Apps)(nil)
 	_ domain.PhotosApp = (*Apps)(nil)
+	_ domain.WalksApp  = (*Apps)(nil)
 )
 
 func New(c *client.Client, subject func(ctx context.Context, user string) (string, error), log *slog.Logger) *Apps {

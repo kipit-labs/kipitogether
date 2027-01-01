@@ -441,5 +441,42 @@
     "when": "{{day}}, {{time}}",
     "whose": "Photos de",
     "whoSees": "Tout le monde dans le voyage peut voir ces photos, et où elles ont été prises si la photo le dit."
+  },
+  "walks": {
+    "at": "{{when}}, à {{far}} du départ",
+    "hide": "Ne plus la montrer",
+    "hideHint": "Elle disparaît pour tout le monde dans le voyage. La rando reste dans kipitrek, et les photos dans l'album.",
+    "hideTitle": "Ne plus montrer « {{name}} » ?",
+    "none": "Aucune photo du voyage n'a été prise pendant cette rando.",
+    "on": "Sur la rando",
+    "picked": "La photo choisie",
+    "see": "Voir sur la rando",
+    "seeOn": "Voir sur la rando : {{name}}",
+    "show": "Montrer ma rando",
+    "showHint": "Tout le monde dans le voyage verra l'itinéraire enregistré, où vous étiez à chaque moment, et les photos le long. Vous pouvez arrêter à tout moment.",
+    "showIt": "La montrer",
+    "showOne": "Montrer ma rando : {{name}}",
+    "showTitle": "Montrer « {{name}} » au voyage ?",
+    "theirs": "{{name}} a enregistré cette rando avec kipitrek. Chaque photo est placée sur le tracé selon son heure.",
+    "yours": "Vous avez enregistré cette rando avec kipitrek. Chaque photo est placée sur le tracé selon son heure."
+  },
+  "clocks": {
+    "by": {
+      "earlier_one": "{{count}} heure plus tôt",
+      "earlier_many": "{{count}} heures plus tôt",
+      "earlier_other": "{{count}} heures plus tôt",
+      "later_one": "{{count}} heure plus tard",
+      "later_many": "{{count}} heures plus tard",
+      "later_other": "{{count}} heures plus tard"
+    },
+    "during": "Pendant {{name}}",
+    "earlier": "Une heure plus tôt",
+    "examples": "Deux des photos",
+    "hint": "Si l'appareil n'était pas à l'heure, toutes ces photos sont décalées ensemble, et celles ajoutées plus tard aussi.",
+    "later": "Une heure plus tard",
+    "notDuring": "Pas pendant une rando",
+    "same": "Comme l'appareil l'a dit",
+    "title": "Corriger l'heure des photos de {{name}}",
+    "wrong": "L'heure des photos de {{name}} est fausse ?"
   }
 }

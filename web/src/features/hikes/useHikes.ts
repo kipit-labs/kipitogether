@@ -35,13 +35,15 @@ export const routeOf = (trip: string, event: string) =>
 export function useHikeFacts() {
   const { t, i18n } = useTranslation();
   const n = (value: number, digits = 0) => value.toLocaleString(i18n.language === "fr" ? "fr-FR" : "en-GB", { maximumFractionDigits: digits });
-  const length = (h: Hike) => `${n(h.distanceM / 1000, 1)} km`;
+  const distance = (meters: number) => `${n(meters / 1000, 1)} km`;
+  const length = (h: Hike) => distance(h.distanceM);
   const up = (h: Hike) => `${n(h.elevationGainM)} m`;
   const walk = (h: Hike) => {
     const total = walkMinutes(h);
     return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h${total % 60 ? ` ${String(total % 60).padStart(2, "0")}` : ""}`;
   };
   return {
+    distance,
     length,
     up,
     walk,

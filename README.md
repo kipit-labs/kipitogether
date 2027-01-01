@@ -18,7 +18,7 @@
 One Go binary with SQLite and the React app embedded, self-hosted, installed as a PWA on phones and desktops. Invite-only
 unless you open registration, English and French.
 
-**Status: version 1 is built**, and kipitspend's budget, kipitdocs's tickets, receipts and photos and kipitrek's planned hikes are in the trip. Next: photos on the hike. See the [roadmap](ROADMAP.md).
+**Status: version 1 is built**, and kipitspend's budget, kipitdocs's tickets, receipts and photos and kipitrek's hikes are in the trip, with the photos where they were taken. Next: the recap. See the [roadmap](ROADMAP.md).
 
 - **Trips**, with dates or without them yet. Members are owners, editors or viewers.
 - **Polls**: dates (yes, maybe, no) or a yes / no question. Closing a date poll sets the trip's dates.
@@ -158,6 +158,9 @@ and likes. Many can be added at once (JPEG or PNG, 50 MB each at most). They go 
 them full size. Everyone on the trip sees them, and where they were taken if the file says it. Who can edit the trip adds
 some; whoever added a photo deletes it, or an owner of the trip. Needs a kipitdocs that keeps photos.
 
+A camera with the wrong time is put right for all of a person's photos at once, by them or an owner of the trip. Only
+kipitogether shows the new times: the files and kipitdocs keep the camera's.
+
 ### Hikes
 
 With "Use other apps", kipitrek: *See*, a person adds a hike they planned there to a day of the plan. Everyone in the trip then
@@ -165,6 +168,11 @@ has its route, map and GPX file, with or without a kipitrek account, until it is
 copy, brought up to date when that person opens the route again. Nobody else's hikes, and none already walked, can be added. The
 map's background comes from CARTO (`basemaps.cartocdn.com`), asked by the browser of whoever looks at a route; without it, the
 route's shape shows.
+
+With kipitrek at *See* too, whoever recorded a hike during the trip can show it there, from the album. Everyone in the trip
+then sees the route, **where that person was at each time**, and the trip's photos along it, each placed by the time it was
+taken: no GPS needed. Nothing is shown until they say so. They, or an owner of the trip, stop it at any time, and it goes when
+they leave the trip. Needs a kipitrek that gives recorded hikes.
 
 ### Leaving kipitid
 
@@ -261,6 +269,11 @@ are `{"error", "code", "params"}`.
 | POST | `/api/trips/{trip}/hikes` | editor | `{hike, day, starts, ends}`: puts one in the plan, for everyone in the trip to see. |
 | GET | `/api/trips/{trip}/events/{id}/hike` | member | An event's hike with its `track`, segments of `[lon, lat, height?]`. Asked by its owner, it is read from kipitrek again first. |
 | GET | `/api/trips/{trip}/events/{id}/hike.gpx` | member | The same, as a GPX file. |
+| GET | `/api/trips/{trip}/my-walks` | editor | The hikes the person [recorded in kipitrek](#hikes) during the trip, to show one: `[{id, name, owner, startedAt, durationS, distanceM, elevationGainM}]`, or `null` without a kipitrek for them, or dates. |
+| GET | `/api/trips/{trip}/walks` | member | Those shown to the trip. |
+| GET | `/api/trips/{trip}/walks/{id}` | member | One of them with its `track`, segments of `[lon, lat, seconds since the start, meters from the start]`. |
+| PUT DELETE | `/api/trips/{trip}/walks/{id}` | editor, its own; its person or an owner | Shows it to the trip; stops. |
+| PUT | `/api/trips/{trip}/photo-clocks/{kipitid}` | its person, or an owner | `{minutes}` to add to the times of someone's [photos](#photos), a day at most either way. |
 | GET | `/api/trips/{trip}/papers` | member | Its [papers in kipitdocs](#tickets-and-receipts): `{url, canAdd, documents, more}`, or `null` when there are none to show. Errors as for its money. |
 | POST | `/api/trips/{trip}/papers?name=` | editor | Adds the file in the body there: `{id, title, status}`. A file already there is that same paper. |
 | GET | `/api/trips/{trip}/papers/{id}` | member | One of them, `status` `waiting`, `read` or `failed`; once read, with the `kind` it seems to be (`receipt`, `ticket`, or none for anything else) and what it says as each: `ticket` `{kind, from, to, place, date, starts, ends, price, currency, unsure}`, `receipt` `{shop, date, total, currency, unsure}`. |

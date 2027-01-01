@@ -60,6 +60,9 @@ func (a *API) mountPhotos(mux *http.ServeMux, ps *photos.Service) {
 	}
 	mux.HandleFunc("PUT "+one+"/like", like(true))
 	mux.HandleFunc("DELETE "+one+"/like", like(false))
+	mux.HandleFunc("PUT /api/trips/{trip}/photo-clocks/{kipitid}", with(a, func(r *http.Request, in struct{ Minutes int }) error {
+		return ps.SetClock(r.Context(), a.asker(r), r.PathValue("trip"), r.PathValue("kipitid"), in.Minutes)
+	}))
 	mux.HandleFunc("DELETE "+one, without(a, func(r *http.Request) error {
 		return ps.Delete(r.Context(), a.asker(r), r.PathValue("trip"), r.PathValue("id"))
 	}))

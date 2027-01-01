@@ -15,6 +15,7 @@ import { useMe } from "@/lib/auth";
 import { clock } from "@/lib/dates";
 
 import { Outline, Profile } from "./Drawing";
+import type { Pins } from "./RouteMap";
 import { routeOf, useHikeFacts } from "./useHikes";
 
 const RouteMap = lazy(() => import("./RouteMap"));
@@ -28,17 +29,21 @@ class OrNothing extends Component<{ children: ReactNode }, { failed: boolean }> 
 
 /** Where a hike goes, for everyone in the trip; still is a picture, which a finger scrolls past. */
 export function HikeMap({ event, still, className }: { event: HikeEvent; still?: boolean; className?: string }) {
-  const { t } = useTranslation();
   const { id } = usePlan();
-  const track = useQuery(routeOf(id, event.id)).data?.track;
+  return <TrackMap name={event.title} track={useQuery(routeOf(id, event.id)).data?.track} still={still} className={className} />;
+}
+
+/** A track on a map, with what pins mark along it. */
+export function TrackMap({ name, track, still, className, ...pins }: { name: string; track?: number[][][]; still?: boolean; className?: string } & Pins) {
+  const { t } = useTranslation();
   return (
-    <div role={still ? "img" : "region"} aria-label={t("hikes.map", { name: event.title })} data-vaul-no-drag className={cn("relative overflow-hidden rounded-lg border bg-muted", className)}>
+    <div role={still ? "img" : "region"} aria-label={t("hikes.map", { name })} data-vaul-no-drag className={cn("relative overflow-hidden rounded-lg border bg-muted", className)}>
       {track && (
         <>
           <Outline track={track} />
           <OrNothing>
             <Suspense>
-              <RouteMap track={track} still={still} />
+              <RouteMap track={track} still={still} {...pins} />
             </Suspense>
           </OrNothing>
         </>

@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Download, Heart, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Heart, Route as RouteIcon, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link, useMatch } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@kipit-labs/kipitidy/dialog";
@@ -13,6 +14,7 @@ import { api, type Photo } from "@/lib/api";
 import { addedBy } from "./album";
 import { dropPhoto, putPhoto } from "./usePhotos";
 import { useWhen } from "./useWhen";
+import { secondsInto, useWalks } from "./walks";
 
 /** How far a finger goes across to turn to the next photo, in pixels. */
 const SWIPE = 50;
@@ -26,10 +28,13 @@ export function Viewer({ photo, photos, canLike, onShow, onClose }: {
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { id: trip, members } = usePlan();
+  const { id: trip, base, members, timeZone } = usePlan();
   const queries = useQueryClient();
   const when = useWhen();
   const person = addedBy(photo, members);
+  const walks = useWalks().data ?? [];
+  const onIt = !!useMatch("/trips/:trip/photos/hike/:walk");
+  const walk = onIt ? undefined : walks.find((w) => secondsInto(photo.takenAt, w, timeZone) !== undefined);
   const at = photos.findIndex((p) => p.id === photo.id);
   const before = photos[at - 1];
   const after = photos[at + 1];
@@ -108,6 +113,14 @@ export function Viewer({ photo, photos, canLike, onShow, onClose }: {
           {photo.canDelete && (
             <Button variant="outline" size="icon" aria-label={t("photos.delete")} disabled={remove.isPending} onClick={() => setDeleting(true)}>
               <Trash2 aria-hidden />
+            </Button>
+          )}
+          {walk && (
+            <Button asChild variant="outline">
+              <Link to={`${base}/photos/hike/${walk.id}?at=${photo.id}`}>
+                <RouteIcon data-icon="inline-start" aria-hidden />
+                {t("walks.on")}
+              </Link>
             </Button>
           )}
           <span className="flex-1" />
