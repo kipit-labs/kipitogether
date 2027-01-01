@@ -11,7 +11,8 @@ import { Face } from "@/features/trips/parts";
 import { usePlan } from "@/features/trips/useTrip";
 import { api, type Photo } from "@/lib/api";
 
-import { addedBy } from "./album";
+import { addedBy, lasts } from "./album";
+import { Player } from "./Player";
 import { dropPhoto, putPhoto } from "./usePhotos";
 import { useWhen } from "./useWhen";
 import { secondsInto, useWalks } from "./walks";
@@ -19,7 +20,7 @@ import { secondsInto, useWalks } from "./walks";
 /** How far a finger goes across to turn to the next photo, in pixels. */
 const SWIPE = 50;
 
-/** One photo, over the whole screen: among photos, the ones it turns to. */
+/** One photo or video, over the whole screen: among photos, the ones it turns to. */
 export function Viewer({ photo, photos, canLike, onShow, onClose }: {
   photo: Photo;
   photos: Photo[];
@@ -34,7 +35,7 @@ export function Viewer({ photo, photos, canLike, onShow, onClose }: {
   const person = addedBy(photo, members);
   const walks = useWalks().data ?? [];
   const onIt = !!useMatch("/trips/:trip/photos/hike/:walk");
-  const walk = onIt ? undefined : walks.find((w) => secondsInto(photo.takenAt, w, timeZone) !== undefined);
+  const walk = onIt || photo.video ? undefined : walks.find((w) => secondsInto(photo.takenAt, w, timeZone) !== undefined);
   const at = photos.findIndex((p) => p.id === photo.id);
   const before = photos[at - 1];
   const after = photos[at + 1];
@@ -55,12 +56,13 @@ export function Viewer({ photo, photos, canLike, onShow, onClose }: {
   // On the window: the dialog loses the focus when what had it goes, as a photo deleted does.
   useEffect(() => {
     const turn = (e: KeyboardEvent) => {
-      const to = e.key === "ArrowLeft" ? before : e.key === "ArrowRight" ? after : undefined;
+      const to = e.target instanceof HTMLVideoElement ? undefined : e.key === "ArrowLeft" ? before : e.key === "ArrowRight" ? after : undefined;
       if (to && !deleting) onShow(to.id);
     };
     window.addEventListener("keydown", turn);
     return () => window.removeEventListener("keydown", turn);
   });
+  const name = t(photo.video ? "photos.oneVideo" : "photos.one", { name: person?.name ?? t("photos.someone"), when: when(photo), lasts: lasts(photo.video?.seconds ?? 0) });
   const src = (what: "file" | "thumb") => api.photoURL(trip, photo.id, what);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -81,8 +83,8 @@ export function Viewer({ photo, photos, canLike, onShow, onClose }: {
         </div>
         <div
           className="relative"
-          // One finger, on a photo not zoomed in: else it moves around in it.
-          onTouchStart={(e) => (touch.current = e.touches.length === 1 && (window.visualViewport?.scale ?? 1) === 1 ? e.touches[0].clientX : undefined)}
+          // One finger, on a photo not zoomed in: else it moves around in it, or in the time of a video.
+          onTouchStart={(e) => (touch.current = !photo.video && e.touches.length === 1 && (window.visualViewport?.scale ?? 1) === 1 ? e.touches[0].clientX : undefined)}
           onTouchEnd={(e) => {
             if (touch.current === undefined) return;
             const across = e.changedTouches[0].clientX - touch.current;
@@ -90,9 +92,15 @@ export function Viewer({ photo, photos, canLike, onShow, onClose }: {
             if (to) onShow(to.id);
           }}
         >
-          {/* The small one shows until the whole one came. */}
-          <img key={`${photo.id}-small`} src={src("thumb")} alt="" className="absolute inset-0 size-full object-contain" />
-          <img key={photo.id} src={src("file")} alt={t("photos.one", { name: person?.name ?? t("photos.someone"), when: when(photo) })} className="absolute inset-0 size-full object-contain" />
+          {photo.video ? (
+            <Player key={photo.id} src={src("file")} poster={src("thumb")} name={name} size={photo.video.size} />
+          ) : (
+            <>
+              {/* The small one shows until the whole one came. */}
+              <img key={`${photo.id}-small`} src={src("thumb")} alt="" className="absolute inset-0 size-full object-contain" />
+              <img key={photo.id} src={src("file")} alt={name} className="absolute inset-0 size-full object-contain" />
+            </>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -111,7 +119,7 @@ export function Viewer({ photo, photos, canLike, onShow, onClose }: {
             </a>
           </Button>
           {photo.canDelete && (
-            <Button variant="outline" size="icon" aria-label={t("photos.delete")} disabled={remove.isPending} onClick={() => setDeleting(true)}>
+            <Button variant="outline" size="icon" aria-label={t(photo.video ? "photos.deleteVideo" : "photos.delete")} disabled={remove.isPending} onClick={() => setDeleting(true)}>
               <Trash2 aria-hidden />
             </Button>
           )}
@@ -134,7 +142,7 @@ export function Viewer({ photo, photos, canLike, onShow, onClose }: {
         <ConfirmDialog
           open={deleting}
           onOpenChange={setDeleting}
-          title={t("photos.deleteTitle")}
+          title={t(photo.video ? "photos.deleteVideoTitle" : "photos.deleteTitle")}
           description={t("photos.deleteHint")}
           confirmLabel={t("common.delete")}
           cancelLabel={t("common.cancel")}

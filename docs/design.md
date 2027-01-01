@@ -167,8 +167,11 @@ for the person, who signs in again. An expense gets 10 seconds rather than 2, an
 - "Add a photo or file" can't know a plain picture before it is read, so it is a paper first. Said to be a photo, kipitdocs makes
   it one without it being sent again, and bins the paper.
 - The page sends them one after the other, from `uploads.ts` rather than a component: they go on on other pages.
-- They are sent through kipitogether's server as a stream, never held whole in memory. Large videos will need resumable
-  uploads, as in kipitshare, probably straight to kipitdocs: decided when videos come.
+- They are sent through kipitogether's server as a stream, never held whole in memory. So are videos, in pieces of 8 MB that
+  kipitdocs puts together (`usecase/photos/videos.go`, `uploads.ts`): straight to kipitdocs, a browser would need a sign-in there.
+  The sender's browser asks where a video is and goes on from there, so a lost signal, a pause or a closed app costs one piece.
+- **A video is never converted**: ffmpeg takes more memory than all the apps together. The sender's browser draws its picture, and
+  one that can't play it offers the download. Playing asks for parts of the file (`Range`), passed on to kipitdocs.
 - kipitdocs reads the time taken and place from each photo. **Place on a hike comes from the time**: the track in
   kipitrek says where the walker was. GPS is used only when there is no track.
 - **A recorded hike is shown by whoever recorded it** (`usecase/hikes/walks.go`, kipitrek's `/api/world/v1/walks`), one at a

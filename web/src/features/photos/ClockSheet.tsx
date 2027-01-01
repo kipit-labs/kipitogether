@@ -11,6 +11,7 @@ import { clock } from "@/lib/dates";
 import { useDates } from "@/lib/useDates";
 
 import { byDay } from "./album";
+import { Small } from "./Small";
 import { dayOf, moved, secondsInto, useWalks } from "./walks";
 
 const HOUR = 60;
@@ -59,7 +60,9 @@ export function ClockSheet({ person, photos, onClose }: { person: Person; photos
           const on = walks.find((w) => secondsInto(at, w, timeZone) !== undefined);
           return (
             <li key={p.id} className="flex items-center gap-3">
-              <img src={api.photoURL(id, p.id, "thumb")} alt="" className="size-16 rounded-md bg-muted object-cover" />
+              <span className="size-16 shrink-0 overflow-hidden rounded-md bg-muted">
+                <Small photo={p} className="size-full object-cover" />
+              </span>
               <div className="min-w-0">
                 <p className="tabular-nums">
                   {say(said(p))} → <span className="font-medium">{say(at)}</span>

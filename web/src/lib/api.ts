@@ -213,9 +213,22 @@ export type Photo = {
   likes: number;
   liked: boolean;
   canDelete: boolean;
+  /** Set on a video: how long it lasts, 0 when it doesn't say, and its bytes. */
+  video?: { seconds: number; size: number };
 };
 
-export type Photos = { canAdd: boolean; canLike: boolean; photos: Photo[]; /** Whether the first added are left out. */ more: boolean };
+export type Photos = {
+  canAdd: boolean;
+  canLike: boolean;
+  photos: Photo[];
+  /** Whether the first added are left out. */
+  more: boolean;
+  /** The videos the person didn't finish sending; null when they may send none, or kipitdocs keeps none yet. */
+  uploads: VideoUpload[] | null;
+};
+
+/** A video on its way: sent of its size came. */
+export type VideoUpload = { id: string; name: string; size: number; sent: number };
 
 /** A hike someone recorded in kipitrek, by its id there. */
 export type Walk = {
@@ -284,6 +297,14 @@ export const api = {
   photos: (trip: string, signal?: AbortSignal) => request<Photos | null>(`/trips/${trip}/photos`, { signal }),
   /** The same file sent again is the same photo. */
   addPhoto: (trip: string, file: File) => request<Photo>(`/trips/${trip}/photos`, { method: "POST", body: file }),
+  /** Starts a video, or goes on with the person's own of that name and size. */
+  startVideo: (trip: string, file: File) => send<VideoUpload>("POST", `/trips/${trip}/videos`, { name: file.name, size: file.size }),
+  /** Says what it looks like, before its last piece. */
+  pictureVideo: (trip: string, id: string, picture: Blob) => request<void>(`/trips/${trip}/videos/${id}/thumb`, { method: "PUT", body: picture }),
+  /** Adds what comes after its first at bytes. Where it isn't there, nothing is added: sent says where to go on from. */
+  sendVideo: (trip: string, id: string, at: number, piece: Blob, signal: AbortSignal) =>
+    request<{ sent: number; photo?: Photo }>(`/trips/${trip}/videos/${id}?at=${at}`, { method: "PATCH", body: piece, signal }),
+  dropVideo: (trip: string, id: string) => send("DELETE", `/trips/${trip}/videos/${id}`),
   /** Makes a paper just added a photo. */
   paperPhoto: (trip: string, paper: string) => send<Photo>("POST", `/trips/${trip}/papers/${paper}/photo`),
   /** Where the photo is as it came, or small. */

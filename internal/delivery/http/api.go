@@ -98,6 +98,7 @@ func New(s Services, cfg config.Config, log *slog.Logger) *API {
 	a.mountMoney(mux, s.Money)
 	a.mountPapers(mux, s.Papers)
 	a.mountPhotos(mux, s.Photos)
+	a.mountVideos(mux, s.Photos)
 	a.mountHikes(mux, s.Hikes)
 	a.mountWalks(mux, s.Hikes)
 	a.mountPush(mux, s.Push)

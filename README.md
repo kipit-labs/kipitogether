@@ -158,6 +158,10 @@ and likes. Many can be added at once (JPEG or PNG, 50 MB each at most). They go 
 them full size. Everyone on the trip sees them, and where they were taken if the file says it. Who can edit the trip adds
 some; whoever added a photo deletes it, or an owner of the trip. Needs a kipitdocs that keeps photos.
 
+Videos go in the same album, with a kipitdocs that keeps them: MP4 or MOV, 2 GB each at most, as they were filmed. A browser that
+can't play one offers its download. They go in pieces of 8 MB, so a proxy's limit on bodies isn't met by them, and a lost signal
+or a closed app doesn't start one over: picked again within 7 days, it goes on.
+
 A camera with the wrong time is put right for all of a person's photos at once, by them or an owner of the trip. Only
 kipitogether shows the new times: the files and kipitdocs keep the camera's.
 
@@ -285,6 +289,10 @@ are `{"error", "code", "params"}`.
 | GET | `/api/trips/{trip}/walks` | member | Those shown to the trip. |
 | GET | `/api/trips/{trip}/walks/{id}` | member | One of them with its `track`, segments of `[lon, lat, seconds since the start, meters from the start]`. |
 | PUT DELETE | `/api/trips/{trip}/walks/{id}` | editor, its own; its person or an owner | Shows it to the trip; stops. |
+| POST | `/api/trips/{trip}/videos` | editor | Starts sending the [video](#photos) `{name, size}` to its photos, or goes on with one's own of that name and size: `{id, name, size, sent}`. |
+| PATCH | `/api/trips/{trip}/videos/{id}?at=` | editor | Adds the body after its first `at` bytes: `{sent}`, with the `photo` it is once whole. When `at` isn't what came so far, nothing is added. |
+| PUT | `/api/trips/{trip}/videos/{id}/thumb` | editor | What it looks like, a JPEG, before its last piece. |
+| DELETE | `/api/trips/{trip}/videos/{id}` | editor | Forgets one's own, not whole yet. |
 | PUT | `/api/trips/{trip}/photo-clocks/{kipitid}` | its person, or an owner | `{minutes}` to add to the times of someone's [photos](#photos), a day at most either way. |
 | GET | `/api/trips/{trip}/papers` | member | Its [papers in kipitdocs](#tickets-and-receipts): `{url, canAdd, documents, more}`, or `null` when there are none to show. Errors as for its money. |
 | POST | `/api/trips/{trip}/papers?name=` | editor | Adds the file in the body there: `{id, title, status}`. A file already there is that same paper. |

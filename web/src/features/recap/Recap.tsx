@@ -28,7 +28,7 @@ export function Recap() {
   const walks = useWalks();
   const money = useMoney();
   if (photos.isPending || walks.isPending || money.isPending) return null; // how many cards there are isn't known yet
-  const album = photos.data?.photos ?? [];
+  const album = (photos.data?.photos ?? []).filter((p) => !p.video);
   const cards = cardsOf(plan, album, walks.data ?? [], money.data);
   const [first] = cards;
   const walked = cards.find((c) => c.is === "walked");

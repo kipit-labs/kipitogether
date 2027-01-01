@@ -24,6 +24,8 @@ type fakeDocs struct {
 	asked  string
 	pass   pass
 	file   []byte
+	part   string            // the Range it was last asked
+	header map[string]string // of its answers
 }
 
 func newDocs(t *testing.T) *fakeDocs {
@@ -35,6 +37,10 @@ func newDocs(t *testing.T) *fakeDocs {
 		}
 		f.asked, f.pass = r.Method+" "+r.URL.RequestURI(), passOf(r)
 		f.file, _ = io.ReadAll(r.Body)
+		f.part = r.Header.Get("Range")
+		for k, v := range f.header {
+			w.Header().Set(k, v)
+		}
 		if f.status != 0 {
 			w.WriteHeader(f.status)
 		}

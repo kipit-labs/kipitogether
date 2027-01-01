@@ -32,7 +32,9 @@ func (s *Service) Of(ctx context.Context, as domain.Asker, trip string) (*domain
 	if ps == nil || err != nil {
 		return nil, err
 	}
-	ps.CanAdd = ps.CanAdd && t.Can(spaces.Editor) == nil
+	if t.Can(spaces.Editor) != nil {
+		ps.CanAdd, ps.Uploads = false, nil
+	}
 	return ps, s.setRight(ctx, trip, ps.Photos)
 }
 
@@ -55,13 +57,13 @@ func (s *Service) FromPaper(ctx context.Context, as domain.Asker, trip, paper st
 	return s.one(ctx, trip, p, err)
 }
 
-// File is the photo as it came, or it small.
-func (s *Service) File(ctx context.Context, as domain.Asker, trip, id string, small bool) (domain.File, error) {
+// File is the photo as it came, or it small; the part of it the Range header part asks for, when it isn't "".
+func (s *Service) File(ctx context.Context, as domain.Asker, trip, id string, small bool, part string) (domain.File, error) {
 	space, err := s.space(ctx, as, trip, spaces.Viewer)
 	if err != nil {
 		return domain.File{}, err
 	}
-	return s.app.PhotoFile(ctx, as, space, id, small)
+	return s.app.PhotoFile(ctx, as, space, id, small, part)
 }
 
 // Like has the person like the photo, or no more: everyone on the trip may.
@@ -84,15 +86,21 @@ func (s *Service) Delete(ctx context.Context, as domain.Asker, trip, id string) 
 
 // space is where kipitdocs has the trip's photos, for a person with the role least in it.
 func (s *Service) space(ctx context.Context, as domain.Asker, trip string, least spaces.Role) (string, error) {
+	t, err := s.trip(ctx, as, trip, least)
+	return t.Space, err
+}
+
+// trip is the trip, which kipitdocs has a space of.
+func (s *Service) trip(ctx context.Context, as domain.Asker, trip string, least spaces.Role) (domain.Trip, error) {
 	t, err := s.trips.GetTrip(ctx, as.User, trip)
 	if err != nil {
-		return "", err
+		return t, err
 	}
 	if err := t.Can(least); err != nil {
-		return "", err
+		return t, err
 	}
 	if t.Space == "" || s.app == nil {
-		return "", domain.ErrNotFound
+		return t, domain.ErrNotFound
 	}
-	return t.Space, nil
+	return t, nil
 }

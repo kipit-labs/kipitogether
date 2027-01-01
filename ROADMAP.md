@@ -61,7 +61,8 @@ The test: friends use it for one trip without needing an explanation. Everyone h
 - [x] The hike with its photos: each is placed on the track by the time it was taken, without GPS
 - [x] Move a person's photos by an hour or more, for a camera with the wrong clock
 - [ ] Places hidden from guests and removed from shared downloads
-- [ ] Videos: kept as they are, with uploads that can resume
+- [x] Videos in the album: kept as they are, with uploads that can resume
+- [ ] Videos on the hike and in the recap
 
 ## 4. Recap
 
@@ -101,6 +102,5 @@ Booking, flight tracking, two-way Google Calendar sync, its own chat or accounti
 
 ## Still open
 
-- Do big videos go through kipitogether, as photos do, or straight to kipitdocs?
 - The questions at the end of [docs/design.md](docs/design.md).
 - How does the board open fast on a phone? Excalidraw is large, so it must load only when used.
