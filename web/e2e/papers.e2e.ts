@@ -42,12 +42,12 @@ const card = (page: Page) => page.getByRole("region", { name: "Tickets and paper
 
 async function add(page: Page, what = file) {
   const chooser = page.waitForEvent("filechooser");
-  await card(page).getByRole("button", { name: "Add a ticket" }).click();
+  await card(page).getByRole("button", { name: "Add a photo or file" }).click();
   await (await chooser).setFiles(what);
 }
 
 test("a ticket is read, checked, and in the plan with its price", async ({ page, account: _ }) => {
-  await docs(page, () => ({ status: "read", ticket }));
+  await docs(page, () => ({ status: "read", kind: "ticket", ticket }));
   await page.route("**/api/trips/*/money", (route) => route.fulfill({ json: money }));
   const spent: Record<string, unknown>[] = [];
   await page.route("**/api/trips/*/expenses", (route) => {
@@ -56,11 +56,11 @@ test("a ticket is read, checked, and in the plan with its price", async ({ page,
   });
   const trip = await newTrip(page, { starts: inDays(0), ends: inDays(2) });
   await page.goto(`/trips/${trip}`);
-  await expect(card(page)).toContainText("No ticket yet.");
+  await expect(card(page)).toContainText("Nothing yet.");
   await add(page);
   await expect(page.getByRole("status").filter({ hasText: "Reading it." })).toBeVisible();
 
-  const sheet = page.getByRole("dialog", { name: "Check the ticket" });
+  const sheet = page.getByRole("dialog", { name: "What is it?" });
   await expect(sheet.getByLabel("What", { exact: true })).toHaveValue("Train Lyon → Grenoble");
   await expect(sheet.getByRole("combobox", { name: "Day" })).toHaveText(dayName(inDays(1), "en"));
   await expect(sheet.getByLabel("Starts")).toHaveValue("08:12");
@@ -94,14 +94,17 @@ test("a ticket that can't be read, or for another day, is filled in by hand", as
   const trip = await newTrip(page, { starts: inDays(0), ends: inDays(2) });
   await page.goto(`/trips/${trip}`);
   await add(page);
-  const sheet = page.getByRole("dialog", { name: "Check the ticket" });
+  const sheet = page.getByRole("dialog", { name: "What is it?" });
   await expect(sheet).toContainText("We couldn't read this one");
+  await expect(sheet.getByRole("radio", { name: "Just keep it" })).toBeChecked();
+  await expect(sheet.getByRole("radio", { name: "Expense" })).toHaveCount(0); // no kipitspend
+  await sheet.getByRole("radio", { name: "Event" }).click();
   await expect(sheet.getByLabel("What", { exact: true })).toHaveValue("billet");
   await expect(sheet).toContainText("We found no date.");
   await expect(sheet.getByText("Add the price to the budget")).toHaveCount(0); // no kipitspend
   await sheet.getByRole("button", { name: "Close" }).click();
 
-  paper = { status: "read", ticket: { ...ticket, date: "2031-07-03" } };
+  paper = { status: "read", kind: "ticket", ticket: { ...ticket, date: "2031-07-03" } };
   await add(page);
   await expect(sheet).toContainText("3 July 2031, which isn't a day of this trip.");
   await pick(page, "Day", dayName(inDays(2), "en"));
@@ -114,6 +117,68 @@ test("a file kipitdocs wouldn't take is refused before it is sent", async ({ pag
   const trip = await newTrip(page);
   await page.goto(`/trips/${trip}`);
   await add(page, { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
-  await expect(page.getByRole("alert")).toContainText("A ticket is a PDF, JPEG or PNG file");
+  await expect(page.getByRole("alert")).toContainText("It takes PDF, JPEG and PNG files");
   await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+});
+
+const receipt = { shop: "Auberge du Lac", date: inDays(0), total: 8150, currency: "EUR", unsure: ["total"] };
+const photo = {
+  name: "IMG_1.png",
+  mimeType: "image/png",
+  buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"),
+};
+
+test("a photo of a receipt is an expense once checked", async ({ page, account: _ }) => {
+  let paper: object = { status: "read", kind: "receipt", receipt, ticket: { ...ticket, kind: "", from: "", to: "" } };
+  await docs(page, () => paper);
+  await page.route("**/api/trips/*/money", (route) => route.fulfill({ json: money }));
+  const spent: Record<string, unknown>[] = [];
+  let refused = true;
+  await page.route("**/api/trips/*/expenses", (route) => {
+    spent.push(route.request().postDataJSON());
+    return refused ? route.fulfill({ status: 503, json: { error: "later", code: "app_away", params: { app: "It" } } }) : route.fulfill({ status: 204 });
+  });
+  const trip = await newTrip(page, { starts: inDays(0), ends: inDays(2) });
+  await page.goto(`/trips/${trip}`);
+  await add(page, photo);
+  const sheet = page.getByRole("dialog", { name: "What is it?" });
+  await expect(sheet.getByRole("radio", { name: "Expense" })).toBeChecked();
+  await expect(sheet.getByLabel("Amount (EUR)")).toHaveValue("81.50");
+  await expect(sheet.getByLabel("What for")).toHaveValue("Auberge du Lac");
+  await expect(sheet.getByText("Hard to read, please check")).toHaveCount(1);
+  await sheet.getByRole("button", { name: "See the whole photo" }).click();
+  await expect(sheet.getByRole("img", { name: "The photo added" })).toHaveJSProperty("naturalWidth", 1);
+
+  // Refused, looked at as an event, then sent again: still the same expense.
+  await sheet.getByLabel("Amount (EUR)").fill("81.60");
+  await sheet.getByRole("button", { name: "Add expense" }).click();
+  await expect.poll(() => spent.length).toBe(1);
+  refused = false;
+  await sheet.getByRole("radio", { name: "Event" }).click();
+  await expect(sheet.getByLabel("Place")).toBeVisible();
+  await sheet.getByRole("radio", { name: "Expense" }).click();
+  await sheet.getByRole("button", { name: "Add expense" }).click();
+  await expect(sheet).toBeHidden();
+  expect(spent).toHaveLength(2);
+  expect(spent[1]).toEqual({ amount: 8150, note: "Auberge du Lac", paidBy: "m1", categoryId: "c1", date: inDays(0), key: spent[0].key });
+
+  // In another currency, the amount is for the person to write.
+  paper = { status: "read", kind: "receipt", receipt: { ...receipt, currency: "GBP" } };
+  await add(page, photo);
+  await expect(sheet).toContainText("It says 81.50 GBP. Write it in EUR.");
+  await expect(sheet.getByLabel("Amount (EUR)")).toHaveValue("");
+});
+
+test("anything else is only kept", async ({ page, account: _ }) => {
+  await docs(page, () => ({ status: "read", kind: "" }));
+  await page.route("**/api/trips/*/money", (route) => route.fulfill({ json: money }));
+  const trip = await newTrip(page);
+  await page.goto(`/trips/${trip}`);
+  await add(page, photo);
+  const sheet = page.getByRole("dialog", { name: "What is it?" });
+  await expect(sheet.getByRole("radio", { name: "Just keep it" })).toBeChecked();
+  await expect(sheet).toContainText("It is with the trip's papers");
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(card(page).getByRole("link", { name: "billet" })).toBeVisible();
 });

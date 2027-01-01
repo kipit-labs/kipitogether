@@ -16,7 +16,7 @@ import { Budget } from "@/features/money/Budget";
 import { ExpenseSheet } from "@/features/money/ExpenseSheet";
 import { useMoney } from "@/features/money/useMoney";
 import { Papers } from "@/features/papers/Papers";
-import { TicketSheet } from "@/features/papers/TicketSheet";
+import { PaperSheet } from "@/features/papers/PaperSheet";
 import { ACCEPT, usePapers } from "@/features/papers/usePapers";
 import { EventSheet } from "@/features/plan/EventSheet";
 import { Ask } from "@/features/polls/Ask";
@@ -47,7 +47,7 @@ export function Overview() {
   const money = useMoney().data;
   const canAddPaper = !!usePapers().data?.canAdd && plan.canEdit;
   const canAddHike = useCanAddHike();
-  const [ticket, setTicket] = useState<File>();
+  const [paper, setPaper] = useState<File>();
   const picker = useRef<HTMLInputElement>(null);
   const pick = () => picker.current?.click();
   const close = () => setAdding(undefined);
@@ -80,7 +80,7 @@ export function Overview() {
                   ))}
                   {canAddHike && <DropdownMenuItem onSelect={() => setAdding("hike")}>{t("hikes.hike")}</DropdownMenuItem>}
                   {money?.canAdd && <DropdownMenuItem onSelect={() => setAdding("expense")}>{t("trips.adding.expense")}</DropdownMenuItem>}
-                  {canAddPaper && <DropdownMenuItem onSelect={pick}>{t("trips.adding.ticket")}</DropdownMenuItem>}
+                  {canAddPaper && <DropdownMenuItem onSelect={pick}>{t("trips.adding.paper")}</DropdownMenuItem>}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -140,7 +140,7 @@ export function Overview() {
           <div className="space-y-4">
             <NextHike />
             <Budget onAdd={() => setAdding("expense")} />
-            <Papers canAdd={canAddPaper} onPick={pick} onFile={setTicket} />
+            <Papers canAdd={canAddPaper} onPick={pick} onFile={setPaper} />
             <Section title={t("polls.title")}>
               {plan.polls.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t("polls.empty")}</p>
@@ -161,11 +161,11 @@ export function Overview() {
         hidden
         accept={ACCEPT}
         onChange={(e) => {
-          setTicket(e.target.files?.[0]);
+          setPaper(e.target.files?.[0]);
           e.target.value = ""; // the same file can be picked again
         }}
       />
-      {ticket && <TicketSheet file={ticket} onClose={() => setTicket(undefined)} />}
+      {paper && <PaperSheet file={paper} onClose={() => setPaper(undefined)} />}
       {adding === "expense" && money && <ExpenseSheet money={money} onClose={close} />}
       {adding === "hike" && <HikeSheet day={1} onClose={close} />}
       {adding === "event" && <EventSheet editing={{ day: 1 }} onClose={close} />}

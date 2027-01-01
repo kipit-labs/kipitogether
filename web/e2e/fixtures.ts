@@ -97,7 +97,7 @@ async function newPage(browser: Browser, baseURL: string | undefined, errors: st
 // Tests stay offline.
 export async function offline(context: BrowserContext) {
   await context.route(
-    (url) => url.hostname !== "localhost",
+    (url) => url.hostname !== "localhost" && url.protocol !== "blob:", // WebKit asks for those too
     (route) => route.fulfill({ status: 404, body: "" }),
   );
 }

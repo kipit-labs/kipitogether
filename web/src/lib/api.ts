@@ -156,8 +156,27 @@ export type Papers = {
   more: boolean;
 };
 
-/** ticket is what it seems to say, once it is read. */
-export type Paper = { id: string; title: string; status: "waiting" | "read" | "failed"; ticket?: Ticket };
+/** kind is what it seems to be once it is read, "" for none of these; ticket and receipt what it says as each. */
+export type Paper = {
+  id: string;
+  title: string;
+  status: "waiting" | "read" | "failed";
+  kind?: "" | "receipt" | "ticket";
+  ticket?: Ticket;
+  receipt?: Receipt;
+};
+
+/** What a receipt seems to say, each "" when not found; unsure are the fields that were a guess. */
+export type Receipt = {
+  shop: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  /** In minor units of currency, 0 for none. */
+  total: number;
+  /** "" when it doesn't say. */
+  currency: string;
+  unsure: ("date" | "total")[];
+};
 
 /** What a ticket seems to say, each "" when not found; unsure are the fields that were a guess. */
 export type Ticket = {

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePlan } from "@/features/trips/useTrip";
 import { api } from "@/lib/api";
 
-/** What kipitdocs takes as a ticket. */
+/** What kipitdocs takes. */
 export const ACCEPT = "application/pdf,image/jpeg,image/png";
 export const MAX_BYTES = 50 * 2 ** 20;
 

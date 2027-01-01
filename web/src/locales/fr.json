@@ -74,7 +74,7 @@
       "todo": "Tâche",
       "poll": "Question",
       "expense": "Dépense",
-      "ticket": "Billet"
+      "paper": "Photo ou fichier"
     },
     "dates": "Dates",
     "datesHint": "Si elles changent, chaque journée garde ses événements.",
@@ -206,21 +206,33 @@
   },
   "papers": {
     "title": "Billets et papiers",
-    "empty": "Aucun billet pour l'instant. Ajoutez-en un : son jour et ses heures iront dans le programme.",
-    "add": "Ajouter un billet",
-    "drop": "Déposez un billet ici",
+    "empty": "Rien pour l'instant. Ajoutez la photo d'un reçu ou d'un billet : nous la lisons, vous vérifiez.",
+    "add": "Ajouter une photo ou un fichier",
+    "drop": "Déposez une photo ou un fichier ici",
     "all": "Tout voir",
     "ticket": "Billet",
     "reading": "Lecture en cours. Cela peut prendre quelques secondes.",
-    "check": "Vérifiez le billet",
+    "check": "Qu'est-ce que c'est ?",
     "checkHint": "Voici ce que nous avons lu. Corrigez ce qui est faux. Le fichier est gardé dans kipitdocs.",
-    "unread": "Nous n'avons pas pu lire celui-ci : écrivez ce qu'il dit. Le fichier est gardé dans kipitdocs.",
+    "unread": "Nous n'avons pas pu lire celui-ci : choisissez ce que c'est. Le fichier est gardé dans kipitdocs.",
     "unsure": "Difficile à lire, vérifiez",
-    "otherDay": "Le billet dit {{date}}, qui n'est pas un jour de ce voyage. Choisissez-en un.",
+    "otherDay": "La date lue est {{date}}, qui n'est pas un jour de ce voyage. Choisissez-en un.",
     "noDay": "Aucune date trouvée. Choisissez le jour.",
     "spend": "Ajouter le prix au budget",
     "paid": "Le prix est dans le budget.",
     "save": "Ajouter au programme",
+    "as": {
+      "expense": "Dépense",
+      "event": "Événement",
+      "paper": "Juste garder"
+    },
+    "kept": "Il est avec les papiers du voyage, dans kipitdocs. Tout le monde dans le voyage peut l'y voir.",
+    "done": "Terminé",
+    "photo": "La photo ajoutée",
+    "whole": "Voir toute la photo",
+    "smaller": "Réduire la photo",
+    "otherMoney": "Le reçu dit {{amount}}. Écrivez le montant en {{currency}}.",
+    "noDate": "Aucune date trouvée. Vérifiez le jour.",
     "signInHint": "Pour voir les billets, reconnectez-vous avec kipitid.",
     "kind": {
       "train": "Train {{from}} → {{to}}",
@@ -383,6 +395,6 @@
     "kipitid_session_over": "Reconnectez-vous d'abord avec kipitid.",
     "app_away": "{{app}} ne répond pas. Réessayez dans quelques minutes.",
     "expense_refused": "kipitspend a refusé cette dépense. Vérifiez le montant et la date.",
-    "paper_refused": "kipitdocs a refusé ce fichier. Un billet est un fichier PDF, JPEG ou PNG de 50 Mo au plus."
+    "paper_refused": "kipitdocs a refusé ce fichier. Il prend les fichiers PDF, JPEG et PNG de 50 Mo au plus."
   }
 }
