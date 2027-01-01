@@ -18,7 +18,7 @@
 One Go binary with SQLite and the React app embedded, self-hosted, installed as a PWA on phones and desktops. Invite-only
 unless you open registration, English and French.
 
-**Status: version 1 is built**, and kipitspend's budget, kipitdocs's tickets, receipts and photos and kipitrek's hikes are in the trip, with the photos where they were taken. Next: the recap. See the [roadmap](ROADMAP.md).
+**Status: version 1 is built**, and kipitspend's budget, kipitdocs's tickets, receipts and photos and kipitrek's hikes are in the trip, with the photos where they were taken, and a recap once it is over. Next: the recap of the year. See the [roadmap](ROADMAP.md).
 
 - **Trips**, with dates or without them yet. Members are owners, editors or viewers.
 - **Polls**: dates (yes, maybe, no) or a yes / no question. Closing a date poll sets the trip's dates.
@@ -174,6 +174,16 @@ then sees the route, **where that person was at each time**, and the trip's phot
 taken: no GPS needed. Nothing is shown until they say so. They, or an owner of the trip, stop it at any time, and it goes when
 they leave the trip. Needs a kipitrek that gives recorded hikes.
 
+### The recap
+
+Once a trip is over, its overview opens with it in a few cards over the whole screen: the distance walked on the recorded hikes
+shown to it, the most liked photo, who did what, and what it cost. A card shows only when there is something to say. The cost by
+category needs kipitspend 0.23. "Share a picture" makes one for people outside of the trip, in the browser: the trip's name, who was
+there and the cost are left out until turned on, and the photo's own data, such as where it was taken, never goes with it.
+
+"Plan another trip" starts one from it, with the people, the to-dos and the ideas, and the plan if wanted. Whoever makes it owns
+it and brings their own friends only.
+
 ### Leaving kipitid
 
 One command takes kipitogether off kipitid and keeps everyone's account with their trips. It asks kipitid nothing, so it works once
@@ -263,6 +273,7 @@ are `{"error", "code", "params"}`.
 | POST | `/api/trips/{trip}/polls/{id}/close` | editor | Closes it; a `{choice}` of dates becomes the trip's. |
 | POST | `/api/trips/{trip}/polls/{id}/nudge` | editor | Reminds those who haven't answered, once a day. |
 | DELETE | `/api/trips/{trip}/polls/{id}` | editor | Deletes it. |
+| POST | `/api/trips/{trip}/again` | member | Makes the person [another trip](#the-recap) from this one: `{name, timeZone, people, todos, ideas, plan}` → `{id, without}`, `without` being the names of those who couldn't be added. |
 | GET | `/api/trips/{trip}/money` | member | Its [money in kipitspend](#the-budget): `{url, currency, budget, spent, canAdd, members, categories}`, or `null` when there is none to show. `app_away` when kipitspend doesn't answer, `kipitid_session_over` when the person must sign in with kipitid again. |
 | POST | `/api/trips/{trip}/expenses` | editor | Adds an expense there: `{date, amount, categoryId, note, paidBy, key}`, `amount` in minor units; once for a `key` (a ULID). |
 | GET | `/api/trips/{trip}/hikes` | editor | The person's own [planned hikes in kipitrek](#hikes), to add one: `{url, hikes}`, or `null` without a kipitrek for them. Errors as for its money. |

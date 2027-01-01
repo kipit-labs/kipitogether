@@ -141,7 +141,8 @@ export type Money = {
   canAdd: boolean;
   /** By their id there; a balance below zero is what they owe. */
   members: { id: string; name: string; me?: boolean; balance: number }[];
-  categories: { id: string; name: string }[];
+  /** spent is 0 for all of them from a kipitspend that doesn't say. */
+  categories: { id: string; name: string; spent?: number }[];
 };
 
 /** key is a ULID: sent again with it, the expense is added once. */
@@ -232,6 +233,9 @@ export type Walk = {
 
 export type NewTrip = Pick<Trip, "name" | "starts" | "ends" | "timeZone">;
 
+/** A trip made from another: what comes along. */
+export type Again = Pick<Trip, "name" | "timeZone"> & { people: boolean; todos: boolean; ideas: boolean; plan: boolean };
+
 export type PushDevice = { endpoint: string; name: string };
 
 const send = <T = void>(method: string, path: string, body?: unknown) =>
@@ -245,6 +249,8 @@ export const api = {
   trips: (signal?: AbortSignal) => request<Trip[]>("/trips", { signal }),
   trip: (id: string, signal?: AbortSignal) => request<Plan>(`/trips/${id}`, { signal }),
   addTrip: (trip: NewTrip) => send<Made>("POST", "/trips", trip),
+  /** Makes a trip from another; without are the names of those who couldn't be added. */
+  again: (trip: string, again: Again) => send<Made & { without: string[] }>("POST", `/trips/${trip}/again`, again),
   editTrip: (id: string, change: Partial<NewTrip> & { archived?: boolean }) => send("PATCH", `/trips/${id}`, change),
   deleteTrip: (id: string) => send("DELETE", `/trips/${id}`),
   /** Adds a friend, or changes a member's role. */

@@ -37,15 +37,15 @@ var (
 )
 
 type Service struct {
-	trips    domain.TripRepository
-	repo     domain.PlanRepository
-	editTrip func(ctx context.Context, me, id string, c trips.Change) error
-	push     *push.Service
-	clock    domain.Clock
+	trips  domain.TripRepository
+	repo   domain.PlanRepository
+	spaces *trips.Service
+	push   *push.Service
+	clock  domain.Clock
 }
 
 func NewService(repo domain.TripRepository, plan domain.PlanRepository, ts *trips.Service, ps *push.Service, clock domain.Clock) *Service {
-	return &Service{trips: repo, repo: plan, editTrip: ts.Edit, push: ps, clock: clock}
+	return &Service{trips: repo, repo: plan, spaces: ts, push: ps, clock: clock}
 }
 
 // plan is the trip whole, when me may do there what needs at least least.

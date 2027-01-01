@@ -97,6 +97,7 @@ var ownRoutes = map[string]access{
 	"POST /api/trips/{trip}/polls/{id}/close":      member,
 	"POST /api/trips/{trip}/polls/{id}/nudge":      member,
 	"DELETE /api/trips/{trip}/polls/{id}":          member,
+	"POST /api/trips/{trip}/again":                 member,
 	"GET /api/trips/{trip}/money":                  member,
 	"POST /api/trips/{trip}/expenses":              member,
 	"GET /api/trips/{trip}/hikes":                  member,

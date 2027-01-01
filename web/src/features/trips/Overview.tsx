@@ -23,10 +23,12 @@ import { Ask } from "@/features/polls/Ask";
 import { Nudge } from "@/features/polls/Nudge";
 import { Waiting } from "@/features/polls/Poll";
 import { count, missing } from "@/features/polls/state";
+import { GoAgain, Recap } from "@/features/recap/Recap";
 import { TodoSheet } from "@/features/todos/TodoSheet";
 import { TodoList } from "@/features/todos/Todos";
 import { api, type Poll } from "@/lib/api";
 import { useMe } from "@/lib/auth";
+import { phase } from "@/lib/dates";
 import { useDates, useNow } from "@/lib/useDates";
 
 import { nameOf } from "./names";
@@ -52,6 +54,7 @@ export function Overview() {
   const pick = () => picker.current?.click();
   const close = () => setAdding(undefined);
   const left = plan.todos.filter((x) => !x.done);
+  const over = phase(plan, date)?.is === "after";
   return (
     <>
       <TopBar
@@ -112,6 +115,7 @@ export function Overview() {
             </Button>
           </div>
         )}
+        {over && <Recap />}
         <ForYou />
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
           <Section
@@ -140,6 +144,7 @@ export function Overview() {
           <div className="space-y-4">
             <NextHike />
             <Budget onAdd={() => setAdding("expense")} />
+            {over && <GoAgain />}
             <Papers canAdd={canAddPaper} onPick={pick} onFile={setPaper} />
             <Section title={t("polls.title")}>
               {plan.polls.length === 0 ? (
