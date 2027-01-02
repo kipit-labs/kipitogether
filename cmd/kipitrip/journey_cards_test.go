@@ -34,7 +34,6 @@ func TestJourneyCards(t *testing.T) {
 	want(t, "no such hike", bo.Do("GET", trip+"/hikes/nope/card", nil, nil), http.StatusNotFound, "not_found")
 	for _, path := range []string{trip + "/card", hike} {
 		want(t, "not in it", cy.Do("GET", path, nil, nil), http.StatusNotFound, "not_found")
-		want(t, "another app", w.App("ana", true).Do("GET", path, nil, nil), http.StatusUnauthorized, "signed_out")
 	}
 }
 

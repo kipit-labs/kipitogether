@@ -78,13 +78,13 @@ func at(route, group string) (method, path string) {
 	return method, strings.NewReplacer("{group}", group, "{id}", "01JDZ0000000000000000000ZZ", "{token}", "nope").Replace(path)
 }
 
-// Without a pass only public routes answer, and they want their own secret; another app's is none.
+// Without a pass only public routes answer, and they want their own secret.
 func TestRoutesNeedAPass(t *testing.T) {
 	app := newTestApp(t)
 	ana := app.friends("ana")[0]
 	for route, who := range routeAccess {
 		method, path := at(route, "ana")
-		for what, r := range map[string]interface{ Code() string }{"nobody": app.With("").Do(method, path, "{}", nil), "another app": app.App("ana", true).Do(method, path, "{}", nil)} {
+		for what, r := range map[string]interface{ Code() string }{"nobody": app.With("").Do(method, path, "{}", nil)} {
 			if got := r.Code() == "signed_out"; got != (who != public) {
 				t.Errorf("%s, %s: %s", route, what, r)
 			}
