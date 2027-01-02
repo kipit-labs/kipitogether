@@ -116,9 +116,12 @@ func (l *leaving) reads(c *client) map[string]string {
 
 var avatars = regexp.MustCompile(`,"avatarId":"[^"]*"`)
 
+var atKipitid = regexp.MustCompile(`,"kipitid":"[^"]*"`)
+
 func same(t *testing.T, who string, before, after map[string]string) {
 	t.Helper()
 	for p, was := range before {
+		was = atKipitid.ReplaceAllString(was, "") // the spaces are the app's own now
 		if after[p] != was {
 			t.Errorf("%s reads %s\n%s\nwas\n%s", who, p, after[p], was)
 		}

@@ -137,6 +137,11 @@ take either of you off the trips you share.
 same ones later. This needs kipitid 0.15.0 or later. The plan, polls and to-dos stay in kipitrip. Deleting a
 trip here deletes its space at kipitid; one deleted there keeps its plan here.
 
+kipitid tells the others of a trip kept there of a poll to answer, and again on a nudge, in the one list of notifications it
+keeps for every kipit app (kipitworld shows it), until it is closed. It rings those who turned that on in kipitworld, and
+kipitrip's own pushes go to the others only; those of a changed time, a to-do due tomorrow and a trip starting tomorrow stay
+kipitrip's.
+
 kipitrip can wear kipitid's theme (0.12.0 or later): "Use this server's theme" on kipitrip, in Admin › Apps at
 kipitid. Off, or alone, it has its own.
 
@@ -194,6 +199,10 @@ there and the cost are left out until turned on, and the photo's own data, such 
 
 "Plan another trip" starts one from it, with the people, the to-dos, the packing list and the ideas, and the plan if wanted. Whoever makes it owns
 it and brings their own friends only.
+
+**In kipitworld**, the app that shows every kipit app in one, people use kipitrip without opening it. An admin lets it at
+kipitid: Sign-in › Manage apps › "Use other apps", *Everything*. It then uses kipitrip's own API as the person signed in there.
+Their account, sign-in and the admin pages stay out of its reach.
 
 ### Leaving kipitid
 

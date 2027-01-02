@@ -28,7 +28,7 @@ type Trip struct {
 	// Role is the reader's.
 	Role spaces.Role `json:"role"`
 	// Space is its id at kipitid, "" for one that is this app's alone.
-	Space string `json:"-"`
+	Space string `json:"kipitid,omitempty"`
 }
 
 // Can is spaces.ErrRole unless the reader may do what needs at least least.

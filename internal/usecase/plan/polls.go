@@ -33,6 +33,25 @@ type Range struct {
 	Ends   string `json:"ends"`
 }
 
+// notice is the type of what is told of polls.
+const notice = "poll"
+
+// tell tells people from asks poll, in kipitid's list, and push rings those it doesn't. Answered or not, it goes with the
+// poll's end.
+func (s *Service) tell(from string, t domain.Trip, poll domain.Poll, people []string, push func(people []string)) {
+	if s.notices == nil || t.Space == "" || len(people) == 0 {
+		push(people)
+		return
+	}
+	s.notices.Tell(domain.Notice{Type: notice, Space: t.Space, Thing: poll.ID, Item: poll.ID, From: from, To: people, Name: poll.Question}, push)
+}
+
+func (s *Service) untell(id string) {
+	if s.notices != nil {
+		s.notices.Withdraw(notice, id)
+	}
+}
+
 // Ask adds a poll and tells the others: of dates with ranges, of choices with those, a yes / no question with neither. It
 // returns its id.
 func (s *Service) Ask(ctx context.Context, me domain.User, trip, question string, ranges []Range, choices []string) (string, error) {
@@ -53,7 +72,7 @@ func (s *Service) Ask(ctx context.Context, me domain.User, trip, question string
 	if err := s.repo.AddPoll(ctx, trip, poll); err != nil {
 		return "", err
 	}
-	s.push.Asked(ctx, me, p.Trip, poll, others(p.Members, me.ID))
+	s.tell(me.ID, p.Trip, poll, others(p.Members, me.ID), func(people []string) { s.push.Asked(ctx, me, p.Trip, poll, people) })
 	return poll.ID, nil
 }
 
@@ -152,7 +171,11 @@ func (s *Service) Close(ctx context.Context, me, trip, id, choice string) error 
 			}
 		}
 	}
-	return s.repo.ClosePoll(ctx, trip, id, choice)
+	if err := s.repo.ClosePoll(ctx, trip, id, choice); err != nil {
+		return err
+	}
+	s.untell(id)
+	return nil
 }
 
 // Nudge reminds those who haven't answered, once a day at most.
@@ -171,7 +194,8 @@ func (s *Service) Nudge(ctx context.Context, me domain.User, trip, id string) er
 	} else if err != nil {
 		return err
 	}
-	s.push.Nudge(ctx, me, p.Trip, poll, others(poll.Missing(p.Members), me.ID))
+	missing := others(poll.Missing(p.Members), me.ID)
+	s.tell(me.ID, p.Trip, poll, missing, func(people []string) { s.push.Nudge(ctx, me, p.Trip, poll, people) })
 	return nil
 }
 
@@ -179,5 +203,9 @@ func (s *Service) DeletePoll(ctx context.Context, me, trip, id string) error {
 	if err := s.may(ctx, me, trip, spaces.Editor); err != nil {
 		return err
 	}
-	return s.repo.DeletePoll(ctx, trip, id)
+	if err := s.repo.DeletePoll(ctx, trip, id); err != nil {
+		return err
+	}
+	s.untell(id)
+	return nil
 }

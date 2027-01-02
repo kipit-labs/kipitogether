@@ -91,6 +91,17 @@ func (a *testApp) sentPushes() map[string]domain.PushMessage {
 	return out
 }
 
+// rung is sentPushes once kipitid answered whom it doesn't ring itself, and they have theirs: nobody after 3 s.
+func (a *testApp) rung() map[string]domain.PushMessage {
+	for range 300 {
+		if sent := a.sentPushes(); len(sent) > 0 {
+			return sent
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	return nil
+}
+
 const pushAt = "https://web.push.apple.com/"
 
 // notified turns notifications on for c, called name in sentPushes.

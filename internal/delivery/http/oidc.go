@@ -56,6 +56,19 @@ func (a *API) identity(id client.Identity) accounts.Identity {
 		Name: id.Name, Username: id.Username, Admin: id.Admin, IDToken: id.IDToken, SID: id.SID, AuthTime: id.AuthTime, MFA: id.MFA}
 }
 
+// fullPass is who kipitworld asks as: the same routes as for the web app, with a pass kipitid signed in place of a session.
+func (a *API) fullPass(ctx context.Context, token string) (accounts.Identity, error) {
+	id, err := a.oidc.VerifyFullPass(ctx, token)
+	switch {
+	case errors.Is(err, client.ErrRefused):
+		return accounts.Identity{}, accounts.ErrSignedOut
+	case err != nil:
+		a.log.Warn("can't check a pass", "err", err)
+		return accounts.Identity{}, accounts.ErrProviderUnavailable
+	}
+	return a.identity(id), nil
+}
+
 // home is the client module's held sign-ins as the link step of accountshttp.
 type home struct{ a *API }
 

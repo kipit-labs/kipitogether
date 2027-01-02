@@ -43,11 +43,15 @@ type Service struct {
 	spaces  *trips.Service
 	push    *push.Service
 	clock   domain.Clock
+	notices domain.Notices // nil: not connected (Connect)
 }
 
 func NewService(repo domain.TripRepository, plan domain.PlanRepository, packing domain.PackingRepository, ts *trips.Service, ps *push.Service, clock domain.Clock) *Service {
 	return &Service{trips: repo, repo: plan, packing: packing, spaces: ts, push: ps, clock: clock}
 }
+
+// Connect has kipitid tell people of the trips that are its spaces.
+func (s *Service) Connect(notices domain.Notices) { s.notices = notices }
 
 // plan is the trip whole, when me may do there what needs at least least.
 func (s *Service) plan(ctx context.Context, me, id string, least spaces.Role) (domain.Plan, error) {
