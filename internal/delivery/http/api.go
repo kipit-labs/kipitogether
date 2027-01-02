@@ -134,7 +134,12 @@ func (a *api) mountTrips(mux *http.ServeMux) {
 	// What is shown of a trip where people talk about it.
 	mux.HandleFunc("GET "+group+"/card", getting(a, func(r *http.Request) (cards.Trip, error) {
 		me, trip, _ := at(r)
-		return a.Cards.Trip(r.Context(), me, trip)
+		var card cards.Trip
+		err := a.again(r.Context(), func() (err error) { // shown in a chat as soon as it is made
+			card, err = a.Cards.Trip(r.Context(), me, trip)
+			return err
+		})
+		return card, err
 	}))
 	mux.HandleFunc("GET "+group+"/hikes/{id}/card", getting(a, func(r *http.Request) (cards.Hike, error) {
 		me, trip, id := at(r)

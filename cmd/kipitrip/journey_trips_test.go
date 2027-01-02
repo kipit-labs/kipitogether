@@ -305,14 +305,16 @@ func TestJourneyCalendar(t *testing.T) {
 func TestTripJustMade(t *testing.T) {
 	w := newTestApp(t)
 	ana := w.friends("ana", "bo")[0]
-	var id string
-	if err := w.ActOnSpaces(func(s *spaces.Service) (err error) {
-		id, err = s.Create(t.Context(), ana.id, spaces.Space{Name: "Vercors", Kind: spaces.Trip})
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if p := read(t, ana, "/api/groups/"+id); p.Name != "Vercors" {
-		t.Errorf("read %+v", p)
+	for _, page := range []string{"", "/card"} {
+		var id string
+		if err := w.ActOnSpaces(func(s *spaces.Service) (err error) {
+			id, err = s.Create(t.Context(), ana.id, spaces.Space{Name: "Vercors", Kind: spaces.Trip})
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if p := read(t, ana, "/api/groups/"+id+page); p.Name != "Vercors" {
+			t.Errorf("read %s %+v", page, p)
+		}
 	}
 }
