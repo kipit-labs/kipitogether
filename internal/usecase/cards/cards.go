@@ -1,13 +1,11 @@
-// Package cards says a trip, or a hike or a poll of it, in a few words: what another kipit app shows of it where people
-// talk about it. Only to someone in the trip, as anything of it.
+// Package cards says a trip, or a hike or a poll of it, in a few words: what is shown of it where people talk about it. Only
+// to someone in the trip, as anything of it.
 package cards
 
 import (
 	"context"
 	"math"
 	"time"
-
-	"github.com/kipit-labs/kipitid/social/spaces"
 
 	"github.com/kipit-labs/kipitrip/internal/domain"
 )
@@ -33,29 +31,15 @@ type Name struct {
 	Ends   string `json:"ends"`
 }
 
-// Listed is one of the person's trips. Space is its id at kipitid, which every app knows it by, "" for one that is this
-// app's alone; CanEdit is whether they may add to it.
-type Listed struct {
-	Name
-	Space   string `json:"space"`
-	CanEdit bool   `json:"canEdit"`
-}
-
 // Trip is a trip's card.
 type Trip struct {
 	Name
-	Members []Member `json:"members"`
+	Members []domain.Person `json:"members"`
 	// Next is what comes next in the plan, nil without dates or once it is over.
 	Next  *Next      `json:"next"`
 	Hikes []HikeName `json:"hikes"`
-	// Polls are those still open, but for those of choices: the apps reading this don't know them yet.
+	// Polls are those still open.
 	Polls []PollName `json:"polls"`
-}
-
-// Member is someone in the trip; AvatarID is their id at kipitid, "" for an account that isn't there.
-type Member struct {
-	Name     string `json:"name"`
-	AvatarID string `json:"avatarId"`
 }
 
 // Next is an event: Starts is the clock on the wall there, "" for none.
@@ -91,7 +75,7 @@ type PollName struct {
 type Poll struct {
 	PollName
 	Trip Name `json:"trip"`
-	// Dates is whether its options are days; without, its only option is the question.
+	// Dates is whether its options are days; without, they are choices, or its only one is the question.
 	Dates   bool     `json:"dates"`
 	Options []Option `json:"options"`
 	Closed  bool     `json:"closed"`
@@ -113,26 +97,14 @@ type Option struct {
 	Mine   domain.Answer `json:"mine"`
 }
 
-// List are the trips me is in, in their own order, those archived left out.
-func (s *Service) List(ctx context.Context, me string) ([]Listed, error) {
-	list, err := s.trips.ListTrips(ctx, me)
-	out := []Listed{}
-	for _, t := range list {
-		if t.ArchivedAt == nil {
-			out = append(out, Listed{Name: nameOf(t), Space: t.Space, CanEdit: t.Can(spaces.Editor) == nil})
-		}
-	}
-	return out, err
-}
-
 func (s *Service) Trip(ctx context.Context, me, id string) (Trip, error) {
 	p, err := s.trips.GetPlan(ctx, me, id)
 	if err != nil {
 		return Trip{}, err
 	}
-	c := Trip{Name: nameOf(p.Trip), Members: []Member{}, Next: next(p, s.clock.Now()), Hikes: []HikeName{}, Polls: []PollName{}}
+	c := Trip{Name: nameOf(p.Trip), Members: []domain.Person{}, Next: next(p, s.clock.Now()), Hikes: []HikeName{}, Polls: []PollName{}}
 	for _, m := range p.Members {
-		c.Members = append(c.Members, Member{Name: m.Person.Name, AvatarID: m.Person.AvatarID})
+		c.Members = append(c.Members, m.Person)
 	}
 	for _, e := range p.Events {
 		if e.Hike != nil {
@@ -140,7 +112,7 @@ func (s *Service) Trip(ctx context.Context, me, id string) (Trip, error) {
 		}
 	}
 	for _, o := range p.Polls {
-		if !o.Closed && !o.Choices() {
+		if !o.Closed {
 			c.Polls = append(c.Polls, PollName{ID: o.ID, Question: o.Question})
 		}
 	}
@@ -162,14 +134,13 @@ func (s *Service) Hike(ctx context.Context, me, trip, event string) (Hike, error
 	return Hike{}, domain.ErrNotFound
 }
 
-// Poll is ErrNotFound for one of choices too, which an app that doesn't know them would show as the question many times.
 func (s *Service) Poll(ctx context.Context, me, trip, id string) (Poll, error) {
 	p, err := s.trips.GetPlan(ctx, me, trip)
 	if err != nil {
 		return Poll{}, err
 	}
 	for _, o := range p.Polls {
-		if o.ID == id && !o.Choices() {
+		if o.ID == id {
 			return poll(p, o, me), nil
 		}
 	}

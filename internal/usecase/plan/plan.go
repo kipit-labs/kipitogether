@@ -4,6 +4,7 @@ package plan
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -13,8 +14,6 @@ import (
 
 	"github.com/kipit-labs/kipitrip/internal/domain"
 	"github.com/kipit-labs/kipitrip/internal/ids"
-	"github.com/kipit-labs/kipitrip/internal/usecase/push"
-	"github.com/kipit-labs/kipitrip/internal/usecase/trips"
 )
 
 const (
@@ -22,7 +21,7 @@ const (
 	maxPlace = 200
 	maxNote  = 2000
 	maxDay   = 366
-	// maxItems bounds each of a trip's lists: the web app reads them whole.
+	// maxItems bounds each of a trip's lists: the screens read them whole.
 	maxItems = 500
 )
 
@@ -40,18 +39,13 @@ type Service struct {
 	trips   domain.TripRepository
 	repo    domain.PlanRepository
 	packing domain.PackingRepository
-	spaces  *trips.Service
-	push    *push.Service
+	notices domain.Notices
 	clock   domain.Clock
-	notices domain.Notices // nil: not connected (Connect)
 }
 
-func NewService(repo domain.TripRepository, plan domain.PlanRepository, packing domain.PackingRepository, ts *trips.Service, ps *push.Service, clock domain.Clock) *Service {
-	return &Service{trips: repo, repo: plan, packing: packing, spaces: ts, push: ps, clock: clock}
+func NewService(repo domain.TripRepository, plan domain.PlanRepository, packing domain.PackingRepository, notices domain.Notices, clock domain.Clock) *Service {
+	return &Service{trips: repo, repo: plan, packing: packing, notices: notices, clock: clock}
 }
-
-// Connect has kipitid tell people of the trips that are its spaces.
-func (s *Service) Connect(notices domain.Notices) { s.notices = notices }
 
 // plan is the trip whole, when me may do there what needs at least least.
 func (s *Service) plan(ctx context.Context, me, id string, least spaces.Role) (domain.Plan, error) {
@@ -146,7 +140,7 @@ func (s *Service) SaveEvent(ctx context.Context, me, trip, id string, in EventEd
 	}
 	if in.Tell && i >= 0 && e.Day > 0 {
 		if was := p.Events[i]; was.Day != e.Day || was.Starts != e.Starts || was.Ends != e.Ends || was.Place != e.Place {
-			s.push.Changed(ctx, p.Trip, e, others(p.Members, me))
+			s.tell(domain.Notice{Type: domain.NoticeMoved, Group: trip, Thing: id, Item: fmt.Sprintf("%s %d", id, e.Version+1), From: me, Name: e.Title}, others(p.Members, me))
 		}
 	}
 	return id, nil
@@ -156,7 +150,11 @@ func (s *Service) DeleteEvent(ctx context.Context, me, trip, id string) error {
 	if err := s.may(ctx, me, trip, spaces.Editor); err != nil {
 		return err
 	}
-	return s.repo.DeleteEvent(ctx, trip, id)
+	if err := s.repo.DeleteEvent(ctx, trip, id); err != nil {
+		return err
+	}
+	s.notices.Withdraw(domain.NoticeMoved, id)
+	return nil
 }
 
 // VoteEvent says whether me wants it.
@@ -190,7 +188,13 @@ func (s *Service) SaveTodo(ctx context.Context, me, trip string, t domain.Todo) 
 	} else if t.Version < 1 {
 		return "", domain.ErrChangedSince
 	}
-	return t.ID, s.repo.SaveTodo(ctx, trip, t)
+	if err := s.repo.SaveTodo(ctx, trip, t); err != nil {
+		return "", err
+	}
+	if i := slices.IndexFunc(p.Todos, func(o domain.Todo) bool { return o.ID == t.ID }); i >= 0 && (p.Todos[i].Due != t.Due || p.Todos[i].Person != t.Person) {
+		s.notices.Withdraw(domain.NoticeDue, t.ID)
+	}
+	return t.ID, nil
 }
 
 // SetTodoDone ticks a to-do off, or takes that back: an editor any, a viewer their own.
@@ -204,14 +208,31 @@ func (s *Service) SetTodoDone(ctx context.Context, me, trip, id string, done boo
 			return err
 		}
 	}
-	return s.repo.SetTodoDone(ctx, trip, id, done)
+	if err := s.repo.SetTodoDone(ctx, trip, id, done); err != nil {
+		return err
+	}
+	if done {
+		s.notices.Withdraw(domain.NoticeDue, id)
+	}
+	return nil
 }
 
 func (s *Service) DeleteTodo(ctx context.Context, me, trip, id string) error {
 	if err := s.may(ctx, me, trip, spaces.Editor); err != nil {
 		return err
 	}
-	return s.repo.DeleteTodo(ctx, trip, id)
+	if err := s.repo.DeleteTodo(ctx, trip, id); err != nil {
+		return err
+	}
+	s.notices.Withdraw(domain.NoticeDue, id)
+	return nil
+}
+
+// tell tells people of n, unless there is nobody to.
+func (s *Service) tell(n domain.Notice, people []string) {
+	if n.To = people; len(people) > 0 {
+		s.notices.Tell(n)
+	}
 }
 
 func isMember(p domain.Plan, id string) bool {

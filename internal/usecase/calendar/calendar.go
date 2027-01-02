@@ -5,6 +5,7 @@ package calendar
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -41,28 +42,25 @@ func (s *Service) Remove(ctx context.Context, me string) error {
 // Feed is the calendar behind token, as iCalendar (RFC 5545): the trips its owner is in now, those without dates left
 // out. ErrNotFound for a link no more, or of someone banned.
 func (s *Service) Feed(ctx context.Context, token string) (string, error) {
-	u, err := s.repo.UserOfCalendar(ctx, token)
+	me, err := s.repo.UserOfCalendar(ctx, token)
 	if err != nil {
 		return "", err
 	}
-	if u.BannedAt != nil || u.KipitidBanned {
-		return "", domain.ErrNotFound
-	}
-	list, err := s.trips.ListTrips(ctx, u.ID)
+	list, err := s.trips.ListTrips(ctx, me)
 	if err != nil {
 		return "", err
 	}
 	c := &ics{stamp: s.clock.Now().UTC().Format(utc)}
 	c.line("BEGIN", "VCALENDAR")
 	c.line("VERSION", "2.0")
-	c.line("PRODID", "-//kipit-labs//kipitrip//EN")
-	c.line("X-WR-CALNAME", "kipitrip")
+	c.line("PRODID", "-//kipit-labs//Trip//EN")
+	c.line("X-WR-CALNAME", "Trip")
 	for _, t := range list {
 		if t.Starts == "" {
 			continue
 		}
-		p, err := s.trips.GetPlan(ctx, u.ID, t.ID)
-		if domain.IsKind(err, domain.ErrNotFound) {
+		p, err := s.trips.GetPlan(ctx, me, t.ID)
+		if errors.Is(err, domain.ErrNotFound) {
 			continue // left meanwhile
 		} else if err != nil {
 			return "", err
@@ -108,8 +106,7 @@ func (c *ics) text(name, value string) {
 
 func (c *ics) event(id string, times func(), title, place, note string) {
 	c.line("BEGIN", "VEVENT")
-	// The app's first name stays here: with another, calendars that hold these events would see new ones.
-	c.line("UID", id+"@kipitogether")
+	c.line("UID", id+"@kipit")
 	c.line("DTSTAMP", c.stamp)
 	times()
 	c.text("SUMMARY", title)

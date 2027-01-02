@@ -1,5 +1,4 @@
-# Local run of the release image: docker compose up --build, then open
-# http://localhost:8080 and take the setup token from `docker compose logs`.
+# Local run of the image: docker compose up --build, with a kipitid that has a client for it (README.md). kipitworld shows it.
 services:
   kipitrip:
     build: .
@@ -7,7 +6,9 @@ services:
     ports:
       - "8080:8080"
     environment:
-      KIPITRIP_APP_URL: http://localhost:8080
+      KIPITRIP_OIDC_ISSUER: ${KIPITRIP_OIDC_ISSUER}
+      KIPITRIP_OIDC_CLIENT_ID: ${KIPITRIP_OIDC_CLIENT_ID}
+      KIPITRIP_OIDC_CLIENT_SECRET: ${KIPITRIP_OIDC_CLIENT_SECRET}
     volumes:
       - kipitrip-data:/data
     restart: unless-stopped

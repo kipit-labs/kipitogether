@@ -60,7 +60,7 @@ func addHike(ctx context.Context, tx bun.Tx, e domain.Event) error {
 func readHikes(ctx context.Context, tx bun.Tx, trip string) (map[string]*domain.Hike, error) {
 	var rows []hikeRow
 	if err := tx.NewSelect().Model(&rows).Column("event_id", "owner_id", "hike").
-		Where("event_id IN (SELECT id FROM events WHERE trip_id = ?)", trip).Scan(ctx); err != nil {
+		Where("event_id IN (SELECT id FROM events WHERE group_id = ?)", trip).Scan(ctx); err != nil {
 		return nil, err
 	}
 	out := map[string]*domain.Hike{}
@@ -74,7 +74,7 @@ func readHikes(ctx context.Context, tx bun.Tx, trip string) (map[string]*domain.
 	return out, nil
 }
 
-const ofTrip = "event_id = ? AND event_id IN (SELECT id FROM events WHERE trip_id = ?)"
+const ofTrip = "event_id = ? AND event_id IN (SELECT id FROM events WHERE group_id = ?)"
 
 func (s *Store) EventHike(ctx context.Context, trip, event string) (domain.Hike, error) {
 	var r hikeRow

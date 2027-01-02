@@ -38,7 +38,7 @@ func TestMigrateSnapshotsAndRefusesNewer(t *testing.T) {
 		b, _ := fs.ReadFile(migrations, "migrations/"+e.Name())
 		released[e.Name()] = &fstest.MapFile{Data: b}
 	}
-	db, err := openDB(ctx, path, released)
+	db, err := openDB(ctx, path, released, adopt)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,15 +47,15 @@ func TestMigrateSnapshotsAndRefusesNewer(t *testing.T) {
 	for k, v := range released {
 		next[k] = v
 	}
-	if db, err = openDB(ctx, path, next); err != nil {
+	if db, err = openDB(ctx, path, next, adopt); err != nil {
 		t.Fatal(err)
 	}
 	_ = db.Close()
-	snap := fmt.Sprintf("%s.pre-migrate-%d", path, len(entries))
+	snap := fmt.Sprintf("%s.pre-migrate-%d", path, len(entries)+1)
 	if _, err := os.Stat(snap); err != nil {
 		t.Fatalf("no snapshot before migrating: %v", err)
 	}
-	if _, err := openDB(ctx, path, released); err == nil || !strings.Contains(err.Error(), "restore "+snap) {
+	if _, err := openDB(ctx, path, released, adopt); err == nil || !strings.Contains(err.Error(), "restore "+snap) {
 		t.Fatalf("an older binary on a newer database: %v", err)
 	}
 }

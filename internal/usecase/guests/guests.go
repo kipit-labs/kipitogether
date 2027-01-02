@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -50,7 +51,10 @@ func NewService(trips domain.TripRepository, plan domain.PlanRepository, packing
 }
 
 // Made is a guest and the secret of their link, given this once: only its hash is kept.
-type Made struct{ ID, Token string }
+type Made struct {
+	ID    string `json:"id"`
+	Token string `json:"token"`
+}
 
 // Invite adds a guest to a trip me owns.
 func (s *Service) Invite(ctx context.Context, me, trip, name string) (Made, error) {
@@ -121,7 +125,7 @@ func hash(token string) string {
 // of is the guest behind token, and the trip whole.
 func (s *Service) of(ctx context.Context, token string) (domain.Guest, domain.Plan, error) {
 	g, p, err := s.repo.GuestOf(ctx, hash(token))
-	if domain.IsKind(err, domain.ErrNotFound) || err == nil && s.over(p.Trip, g.Until) {
+	if errors.Is(err, domain.ErrNotFound) || err == nil && s.over(p.Trip, g.Until) {
 		return g, p, ErrLink
 	}
 	return g, p, err
