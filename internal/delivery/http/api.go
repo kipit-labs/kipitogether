@@ -113,14 +113,18 @@ func getting[T any](a *api, do func(r *http.Request) (T, error)) http.HandlerFun
 func (a *api) mountTrips(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+group, getting(a, func(r *http.Request) (domain.Plan, error) {
 		me, trip, _ := at(r)
-		return a.Trips.Plan(r.Context(), me, trip)
+		var p domain.Plan
+		err := a.again(r.Context(), func() (err error) { // its page opens as soon as it is made
+			p, err = a.Trips.Plan(r.Context(), me, trip)
+			return err
+		})
+		return p, err
 	}))
 	mux.HandleFunc("PATCH "+group, with(a, func(r *http.Request, in struct{ TimeZone *string }) error {
 		me, trip, _ := at(r)
 		if in.TimeZone == nil {
 			return domain.ErrInvalid
 		}
-		// The screens say it of a trip just made.
 		return a.again(r.Context(), func() error { return a.Trips.SetTimeZone(r.Context(), me, trip, *in.TimeZone) })
 	}))
 	mux.HandleFunc("POST "+group+"/again", with(a, func(r *http.Request, in plan.Again) error {

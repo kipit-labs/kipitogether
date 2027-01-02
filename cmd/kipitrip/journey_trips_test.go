@@ -300,3 +300,19 @@ func TestJourneyCalendar(t *testing.T) {
 	want(t, "taken away", ana.Do("DELETE", "/api/me/calendar", nil, nil), http.StatusNoContent)
 	want(t, "no more", anon.Do("GET", second, nil, nil), http.StatusNotFound)
 }
+
+// A trip made a moment ago at kipitid opens before the sync says it is there.
+func TestTripJustMade(t *testing.T) {
+	w := newTestApp(t)
+	ana := w.friends("ana", "bo")[0]
+	var id string
+	if err := w.ActOnSpaces(func(s *spaces.Service) (err error) {
+		id, err = s.Create(t.Context(), ana.id, spaces.Space{Name: "Vercors", Kind: spaces.Trip})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if p := read(t, ana, "/api/groups/"+id); p.Name != "Vercors" {
+		t.Errorf("read %+v", p)
+	}
+}
