@@ -160,6 +160,6 @@ type CalendarRepository interface {
 	CalendarToken(ctx context.Context, user string) (string, error)
 	// SetCalendarToken replaces it, "" for none any more.
 	SetCalendarToken(ctx context.Context, user, token string) error
-	// UserOfCalendar is whose link token is.
-	UserOfCalendar(ctx context.Context, token string) (User, error)
+	// UserOfCalendar is whose link token is; ErrNotFound for no one's, or someone banned.
+	UserOfCalendar(ctx context.Context, token string) (string, error)
 }

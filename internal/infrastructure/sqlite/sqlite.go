@@ -23,10 +23,8 @@ type Store struct {
 	db *bun.DB
 }
 
-var (
-	_ domain.AccountRepository = (*Store)(nil)
-	_ domain.SettingRepository = (*Store)(nil)
-)
+// DB is the database itself, for what every kipit app keeps in it (backend.New).
+func (s *Store) DB() *sql.DB { return s.db.DB }
 
 // Open opens (or creates) the database at path and applies pending migrations.
 func Open(ctx context.Context, path string) (*Store, error) {
@@ -34,7 +32,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	sqldb, err := openDB(ctx, path, sub)
+	sqldb, err := openDB(ctx, path, sub, adopt)
 	if err != nil {
 		return nil, err
 	}
@@ -42,30 +40,6 @@ func Open(ctx context.Context, path string) (*Store, error) {
 }
 
 func (s *Store) Close() error { return s.db.Close() }
-
-// Setting is the server's own value of key, "" when unset.
-func (s *Store) Setting(ctx context.Context, key string) (string, error) {
-	var v string
-	err := s.db.NewSelect().Table("settings").Column("value").Where("key = ?", key).Scan(ctx, &v)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
-	}
-	return v, err
-}
-
-func (s *Store) SetSetting(ctx context.Context, key, value string) error {
-	return setSetting(ctx, s.db, key, value)
-}
-
-func setSetting(ctx context.Context, db bun.IDB, key, value string) error {
-	_, err := db.ExecContext(ctx, "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-		key, value)
-	return err
-}
-
-func now() time.Time {
-	return time.Now().UTC().Truncate(time.Microsecond)
-}
 
 // stamp is a time as the store keeps it.
 func stamp(t time.Time) time.Time { return t.UTC().Truncate(time.Microsecond) }
@@ -79,15 +53,6 @@ func affected(res sql.Result, err error) error {
 		return domain.ErrNotFound
 	}
 	return nil
-}
-
-// tsp is stamp for a time that may be unset.
-func tsp(t *time.Time) *time.Time {
-	if t == nil {
-		return nil
-	}
-	v := stamp(*t)
-	return &v
 }
 
 func mapErr(err error) error {

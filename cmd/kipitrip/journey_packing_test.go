@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kipit-labs/kipitid/client/backend/backendtest"
 	"github.com/kipit-labs/kipitid/social/spaces"
 
 	"github.com/kipit-labs/kipitrip/internal/domain"
@@ -14,21 +15,21 @@ import (
 )
 
 func TestJourneyPacking(t *testing.T) {
-	w := connected(t)
-	c := w.friends("Ana", "Bo", "Cy", "Di")
+	w := newTestApp(t)
+	c := w.friends("ana", "bo", "cy", "di")
 	ana, bo, cy, di := c[0], c[1], c[2], c[3]
-	trip := newTrip(t, ana, map[string]any{"name": "Belledonne"})
-	w.join(ana, trip, "bo", spaces.Editor)
-	w.join(ana, trip, "cy", spaces.Viewer)
-	idBo, idCy := w.idOf("sub-bo"), w.idOf("sub-cy")
-	sam, guest := w.app.invited(t, ana, trip, "Sam")
+	trip := w.trip(ana, "Belledonne", days{})
+	w.in(ana, trip, "bo", spaces.Editor)
+	w.in(ana, trip, "cy", spaces.Viewer)
+	idBo, idCy := "bo", "cy"
+	sam, guest := w.invited(t, ana, trip, "Sam")
 
 	tent := add(t, bo, trip+"/packing", map[string]any{"text": " Tent ", "shared": true})
 	torch := add(t, bo, trip+"/packing", map[string]any{"text": "Head torch"})
-	put := func(c *client, id, what string, v any) response {
-		return c.do("PUT", trip+"/packing/"+id+"/"+what, map[string]any{what: v}, nil)
+	put := func(c *client, id, what string, v any) backendtest.Response {
+		return c.Do("PUT", trip+"/packing/"+id+"/"+what, map[string]any{what: v}, nil)
 	}
-	ok := func(what string, r response) {
+	ok := func(what string, r backendtest.Response) {
 		t.Helper()
 		want(t, what, r, http.StatusNoContent)
 	}
@@ -46,13 +47,13 @@ func TestJourneyPacking(t *testing.T) {
 	}
 
 	// An editor writes the list; a viewer only says what they bring.
-	want(t, "a viewer adds", cy.do("POST", trip+"/packing", map[string]any{"text": "x"}, nil), http.StatusForbidden, "forbidden_role")
-	want(t, "a viewer deletes", cy.do("DELETE", trip+"/packing/"+tent, nil, nil), http.StatusForbidden, "forbidden_role")
+	want(t, "a viewer adds", cy.Do("POST", trip+"/packing", map[string]any{"text": "x"}, nil), http.StatusForbidden, "forbidden_role")
+	want(t, "a viewer deletes", cy.Do("DELETE", trip+"/packing/"+tent, nil, nil), http.StatusForbidden, "forbidden_role")
 	want(t, "a viewer gives", put(cy, tent, "person", idBo), http.StatusForbidden, "forbidden_role")
-	want(t, "no text", bo.do("POST", trip+"/packing", map[string]any{"text": " "}, nil), http.StatusBadRequest)
-	want(t, "too long", bo.do("POST", trip+"/packing", map[string]any{"text": strings.Repeat("x", 1000)}, nil), http.StatusBadRequest)
-	for what, r := range map[string]response{
-		"adds": di.do("POST", trip+"/packing", map[string]any{"text": "x"}, nil), "deletes": di.do("DELETE", trip+"/packing/"+tent, nil, nil),
+	want(t, "no text", bo.Do("POST", trip+"/packing", map[string]any{"text": " "}, nil), http.StatusBadRequest)
+	want(t, "too long", bo.Do("POST", trip+"/packing", map[string]any{"text": strings.Repeat("x", 1000)}, nil), http.StatusBadRequest)
+	for what, r := range map[string]backendtest.Response{
+		"adds": di.Do("POST", trip+"/packing", map[string]any{"text": "x"}, nil), "deletes": di.Do("DELETE", trip+"/packing/"+tent, nil, nil),
 		"gives": put(di, tent, "person", ""), "brings": put(di, tent, "mine", true), "packs": put(di, torch, "packed", true),
 	} {
 		want(t, "a stranger "+what, r, http.StatusNotFound, "not_found")
@@ -72,7 +73,7 @@ func TestJourneyPacking(t *testing.T) {
 	ok("bo brings it instead", put(bo, tent, "person", idBo)) // in nobody's bag then
 	is(tent, idBo)
 	want(t, "cy packs bo's", put(cy, tent, "packed", true), http.StatusForbidden, "forbidden_role")
-	want(t, "someone not there", put(bo, tent, "person", w.idOf("sub-di")), http.StatusBadRequest, "not_member")
+	want(t, "someone not there", put(bo, tent, "person", "di"), http.StatusBadRequest, "not_member")
 
 	// What everyone brings is in each one's own bag.
 	want(t, "one for all", put(bo, torch, "mine", true), http.StatusBadRequest, "thing_not_shared")
@@ -82,8 +83,8 @@ func TestJourneyPacking(t *testing.T) {
 	is(torch, "", idBo, idCy)
 
 	// A guest does as a viewer, and is told names, never ids.
-	as := func(id, what string, v bool) response {
-		return guest.do("PUT", "/api/guest/packing/"+id+"/"+what, map[string]any{what: v}, nil)
+	as := func(id, what string, v bool) backendtest.Response {
+		return guest.Do("PUT", "/api/public/guest/packing/"+id+"/"+what, map[string]any{what: v}, nil)
 	}
 	want(t, "the guest takes bo's", as(tent, "mine", true), http.StatusConflict, "thing_taken")
 	want(t, "the guest packs bo's", as(tent, "packed", true), http.StatusNotFound, "not_found")
@@ -105,29 +106,29 @@ func TestJourneyPacking(t *testing.T) {
 	want(t, "cy takes the guest's", put(cy, tent, "mine", true), http.StatusConflict, "thing_taken")
 
 	// Nothing of another trip is reached through this one.
-	other := newTrip(t, ana, map[string]any{"name": "Vercors"})
+	other := w.trip(ana, "Vercors", days{})
 	theirs := add(t, ana, other+"/packing", map[string]any{"text": "Rope", "shared": true})
-	for what, r := range map[string]response{
+	for what, r := range map[string]backendtest.Response{
 		"gives": put(bo, theirs, "person", idBo), "brings": put(bo, theirs, "mine", true), "packs": put(bo, theirs, "packed", true),
-		"deletes": bo.do("DELETE", trip+"/packing/"+theirs, nil, nil), "brings as a guest": as(theirs, "mine", true), "packs as a guest": as(theirs, "packed", true),
+		"deletes": bo.Do("DELETE", trip+"/packing/"+theirs, nil, nil), "brings as a guest": as(theirs, "mine", true), "packs as a guest": as(theirs, "packed", true),
 	} {
 		want(t, what+" another trip's", r, http.StatusNotFound, "not_found")
 	}
 
 	// Who leaves, member or guest, brings nothing anymore, and another may.
-	want(t, "the guest is out", ana.do("DELETE", trip+"/guests/"+sam, nil, nil), http.StatusNoContent)
+	want(t, "the guest is out", ana.Do("DELETE", trip+"/guests/"+sam, nil, nil), http.StatusNoContent)
 	is(tent, "")
 	ok("cy brings it", put(cy, tent, "mine", true))
-	want(t, "cy is out", ana.do("DELETE", trip+"/members/"+idCy, nil, nil), http.StatusNoContent)
+	w.out(trip, idCy)
 	is(tent, "")
 	is(torch, "", idBo)
 	ok("bo brings it", put(bo, tent, "mine", true))
 	is(tent, idBo)
 
-	ok("deleted", bo.do("DELETE", trip+"/packing/"+torch, nil, nil))
-	want(t, "deleted twice", bo.do("DELETE", trip+"/packing/"+torch, nil, nil), http.StatusNotFound)
+	ok("deleted", bo.Do("DELETE", trip+"/packing/"+torch, nil, nil))
+	want(t, "deleted twice", bo.Do("DELETE", trip+"/packing/"+torch, nil, nil), http.StatusNotFound)
 	for i := range 499 {
 		add(t, bo, trip+"/packing", map[string]any{"text": fmt.Sprint("thing ", i)})
 	}
-	want(t, "too many", bo.do("POST", trip+"/packing", map[string]any{"text": "x"}, nil), http.StatusBadRequest, "trip_full")
+	want(t, "too many", bo.Do("POST", trip+"/packing", map[string]any{"text": "x"}, nil), http.StatusBadRequest, "trip_full")
 }

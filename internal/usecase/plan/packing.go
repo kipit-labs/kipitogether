@@ -2,6 +2,7 @@ package plan
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"github.com/kipit-labs/kipitid/social/spaces"
@@ -87,7 +88,7 @@ func Bring(ctx context.Context, repo domain.PackingRepository, p domain.Plan, id
 	case !mine:
 		return repo.SetThingPerson(ctx, p.ID, id, "")
 	}
-	if err := repo.TakeThing(ctx, p.ID, id, who); domain.IsKind(err, domain.ErrConflict) {
+	if err := repo.TakeThing(ctx, p.ID, id, who); errors.Is(err, domain.ErrConflict) {
 		return ErrTaken
 	} else if err != nil {
 		return err

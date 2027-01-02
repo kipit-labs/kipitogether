@@ -1,5 +1,5 @@
-// Package trips holds the trips people share: each is a space, kipitid's when its owner's account is linked there, else the
-// app's own. The rules of who may do what to it are the spaces package's either way.
+// Package trips reads the trips people are in, which are kipitid's groups, and keeps what it doesn't know of them: the time
+// zone, and how far off people's cameras were.
 package trips
 
 import (
@@ -11,158 +11,69 @@ import (
 	"github.com/kipit-labs/kipitrip/internal/domain"
 )
 
+const maxID = 64
+
+// maxClock is the most a camera is off by, in minutes: a day, the other side of the world and more.
+const maxClock = 24 * 60
+
 var (
 	ErrTimeZone = domain.Coded(domain.ErrInvalid, "invalid_time_zone", "not a time zone")
-	// ErrOnItsWay is a trip kipitid made and the app couldn't pull yet: its next sync brings it.
-	ErrOnItsWay = domain.Coded(domain.ErrUnavailable, "trip_on_its_way", "the trip is made: it shows here in a few minutes")
+	ErrClock    = domain.Coded(domain.ErrInvalid, "invalid_clock", "a camera is off by a day at most")
 )
 
-// Spaces acts on spaces: spaces.Service on the app's own store, or client.Spaces at kipitid.
-type Spaces interface {
-	Create(ctx context.Context, by string, sp spaces.Space) (string, error)
-	Edit(ctx context.Context, by, id string, c spaces.Change) error
-	SetMember(ctx context.Context, by, id, person string, role spaces.Role) error
-	RemoveMember(ctx context.Context, by, id, person string) error
-	Delete(ctx context.Context, by, id string) error
-}
-
 type Service struct {
-	repo domain.TripRepository
-	// own acts on the app's own trips, kipitid (nil when not connected) on its.
-	own, kipitid Spaces
-	// drop deletes a trip here, once its space is no more.
-	drop func(ctx context.Context, id string) error
+	repo   domain.TripRepository
+	clocks domain.ClockRepository
 }
 
-func NewService(repo domain.TripRepository, own, kipitid Spaces, drop func(ctx context.Context, id string) error) *Service {
-	return &Service{repo: repo, own: own, kipitid: kipitid, drop: drop}
-}
-
-// spaceOf is what acts on t's space, and its id there.
-func (s *Service) spaceOf(t domain.Trip) (Spaces, string) {
-	if t.Space != "" && s.kipitid != nil {
-		return s.kipitid, t.Space
-	}
-	return s.own, t.ID
-}
-
-func (s *Service) List(ctx context.Context, me string) ([]domain.Trip, error) {
-	return s.repo.ListTrips(ctx, me)
+func NewService(repo domain.TripRepository, clocks domain.ClockRepository) *Service {
+	return &Service{repo: repo, clocks: clocks}
 }
 
 func (s *Service) Plan(ctx context.Context, me, id string) (domain.Plan, error) {
 	return s.repo.GetPlan(ctx, me, id)
 }
 
-// New is what a trip is made with.
-type New struct{ Name, Starts, Ends, TimeZone string }
-
-func (s *Service) Create(ctx context.Context, me string, n New) (domain.Trip, error) {
-	if !validZone(n.TimeZone) {
-		return domain.Trip{}, ErrTimeZone
-	}
-	sp := spaces.Space{Name: n.Name, Kind: spaces.Trip, Starts: n.Starts, Ends: n.Ends}
-	there, err := s.repo.OnKipitid(ctx, me)
-	if err != nil {
-		return domain.Trip{}, err
-	}
-	var t domain.Trip
-	if there && s.kipitid != nil {
-		space, err := s.kipitid.Create(ctx, me, sp)
-		if err != nil {
-			return domain.Trip{}, err
-		}
-		if t, err = s.repo.TripOfSpace(ctx, me, space); domain.IsKind(err, domain.ErrNotFound) {
-			return domain.Trip{}, ErrOnItsWay
-		} else if err != nil {
-			return domain.Trip{}, err
-		}
-	} else {
-		id, err := s.own.Create(ctx, me, sp)
-		if err != nil {
-			return domain.Trip{}, err
-		}
-		if t, err = s.repo.GetTrip(ctx, me, id); err != nil {
-			return domain.Trip{}, err
-		}
-	}
-	t.TimeZone = n.TimeZone
-	return t, s.repo.SetTimeZone(ctx, t.ID, n.TimeZone)
-}
-
-// Change is what Edit changes of a trip: the fields that are set.
-type Change struct {
-	Name, Starts, Ends, TimeZone *string
-	Archived                     *bool
-}
-
-// Edit has an editor change the dates and the time zone, an owner the rest too.
-func (s *Service) Edit(ctx context.Context, me, id string, c Change) error {
+// SetTimeZone has an editor say where the trip is, by the IANA name, "" for nowhere.
+func (s *Service) SetTimeZone(ctx context.Context, me, id, zone string) error {
 	t, err := s.repo.GetTrip(ctx, me, id)
 	if err != nil {
 		return err
 	}
-	if c.TimeZone != nil {
-		if err := t.Can(spaces.Editor); err != nil {
-			return err
-		}
-		if !validZone(*c.TimeZone) {
-			return ErrTimeZone
-		}
+	if err := t.Can(spaces.Editor); err != nil {
+		return err
 	}
-	if c.Name != nil || c.Starts != nil || c.Ends != nil || c.Archived != nil {
-		at, space := s.spaceOf(t)
-		if err := at.Edit(ctx, me, space, spaces.Change{Name: c.Name, Starts: c.Starts, Ends: c.Ends, Archived: c.Archived}); err != nil {
+	if _, err := time.LoadLocation(zone); err != nil || zone == "Local" { // Go's name for the server's own
+		return ErrTimeZone
+	}
+	return s.repo.SetTimeZone(ctx, id, zone)
+}
+
+// PhotoClocks are how many minutes to add to the times of each person's photos.
+func (s *Service) PhotoClocks(ctx context.Context, me, id string) (map[string]int, error) {
+	if _, err := s.repo.GetTrip(ctx, me, id); err != nil {
+		return nil, err
+	}
+	return s.clocks.PhotoClocks(ctx, id)
+}
+
+// SetPhotoClock has someone say it of their own camera, for the photos to come too, or an owner of anyone's: who left has
+// photos there still.
+func (s *Service) SetPhotoClock(ctx context.Context, me, id, person string, minutes int) error {
+	t, err := s.repo.GetTrip(ctx, me, id)
+	if err != nil {
+		return err
+	}
+	if person != me {
+		if err := t.Can(spaces.Owner); err != nil {
 			return err
 		}
 	}
-	if c.TimeZone != nil {
-		return s.repo.SetTimeZone(ctx, id, *c.TimeZone)
+	if len(person) > maxID {
+		return domain.ErrNotFound
 	}
-	return nil
-}
-
-// Delete deletes the trip for everyone. Made at kipitid, its space goes from every app, each keeping its own part of it.
-func (s *Service) Delete(ctx context.Context, me, id string) error {
-	t, err := s.repo.GetTrip(ctx, me, id)
-	if err != nil {
-		return err
+	if minutes < -maxClock || minutes > maxClock {
+		return ErrClock
 	}
-	at, space := s.spaceOf(t)
-	if err := at.Delete(ctx, me, space); err != nil {
-		return err
-	}
-	if err := s.drop(ctx, id); !domain.IsKind(err, domain.ErrNotFound) {
-		return err
-	}
-	return nil
-}
-
-func (s *Service) SetMember(ctx context.Context, me, id, person string, role spaces.Role) error {
-	t, err := s.repo.GetTrip(ctx, me, id)
-	if err != nil {
-		return err
-	}
-	at, space := s.spaceOf(t)
-	err = at.SetMember(ctx, me, space, person, role)
-	if domain.IsKind(err, domain.ErrNotFound) { // someone with no account at kipitid: as any stranger
-		return spaces.ErrNotFriend
-	}
-	return err
-}
-
-// RemoveMember has an owner take anyone out, and anyone leave.
-func (s *Service) RemoveMember(ctx context.Context, me, id, person string) error {
-	t, err := s.repo.GetTrip(ctx, me, id)
-	if err != nil {
-		return err
-	}
-	at, space := s.spaceOf(t)
-	return at.RemoveMember(ctx, me, space, person)
-}
-
-// validZone is whether zone is an IANA name, or "". "Local" is Go's name for the server's own.
-func validZone(zone string) bool {
-	_, err := time.LoadLocation(zone)
-	return err == nil && zone != "Local"
+	return s.clocks.SetPhotoClock(ctx, id, person, minutes)
 }

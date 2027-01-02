@@ -1,10 +1,11 @@
-// Package hikes puts hikes planned in kipitrek on the days of a trip, and shows it those its members recorded: copies, so
-// everyone in the trip has them.
+// Package hikes puts hikes planned in kipitrek on the days of a trip, and shows it those its members recorded: copies that
+// whose hikes they are send, so everyone in the trip has them.
 package hikes
 
 import (
 	"context"
-	"reflect"
+	"math"
+	"unicode/utf8"
 
 	"github.com/kipit-labs/kipitid/social/spaces"
 
@@ -12,83 +13,93 @@ import (
 	"github.com/kipit-labs/kipitrip/internal/usecase/plan"
 )
 
-// App is kipitrek.
-type App interface {
-	domain.HikesApp
-	domain.WalksApp
-}
+const (
+	maxID   = 64
+	maxName = 200
+)
+
+// ErrHike is a copy no kipitrek sends.
+var ErrHike = domain.Coded(domain.ErrInvalid, "invalid_hike", "this isn't a hike of kipitrek's")
 
 type Service struct {
 	trips domain.TripRepository
 	repo  domain.HikeRepository
 	walks domain.WalkRepository
-	app   App // nil: not connected to kipitid
 	save  func(ctx context.Context, me, trip, id string, in plan.EventEdit) (string, error)
 }
 
-func NewService(trips domain.TripRepository, repo domain.HikeRepository, walks domain.WalkRepository, app App, ps *plan.Service) *Service {
-	return &Service{trips: trips, repo: repo, walks: walks, app: app, save: ps.SaveEvent}
-}
-
-// Planned are the person's own hikes they may put in the trip, nil when there is no kipitrek for them.
-func (s *Service) Planned(ctx context.Context, as domain.Asker, trip string) (*domain.PlannedHikes, error) {
-	if err := s.may(ctx, as, trip, spaces.Editor); err != nil || s.app == nil {
-		return nil, err
-	}
-	return s.app.Planned(ctx, as)
+func NewService(trips domain.TripRepository, repo domain.HikeRepository, walks domain.WalkRepository, ps *plan.Service) *Service {
+	return &Service{trips: trips, repo: repo, walks: walks, save: ps.SaveEvent}
 }
 
 // New is a hike of the person's to put on a day.
 type New struct {
-	Hike   string `json:"hike"`
-	Day    int    `json:"day"`
-	Starts string `json:"starts"`
-	Ends   string `json:"ends"`
+	Hike   domain.Hike `json:"hike"`
+	Day    int         `json:"day"`
+	Starts string      `json:"starts"`
+	Ends   string      `json:"ends"`
 }
 
 // Add puts it in the plan, for everyone in the trip to see. It returns its event's id.
-func (s *Service) Add(ctx context.Context, as domain.Asker, trip string, in New) (string, error) {
-	if err := s.may(ctx, as, trip, spaces.Editor); err != nil {
-		return "", err
-	}
-	if s.app == nil {
-		return "", domain.ErrNotFound
-	}
-	h, err := s.app.Hike(ctx, as, in.Hike)
+func (s *Service) Add(ctx context.Context, me, trip string, in New) (string, error) {
+	h, err := copied(in.Hike, me)
 	if err != nil {
 		return "", err
 	}
-	h.Owner = as.User
 	title := []rune(h.Name)
-	return s.save(ctx, as.User, trip, "", plan.EventEdit{Day: in.Day, Title: string(title[:min(len(title), plan.MaxTitle)]),
+	return s.save(ctx, me, trip, "", plan.EventEdit{Day: in.Day, Title: string(title[:min(len(title), plan.MaxTitle)]),
 		Starts: in.Starts, Ends: in.Ends, Hike: &h})
 }
 
-// Get is an event's hike with its track. Its owner brings it up to date by looking at it; when kipitrek doesn't answer, or
-// no longer has it as planned, the copy stays as it is.
-func (s *Service) Get(ctx context.Context, as domain.Asker, trip, event string) (domain.Hike, error) {
-	if err := s.may(ctx, as, trip, spaces.Viewer); err != nil {
-		return domain.Hike{}, err
+// copied is h as the copy of me's.
+func copied(h domain.Hike, me string) (domain.Hike, error) {
+	if !named(h.ID, h.Name) || !onEarth(h.Near[:]) || h.DistanceM < 0 || h.WalkS < 0 {
+		return h, ErrHike
 	}
-	h, err := s.repo.EventHike(ctx, trip, event)
-	if err != nil || h.Owner != as.User || s.app == nil {
-		return h, err
-	}
-	if now, err := s.app.Hike(ctx, as, h.ID); err == nil {
-		now.Owner = h.Owner
-		if !reflect.DeepEqual(now, h) {
-			return now, s.repo.SetEventHike(ctx, trip, event, now)
+	for _, seg := range h.Track {
+		for _, p := range seg {
+			if len(p) < 2 || len(p) > 3 || !onEarth(p) {
+				return h, ErrHike
+			}
 		}
 	}
+	h.Owner = me
 	return h, nil
+}
+
+func named(id, name string) bool {
+	return id != "" && len(id) <= maxID && name != "" && utf8.RuneCountInString(name) <= maxName
+}
+
+// onEarth is whether p starts with a longitude and a latitude.
+func onEarth(p []float64) bool { return math.Abs(p[0]) <= 180 && math.Abs(p[1]) <= 90 }
+
+// Get is an event's hike with its track.
+func (s *Service) Get(ctx context.Context, me, trip, event string) (domain.Hike, error) {
+	if err := s.may(ctx, me, trip, spaces.Viewer); err != nil {
+		return domain.Hike{}, err
+	}
+	return s.repo.EventHike(ctx, trip, event)
+}
+
+// Update has a hike's owner bring the copy up to date.
+func (s *Service) Update(ctx context.Context, me, trip, event string, h domain.Hike) error {
+	was, err := s.Get(ctx, me, trip, event)
+	if err != nil {
+		return err
+	}
+	if was.Owner != me || was.ID != h.ID {
+		return domain.ErrForbidden
+	}
+	if h, err = copied(h, me); err != nil {
+		return err
+	}
+	return s.repo.SetEventHike(ctx, trip, event, h)
 }
 
 // GPX is an event's hike as a file for a watch or a phone, and what to call it.
 func (s *Service) GPX(ctx context.Context, me, trip, event string) (name string, file []byte, err error) {
-	if err := s.may(ctx, domain.Asker{User: me}, trip, spaces.Viewer); err != nil {
-		return "", nil, err
-	}
-	h, err := s.repo.EventHike(ctx, trip, event)
+	h, err := s.Get(ctx, me, trip, event)
 	if err != nil {
 		return "", nil, err
 	}
@@ -96,8 +107,8 @@ func (s *Service) GPX(ctx context.Context, me, trip, event string) (name string,
 	return h.Name, file, err
 }
 
-func (s *Service) may(ctx context.Context, as domain.Asker, trip string, least spaces.Role) error {
-	t, err := s.trips.GetTrip(ctx, as.User, trip)
+func (s *Service) may(ctx context.Context, me, trip string, least spaces.Role) error {
+	t, err := s.trips.GetTrip(ctx, me, trip)
 	if err != nil {
 		return err
 	}

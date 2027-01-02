@@ -4,18 +4,17 @@ import (
 	"context"
 	"time"
 
-	"github.com/kipit-labs/kipitid/social"
 	"github.com/kipit-labs/kipitid/social/spaces"
 )
 
-// Person is what others see of an account.
-type Person = social.Person
+// Person is someone at kipitid, by their id there.
+type Person struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
 
-// ErrFriendsNeedKipitid is a friend asked for who has no account at kipitid.
-var ErrFriendsNeedKipitid = Coded(ErrConflict, "friends_need_kipitid", "only accounts linked to kipitid can be friends")
-
-// Trip is a shared space of kind trip, as one of its members sees it. Its days are numbered from 1: the first is Starts,
-// once there are dates.
+// Trip is a group of kind trip, as one of its members sees it: kipitid's, by its id there, but for the time zone. Its days
+// are numbered from 1: the first is Starts, once there are dates.
 type Trip struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -27,8 +26,6 @@ type Trip struct {
 	ArchivedAt *time.Time `json:"archivedAt,omitempty"`
 	// Role is the reader's.
 	Role spaces.Role `json:"role"`
-	// Space is its id at kipitid, "" for one that is this app's alone.
-	Space string `json:"kipitid,omitempty"`
 }
 
 // Can is spaces.ErrRole unless the reader may do what needs at least least.
@@ -63,7 +60,7 @@ type Member struct {
 	Role   spaces.Role `json:"role"`
 }
 
-// Plan is a trip whole: what the web app shows of it.
+// Plan is a trip whole: what the screens show of it.
 type Plan struct {
 	Trip
 	Members []Member `json:"members"`
@@ -74,16 +71,11 @@ type Plan struct {
 	Polls   []Poll   `json:"polls"`
 }
 
-// TripRepository reads the trips someone is in: any other is ErrNotFound. Their spaces are written through spaces.Repo,
-// and client.SpaceCopy for kipitid's.
+// TripRepository reads the trips someone is in: any other is ErrNotFound. kipitid's sync writes them.
 type TripRepository interface {
-	// ListTrips are user's, the next to leave first, then those without dates, then the past ones.
+	// ListTrips are user's, the first to start first.
 	ListTrips(ctx context.Context, user string) ([]Trip, error)
 	GetTrip(ctx context.Context, user, id string) (Trip, error)
-	// TripOfSpace is the trip kipitid's space is.
-	TripOfSpace(ctx context.Context, user, space string) (Trip, error)
 	GetPlan(ctx context.Context, user, id string) (Plan, error)
 	SetTimeZone(ctx context.Context, id, zone string) error
-	// OnKipitid is whether user's account is linked to kipitid.
-	OnKipitid(ctx context.Context, user string) (bool, error)
 }

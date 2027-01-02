@@ -9,7 +9,7 @@ import (
 type Walk struct {
 	// ID is the hike's in kipitrek.
 	ID string `json:"id"`
-	// Owner is the person here whose it is, "" for one not shown to a trip.
+	// Owner is whose it is.
 	Owner          string    `json:"owner,omitempty"`
 	Name           string    `json:"name"`
 	StartedAt      time.Time `json:"startedAt"`
@@ -21,14 +21,6 @@ type Walk struct {
 	Track [][][4]float64 `json:"track,omitempty"`
 }
 
-// WalksApp is kipitrek, asked as a person about the hikes they recorded, and no others.
-type WalksApp interface {
-	// Walks are those that started from from until to, nil when there is no kipitrek here, or none they may use.
-	Walks(ctx context.Context, as Asker, from, to time.Time) ([]Walk, error)
-	// Walk is one of them with its track; ErrNotFound when it isn't one.
-	Walk(ctx context.Context, as Asker, id string) (Walk, error)
-}
-
 // WalkRepository holds the walks shown to trips.
 type WalkRepository interface {
 	// TripWalks come without their tracks, the first walked first.
@@ -37,4 +29,11 @@ type WalkRepository interface {
 	// SaveWalk shows one to the trip, in place of the same one shown before.
 	SaveWalk(ctx context.Context, trip string, w Walk) error
 	DeleteWalk(ctx context.Context, trip, id string) error
+}
+
+// ClockRepository holds how far off people's cameras were on a trip, in minutes to add to the times of their photos.
+type ClockRepository interface {
+	// PhotoClocks are by person, those at 0 left out.
+	PhotoClocks(ctx context.Context, trip string) (map[string]int, error)
+	SetPhotoClock(ctx context.Context, trip, user string, minutes int) error
 }

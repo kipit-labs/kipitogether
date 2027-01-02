@@ -1,195 +1,169 @@
-// Package http exposes the use cases over JSON/HTTP.
+// Package http exposes the use cases over JSON/HTTP, to people in kipitworld: who asks is backend.Person. A trip is a group
+// of kipitid's, by its id there; any the person isn't in is a 404.
 package http
 
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"io"
+	"fmt"
 	"log/slog"
 	"net/http"
-	"time"
 
-	"github.com/kipit-labs/kipitid/accounts"
-	"github.com/kipit-labs/kipitid/accounts/accountshttp"
-	"github.com/kipit-labs/kipitid/client"
-	"github.com/kipit-labs/kipitid/social"
-	"github.com/kipit-labs/kipitid/social/socialhttp"
+	"github.com/kipit-labs/kipitid/client/backend"
 
-	"github.com/kipit-labs/kipitrip/internal/config"
 	"github.com/kipit-labs/kipitrip/internal/domain"
 	"github.com/kipit-labs/kipitrip/internal/usecase/calendar"
 	"github.com/kipit-labs/kipitrip/internal/usecase/cards"
 	"github.com/kipit-labs/kipitrip/internal/usecase/guests"
 	"github.com/kipit-labs/kipitrip/internal/usecase/hikes"
-	"github.com/kipit-labs/kipitrip/internal/usecase/money"
 	"github.com/kipit-labs/kipitrip/internal/usecase/papers"
-	"github.com/kipit-labs/kipitrip/internal/usecase/photos"
 	"github.com/kipit-labs/kipitrip/internal/usecase/plan"
-	"github.com/kipit-labs/kipitrip/internal/usecase/push"
 	"github.com/kipit-labs/kipitrip/internal/usecase/trips"
-	"github.com/kipit-labs/kipitrip/internal/usecase/users"
 )
-
-// Codes the API itself answers with, next to domain.Codes, accounts.Codes and accountshttp.Codes; each needs a
-// translation under errors.<code> in web/src/locales.
-var apiCodes = []string{codeKipitidAway}
-
-const codeKipitidAway = "kipitid_unavailable"
 
 // Services are the use cases the API serves.
 type Services struct {
-	// Accounts is the accounts module's service; Users kipitrip's own of the accounts.
-	Accounts *accounts.Service[domain.User]
-	Users    *users.Service
 	Trips    *trips.Service
 	Plan     *plan.Service
-	Push     *push.Service
 	Calendar *calendar.Service
-	Money    *money.Service
 	Papers   *papers.Service
-	Photos   *photos.Service
 	Hikes    *hikes.Service
 	Guests   *guests.Service
-	// Cards are what other apps show of a trip.
-	Cards *cards.Service
-	// Social makes friends, at kipitid: nil when not connected to it.
-	Social socialhttp.Service
-	// PasskeysOff is whether Accounts has no passkeys (the app URL isn't at a domain name): their routes aren't served.
-	PasskeysOff bool
-	// Poke is kipitid's poke, when connected to it: nil otherwise.
-	Poke http.HandlerFunc
-	// Picture is a person's picture of that version, from kipitid: nil when not connected to it.
-	Picture func(ctx context.Context, id, version string) ([]byte, error)
-	// Theme is the look to take from kipitid, zero for the app's own: nil when not connected to it.
-	Theme func() client.Theme
-	// Person is the account of kipitid's subject here, for its passes (world.go): nil when not connected to it, and the
-	// routes that take them aren't served.
-	Person func(ctx context.Context, subject string) (domain.User, error)
-	// Kipitid is whether the provider is kipitid: its account page then links back here.
-	Kipitid bool
+	Cards    *cards.Service
 }
 
-type API struct {
-	acc      *accountshttp.Server[domain.User]
-	accounts *accounts.Service[domain.User]
-	cfg      config.Config
-	log      *slog.Logger
-	limiter  accountshttp.Limiter // forged sign-in callbacks, per network
-	oidc     *client.Client       // nil: no provider
-	kipitid  bool
-	theme    func() client.Theme // nil: not connected to kipitid
-	handler  http.Handler
+type api struct {
+	Services
+	backend.Answers
+	// again tries once more after kipitid's news, what needs a group just made there.
+	again Again
 }
 
-func New(s Services, cfg config.Config, log *slog.Logger) *API {
-	a := &API{accounts: s.Accounts, cfg: cfg, log: log, limiter: accountshttp.NewLimiter(10, 15*time.Minute), kipitid: s.Kipitid, theme: s.Theme}
+// Again is backend.Backend's.
+type Again func(ctx context.Context, do func() error) error
+
+// New are the routes, for a handler that says who asks (backend.Handler).
+func New(s Services, again Again, log *slog.Logger) *http.ServeMux {
+	a := &api{s, backend.Answers{Log: log}, again}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	if cfg.OIDCIssuer != "" {
-		a.oidc = newOIDC(a)
-		mux.HandleFunc("GET "+client.StartPath, a.oidc.Start)
-		mux.HandleFunc("GET "+client.CallbackPath, a.oidcCallback)
+	a.mountTrips(mux)
+	a.mountPlan(mux)
+	a.mountPolls(mux)
+	a.mountHikes(mux)
+	a.mountGuests(mux)
+	a.mountCalendar(mux)
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) { a.Fail(w, domain.ErrNotFound) })
+	return mux
+}
+
+// group is where a trip's routes start.
+const group = "/api/groups/{group}"
+
+// at is who asks, in which trip, of which thing in it.
+func at(r *http.Request) (me, trip, id string) {
+	return backend.Person(r.Context()), r.PathValue("group"), r.PathValue("id")
+}
+
+// maxCopy is what a hike's copy weighs at most: a long one, with a point every few meters.
+const maxCopy = 8 << 20
+
+// readCopy is Read for a hike.
+func (a *api) readCopy(w http.ResponseWriter, r *http.Request, v any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxCopy)).Decode(v); err != nil {
+		a.Fail(w, fmt.Errorf("%w: %w", domain.ErrInvalid, err))
+		return false
 	}
-	if s.Poke != nil {
-		mux.HandleFunc("POST "+client.PokePath, s.Poke)
+	return true
+}
+
+// with serves a route reading a T and answering nothing.
+func with[T any](a *api, do func(r *http.Request, in T) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in T
+		if a.Read(w, r, &in) {
+			a.Reply(w, http.StatusNoContent, nil, do(r, in))
+		}
 	}
-	a.mountAccounts(mux, s)
-	a.mountTrips(mux, s.Trips)
-	a.mountPlan(mux, s.Plan)
-	a.mountMoney(mux, s.Money)
-	a.mountPapers(mux, s.Papers)
-	a.mountPhotos(mux, s.Photos)
-	a.mountVideos(mux, s.Photos)
-	a.mountHikes(mux, s.Hikes)
-	a.mountWalks(mux, s.Hikes)
-	a.mountGuests(mux, s.Guests)
-	a.mountPush(mux, s.Push)
-	a.mountCalendar(mux, s.Calendar)
-	if s.Person != nil {
-		a.mountWorld(mux, s)
+}
+
+// without is with for a route reading nothing.
+func without(a *api, do func(r *http.Request) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) { a.Reply(w, http.StatusNoContent, nil, do(r)) }
+}
+
+// making serves a route reading a T and making something, answering its id.
+func making[T any](a *api, do func(r *http.Request, in T) (string, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in T
+		if a.Read(w, r, &in) {
+			id, err := do(r, in)
+			a.Reply(w, http.StatusCreated, map[string]string{"id": id}, err)
+		}
 	}
-	so := socialhttp.Options{Picture: s.Picture,
-		CurrentUser: func(r *http.Request) (string, bool) { id := a.me(r).ID; return id, id != "" },
-		WriteError:  func(w http.ResponseWriter, _ *http.Request, err error) { a.fail(w, err) }}
-	if s.Social != nil {
-		socialhttp.Mount(mux, s.Social, so)
-	} else {
-		mux.HandleFunc(socialhttp.PictureRoute, so.ServePicture)
+}
+
+// getting serves a route reading nothing and answering a T.
+func getting[T any](a *api, do func(r *http.Request) (T, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		v, err := do(r)
+		a.Reply(w, http.StatusOK, v, err)
 	}
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
-		writeError(w, http.StatusNotFound, accountshttp.CodeNotFound, "no such endpoint", nil)
+}
+
+func (a *api) mountTrips(mux *http.ServeMux) {
+	mux.HandleFunc("GET "+group, getting(a, func(r *http.Request) (domain.Plan, error) {
+		me, trip, _ := at(r)
+		var p domain.Plan
+		err := a.again(r.Context(), func() (err error) { // its page opens as soon as it is made
+			p, err = a.Trips.Plan(r.Context(), me, trip)
+			return err
+		})
+		return p, err
+	}))
+	mux.HandleFunc("PATCH "+group, with(a, func(r *http.Request, in struct{ TimeZone *string }) error {
+		me, trip, _ := at(r)
+		if in.TimeZone == nil {
+			return domain.ErrInvalid
+		}
+		return a.again(r.Context(), func() error { return a.Trips.SetTimeZone(r.Context(), me, trip, *in.TimeZone) })
+	}))
+	mux.HandleFunc("POST "+group+"/again", with(a, func(r *http.Request, in plan.Again) error {
+		me, trip, _ := at(r)
+		return a.again(r.Context(), func() error { return a.Plan.Again(r.Context(), me, trip, in) })
+	}))
+	// What is shown of a trip where people talk about it.
+	mux.HandleFunc("GET "+group+"/card", getting(a, func(r *http.Request) (cards.Trip, error) {
+		me, trip, _ := at(r)
+		var card cards.Trip
+		err := a.again(r.Context(), func() (err error) { // shown in a chat as soon as it is made
+			card, err = a.Cards.Trip(r.Context(), me, trip)
+			return err
+		})
+		return card, err
+	}))
+	mux.HandleFunc("GET "+group+"/hikes/{id}/card", getting(a, func(r *http.Request) (cards.Hike, error) {
+		me, trip, id := at(r)
+		return a.Cards.Hike(r.Context(), me, trip, id)
+	}))
+	mux.HandleFunc("GET "+group+"/polls/{id}/card", getting(a, func(r *http.Request) (cards.Poll, error) {
+		me, trip, id := at(r)
+		return a.Cards.Poll(r.Context(), me, trip, id)
+	}))
+	// The text of a paper of kipitdocs's: it holds them, this only reads.
+	mux.HandleFunc("POST "+group+"/papers/read", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Text string }
+		if a.Read(w, r, &in) {
+			me, trip, _ := at(r)
+			said, err := a.Papers.Read(r.Context(), me, trip, in.Text)
+			a.Reply(w, http.StatusOK, said, err)
+		}
 	})
-	a.handler = a.acc.Protect(mux)
-	return a
-}
-
-func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.handler.ServeHTTP(w, r) }
-
-func (a *API) fail(w http.ResponseWriter, err error) { fail(a.log, w, err) }
-
-// fail answers err: a coded error with its status and code, a kind of failure with the accounts module's code.
-func fail(log *slog.Logger, w http.ResponseWriter, err error) {
-	var ce *domain.Error
-	var se *social.Error
-	switch {
-	case errors.As(err, &ce):
-		writeError(w, status(ce.Kind), ce.Code, ce.Msg, ce.Params)
-	case errors.As(err, &se):
-		writeError(w, status(se.Kind), se.Code, se.Msg, se.Params)
-	case errors.Is(err, client.ErrUnavailable):
-		log.Warn("kipitid can't be reached", "err", err)
-		writeError(w, http.StatusServiceUnavailable, codeKipitidAway, "kipitid can't be reached: try again shortly", nil)
-	case domain.IsKind(err, domain.ErrUnauthorized):
-		writeError(w, http.StatusUnauthorized, accounts.ErrSignedOut.Code, accounts.ErrSignedOut.Msg, nil)
-	case domain.IsKind(err, domain.ErrInvalid):
-		writeError(w, http.StatusBadRequest, accountshttp.CodeInvalid, err.Error(), nil)
-	case domain.IsKind(err, domain.ErrNotFound):
-		writeError(w, http.StatusNotFound, accountshttp.CodeNotFound, "not found", nil)
-	case domain.IsKind(err, domain.ErrConflict):
-		writeError(w, http.StatusConflict, accountshttp.CodeConflict, "already exists", nil)
-	case errors.Is(err, context.Canceled), errors.Is(err, io.ErrUnexpectedEOF):
-		// The client went away (a reload, a closed tab, a body cut short): nobody reads the answer.
-		log.Debug("request canceled", "err", err)
-		w.WriteHeader(499)
-	default:
-		log.Error("request failed", "err", err)
-		writeError(w, http.StatusInternalServerError, accountshttp.CodeInternal, "internal error", nil)
-	}
-}
-
-// status is the HTTP status of a coded error's kind, kipitrip's or the accounts module's.
-func status(kind error) int {
-	switch {
-	case domain.IsKind(kind, domain.ErrUnauthorized):
-		return http.StatusUnauthorized
-	case domain.IsKind(kind, domain.ErrForbidden):
-		return http.StatusForbidden
-	case domain.IsKind(kind, domain.ErrNotFound):
-		return http.StatusNotFound
-	case domain.IsKind(kind, domain.ErrConflict):
-		return http.StatusConflict
-	case domain.IsKind(kind, domain.ErrLimited):
-		return http.StatusTooManyRequests
-	case domain.IsKind(kind, domain.ErrUnavailable):
-		return http.StatusServiceUnavailable
-	default:
-		return http.StatusBadRequest
-	}
-}
-
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-type apiError struct {
-	Error  string         `json:"error"`
-	Code   string         `json:"code"`
-	Params map[string]any `json:"params,omitempty"`
-}
-
-func writeError(w http.ResponseWriter, status int, code, msg string, params map[string]any) {
-	writeJSON(w, status, apiError{Error: msg, Code: code, Params: params})
+	mux.HandleFunc("GET "+group+"/photo-clocks", getting(a, func(r *http.Request) (map[string]int, error) {
+		me, trip, _ := at(r)
+		return a.Trips.PhotoClocks(r.Context(), me, trip)
+	}))
+	mux.HandleFunc("PUT "+group+"/photo-clocks/{id}", with(a, func(r *http.Request, in struct{ Minutes int }) error {
+		me, trip, id := at(r)
+		return a.Trips.SetPhotoClock(r.Context(), me, trip, id, in.Minutes)
+	}))
 }

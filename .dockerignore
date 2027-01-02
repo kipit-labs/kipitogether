@@ -1,16 +1,6 @@
 .git
-**/node_modules
-web/dist
 bin
 data
 .env
 cover.out
-web/e2e-auth
-web/e2e-data
-web/test-results
-web/playwright-report
-web/e2e-mail-data
-web/e2e-mailbox
-web/pages
-web/pages-ssr
-web/src/demo/gen
+web

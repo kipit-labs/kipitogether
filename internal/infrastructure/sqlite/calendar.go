@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"errors"
 
 	"github.com/kipit-labs/kipitrip/internal/domain"
 )
@@ -11,7 +12,7 @@ var _ domain.CalendarRepository = (*Store)(nil)
 func (s *Store) CalendarToken(ctx context.Context, user string) (string, error) {
 	var token string
 	err := mapErr(s.db.NewRaw("SELECT token FROM calendar_links WHERE user_id = ?", user).Scan(ctx, &token))
-	if domain.IsKind(err, domain.ErrNotFound) {
+	if errors.Is(err, domain.ErrNotFound) {
 		return "", nil
 	}
 	return token, err
@@ -26,8 +27,8 @@ func (s *Store) SetCalendarToken(ctx context.Context, user, token string) error 
 	return mapErr(err)
 }
 
-func (s *Store) UserOfCalendar(ctx context.Context, token string) (domain.User, error) {
-	var u userRow
-	err := s.users(&u).Where("u.id = (SELECT user_id FROM calendar_links WHERE token = ?)", token).Scan(ctx)
-	return u.domain(), mapErr(err)
+func (s *Store) UserOfCalendar(ctx context.Context, token string) (string, error) {
+	var user string
+	err := s.db.NewRaw("SELECT user_id FROM calendar_links AS l JOIN users AS u ON u.id = l.user_id WHERE l.token = ? AND u.banned = 0", token).Scan(ctx, &user)
+	return user, mapErr(err)
 }

@@ -2,6 +2,8 @@ package plan
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"slices"
 	"time"
 
@@ -9,7 +11,6 @@ import (
 
 	"github.com/kipit-labs/kipitrip/internal/domain"
 	"github.com/kipit-labs/kipitrip/internal/ids"
-	"github.com/kipit-labs/kipitrip/internal/usecase/trips"
 )
 
 const (
@@ -33,33 +34,20 @@ type Range struct {
 	Ends   string `json:"ends"`
 }
 
-// notice is the type of what is told of polls.
-const notice = "poll"
-
-// tell tells people from asks poll, in kipitid's list, and push rings those it doesn't. Answered or not, it goes with the
-// poll's end.
-func (s *Service) tell(from string, t domain.Trip, poll domain.Poll, people []string, push func(people []string)) {
-	if s.notices == nil || t.Space == "" || len(people) == 0 {
-		push(people)
-		return
-	}
-	s.notices.Tell(domain.Notice{Type: notice, Space: t.Space, Thing: poll.ID, Item: poll.ID, From: from, To: people, Name: poll.Question}, push)
-}
-
-func (s *Service) untell(id string) {
-	if s.notices != nil {
-		s.notices.Withdraw(notice, id)
-	}
+// ask asks people poll: again at each nudge. Answered or not, it goes with the poll's end.
+func (s *Service) ask(from, trip string, poll domain.Poll, people []string) {
+	s.tell(domain.Notice{Type: domain.NoticePoll, Group: trip, Thing: poll.ID, Item: fmt.Sprintf("%s %d", poll.ID, s.clock.Now().Unix()),
+		From: from, Name: poll.Question}, people)
 }
 
 // Ask adds a poll and tells the others: of dates with ranges, of choices with those, a yes / no question with neither. It
 // returns its id.
-func (s *Service) Ask(ctx context.Context, me domain.User, trip, question string, ranges []Range, choices []string) (string, error) {
-	p, err := s.plan(ctx, me.ID, trip, spaces.Editor)
+func (s *Service) Ask(ctx context.Context, me, trip, question string, ranges []Range, choices []string) (string, error) {
+	p, err := s.plan(ctx, me, trip, spaces.Editor)
 	if err != nil {
 		return "", err
 	}
-	poll := domain.Poll{ID: ids.New(), By: me.ID, Dates: len(ranges) > 0}
+	poll := domain.Poll{ID: ids.New(), By: me, Dates: len(ranges) > 0}
 	if poll.Question, err = title(question); err != nil {
 		return "", err
 	}
@@ -72,7 +60,7 @@ func (s *Service) Ask(ctx context.Context, me domain.User, trip, question string
 	if err := s.repo.AddPoll(ctx, trip, poll); err != nil {
 		return "", err
 	}
-	s.tell(me.ID, p.Trip, poll, others(p.Members, me.ID), func(people []string) { s.push.Asked(ctx, me, p.Trip, poll, people) })
+	s.ask(me, trip, poll, others(p.Members, me))
 	return poll.ID, nil
 }
 
@@ -148,8 +136,8 @@ func Answerable(p domain.Plan, id string, answers map[string]domain.Answer) erro
 	return nil
 }
 
-// Close ends the answers. choice is the option picked, "" for none: of a date poll, it becomes the trip's dates, whose days
-// keep their events.
+// Close ends the answers. choice is the option picked, "" for none: of a date poll, the group's dates, which are changed at
+// kipitid.
 func (s *Service) Close(ctx context.Context, me, trip, id, choice string) error {
 	p, err := s.plan(ctx, me, trip, spaces.Editor)
 	if err != nil {
@@ -164,23 +152,17 @@ func (s *Service) Close(ctx context.Context, me, trip, id, choice string) error 
 		if i < 0 || !poll.Dates && !poll.Choices() {
 			return ErrChoice
 		}
-		if poll.Dates {
-			// First, as kipitid may be away: the poll then stays open, to close again.
-			if err := s.spaces.Edit(ctx, me, trip, trips.Change{Starts: &poll.Options[i].Starts, Ends: &poll.Options[i].Ends}); err != nil {
-				return err
-			}
-		}
 	}
 	if err := s.repo.ClosePoll(ctx, trip, id, choice); err != nil {
 		return err
 	}
-	s.untell(id)
+	s.notices.Withdraw(domain.NoticePoll, id)
 	return nil
 }
 
 // Nudge reminds those who haven't answered, once a day at most.
-func (s *Service) Nudge(ctx context.Context, me domain.User, trip, id string) error {
-	p, err := s.plan(ctx, me.ID, trip, spaces.Editor)
+func (s *Service) Nudge(ctx context.Context, me, trip, id string) error {
+	p, err := s.plan(ctx, me, trip, spaces.Editor)
 	if err != nil {
 		return err
 	}
@@ -189,13 +171,12 @@ func (s *Service) Nudge(ctx context.Context, me domain.User, trip, id string) er
 		return err
 	}
 	at := s.clock.Now()
-	if err := s.repo.NudgePoll(ctx, trip, id, at, at.Add(-nudgeEvery)); domain.IsKind(err, domain.ErrConflict) {
+	if err := s.repo.NudgePoll(ctx, trip, id, at, at.Add(-nudgeEvery)); errors.Is(err, domain.ErrConflict) {
 		return ErrNudged
 	} else if err != nil {
 		return err
 	}
-	missing := others(poll.Missing(p.Members), me.ID)
-	s.tell(me.ID, p.Trip, poll, missing, func(people []string) { s.push.Nudge(ctx, me, p.Trip, poll, people) })
+	s.ask(me, trip, poll, others(poll.Missing(p.Members), me))
 	return nil
 }
 
@@ -206,6 +187,6 @@ func (s *Service) DeletePoll(ctx context.Context, me, trip, id string) error {
 	if err := s.repo.DeletePoll(ctx, trip, id); err != nil {
 		return err
 	}
-	s.untell(id)
+	s.notices.Withdraw(domain.NoticePoll, id)
 	return nil
 }

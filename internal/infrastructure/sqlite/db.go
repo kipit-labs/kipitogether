@@ -19,19 +19,19 @@ import (
 )
 
 // openDB opens (or creates) the database at path and applies the pending
-// migrations of fsys, a folder of goose SQL files.
-func openDB(ctx context.Context, path string, fsys fs.FS) (*sql.DB, error) {
+// migrations: those of fsys, a folder of goose SQL files, and more, in Go.
+func openDB(ctx context.Context, path string, fsys fs.FS, more ...*goose.Migration) (*sql.DB, error) {
 	db, err := sql.Open(driver, dsn(path))
 	if err != nil {
 		return nil, err
 	}
-	// Single writer: serialize all access through one connection.
-	db.SetMaxOpenConns(1)
-
-	if err := migrate(ctx, db, path, fsys); err != nil {
+	// A migration in Go (adopt) has a connection beside goose's own.
+	if err := migrate(ctx, db, path, fsys, more); err != nil {
 		db.Close()
 		return nil, err
 	}
+	// Single writer: serialize all access through one connection.
+	db.SetMaxOpenConns(1)
 	return db, nil
 }
 
@@ -40,8 +40,8 @@ const keepPreMigrate = 3
 
 // migrate applies pending migrations, first snapshotting an existing database
 // to <path>.pre-migrate-<version> so an upgrade can be undone.
-func migrate(ctx context.Context, db *sql.DB, path string, fsys fs.FS) error {
-	p, err := goose.NewProvider(goose.DialectSQLite3, db, fsys)
+func migrate(ctx context.Context, db *sql.DB, path string, fsys fs.FS, more []*goose.Migration) error {
+	p, err := goose.NewProvider(goose.DialectSQLite3, db, fsys, goose.WithGoMigrations(more...))
 	if err != nil {
 		return fmt.Errorf("goose: %w", err)
 	}
