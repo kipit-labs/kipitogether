@@ -13,7 +13,9 @@ type Notice struct {
 
 // Notices tells kipitid, which keeps everyone's notifications. Nothing waits for it, nor fails with it; nil without one.
 type Notices interface {
-	Tell(n Notice)
+	// Tell tells those of n, and rings those who turned that on in kipitid's screens. rest gets those of n.To, when some are
+	// left, for this app to ring.
+	Tell(n Notice, rest func(to []string))
 	// Withdraw takes back what was told of item.
 	Withdraw(kind, item string)
 }

@@ -329,7 +329,7 @@ func TestJourneyPolls(t *testing.T) {
 		want(t, what, ana.do("POST", trip+"/polls", map[string]any{"question": "Which?", "dates": dates}, nil), http.StatusBadRequest, "invalid_poll_dates")
 	}
 	id := add(t, ana, trip+"/polls", ask)
-	if got := w.app.sentPushes(); len(got) != 2 || got["cy"].Title != "Ana asks" || got["cy"].Body != "Which weekend? (Belledonne)" {
+	if got := w.app.rung(); len(got) != 2 || got["cy"].Title != "Ana asks" || got["cy"].Body != "Which weekend? (Belledonne)" {
 		t.Errorf("asked = %+v", got)
 	}
 	poll := trip + "/polls/" + id
@@ -343,7 +343,7 @@ func TestJourneyPolls(t *testing.T) {
 
 	want(t, "cy nudges", cy.do("POST", poll+"/nudge", nil, nil), http.StatusForbidden, "forbidden_role")
 	want(t, "ana nudges", ana.do("POST", poll+"/nudge", nil, nil), http.StatusNoContent)
-	if got := w.app.sentPushes(); len(got) != 2 || got["bo"].Title != "Ana is waiting for your answer" || got["cy"].Title == "" {
+	if got := w.app.rung(); len(got) != 2 || got["bo"].Title != "Ana is waiting for your answer" || got["cy"].Title == "" {
 		t.Errorf("nudged = %+v", got)
 	}
 	want(t, "ana nudges again", ana.do("POST", poll+"/nudge", nil, nil), http.StatusTooManyRequests, "nudged_already")

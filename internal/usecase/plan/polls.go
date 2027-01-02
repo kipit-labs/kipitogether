@@ -36,11 +36,14 @@ type Range struct {
 // notice is the type of what is told of polls.
 const notice = "poll"
 
-// tell tells people from asks poll. Answered or not, it goes with the poll's end.
-func (s *Service) tell(from string, t domain.Trip, poll domain.Poll, people []string) {
-	if s.notices != nil && t.Space != "" && len(people) > 0 {
-		s.notices.Tell(domain.Notice{Type: notice, Space: t.Space, Thing: poll.ID, Item: poll.ID, From: from, To: people, Name: poll.Question})
+// tell tells people from asks poll, in kipitid's list, and push rings those it doesn't. Answered or not, it goes with the
+// poll's end.
+func (s *Service) tell(from string, t domain.Trip, poll domain.Poll, people []string, push func(people []string)) {
+	if s.notices == nil || t.Space == "" || len(people) == 0 {
+		push(people)
+		return
 	}
+	s.notices.Tell(domain.Notice{Type: notice, Space: t.Space, Thing: poll.ID, Item: poll.ID, From: from, To: people, Name: poll.Question}, push)
 }
 
 func (s *Service) untell(id string) {
@@ -69,8 +72,7 @@ func (s *Service) Ask(ctx context.Context, me domain.User, trip, question string
 	if err := s.repo.AddPoll(ctx, trip, poll); err != nil {
 		return "", err
 	}
-	s.push.Asked(ctx, me, p.Trip, poll, others(p.Members, me.ID))
-	s.tell(me.ID, p.Trip, poll, others(p.Members, me.ID))
+	s.tell(me.ID, p.Trip, poll, others(p.Members, me.ID), func(people []string) { s.push.Asked(ctx, me, p.Trip, poll, people) })
 	return poll.ID, nil
 }
 
@@ -193,8 +195,7 @@ func (s *Service) Nudge(ctx context.Context, me domain.User, trip, id string) er
 		return err
 	}
 	missing := others(poll.Missing(p.Members), me.ID)
-	s.push.Nudge(ctx, me, p.Trip, poll, missing)
-	s.tell(me.ID, p.Trip, poll, missing)
+	s.tell(me.ID, p.Trip, poll, missing, func(people []string) { s.push.Nudge(ctx, me, p.Trip, poll, people) })
 	return nil
 }
 

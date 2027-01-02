@@ -11,9 +11,9 @@ import (
 // Notices is domain.Notices over the client module's.
 type Notices struct{ *client.Notices }
 
-func (n Notices) Tell(d domain.Notice) {
-	n.Notices.Tell(client.Notice{Type: d.Type, Thing: cmp.Or(d.Thing, d.Space), Item: d.Item, From: d.From, Name: d.Name,
-		SpaceID: d.Space, To: d.To})
+func (n Notices) Tell(d domain.Notice, rest func([]string)) {
+	n.TellOr(client.Notice{Type: d.Type, Thing: cmp.Or(d.Thing, d.Space), Item: d.Item, From: d.From, Name: d.Name,
+		SpaceID: d.Space, To: d.To, Ring: true}, rest)
 }
 
 func (n Notices) Withdraw(kind, item string) {

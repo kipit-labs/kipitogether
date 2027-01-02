@@ -20,7 +20,13 @@ func TestJourneyNotices(t *testing.T) {
 	w.join(ana, trip, "bo", spaces.Editor)
 	w.join(ana, trip, "cy", spaces.Viewer)
 	space := w.k.Spaces()[0].ID
+	notified(t, bo, "bo")
+	notified(t, w.from("sub-cy"), "cy")
+	w.k.SetRings("sub-bo") // kipitid's screens ring Bo: this app rings the others only
 	hut := add(t, ana, trip+"/polls", map[string]any{"question": "Which hut?"})
+	if rung := w.app.rung(); len(rung) != 1 || rung["cy"].Title != "Ana asks" {
+		t.Errorf("rung here: %+v", rung)
+	}
 	early := add(t, bo, trip+"/polls", map[string]any{"question": "Up at 5?"})
 	w.told("asked", "poll by sub-ana, Which hut?", "poll by sub-bo, Up at 5?")
 	if n := w.k.Notices()[0]; n.Thing != hut || n.SpaceID != space || !slices.Equal(n.To, []string{"sub-bo", "sub-cy"}) {
